@@ -149,7 +149,8 @@ B is een mooie opvulling als je tijd over hebt.
 - [x] **UI** — paperclip, aan/uit-schakelaar en bronchips bij het antwoord.
 - [x] **PDF** — `pypdf` leest PDF's, met een nette fout bij een kapot bestand.
 - [x] **Beheer** — documentenlijst met verwijderen in de zijbalk.
-- [ ] **Kwaliteit** — een kleine evaluatieset om retrieval te meten.
+- [x] **Kwaliteit** — `eval/rag_set.json` met 16 vragen; recall@4 100% en
+  MRR 0,94 gemeten met `nomic-embed-text`.
 
 ---
 

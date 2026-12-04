@@ -1,0 +1,110 @@
+{
+  "documents": [
+    {
+      "name": "zephyr-300.md",
+      "text": "De Zephyr 300 is een draagbare powerstation van 300 watt. Hij heeft een capaciteit van 288 wattuur en weegt 3,2 kilo. Er zitten twee USB-C-poorten en één 230V-stopcontact op. De garantie bedraagt twee jaar. De Zephyr 300 laadt op via zonnepanelen of via het stopcontact in ongeveer vijf uur."
+    },
+    {
+      "name": "zephyr-1000.md",
+      "text": "De Zephyr 1000 levert 1000 watt continu en 2000 watt piek. De accu heeft een capaciteit van 1024 wattuur en het apparaat weegt 11,5 kilo. Er is een app waarmee je het verbruik per poort kunt volgen. De garantie is drie jaar. De Zephyr 1000 kan uitgebreid worden met een extra accu van 1024 wattuur."
+    },
+    {
+      "name": "solis-400.md",
+      "text": "Het Solis 400 zonnepaneel wekt maximaal 400 watt op bij volle zon. Het paneel weegt 6,8 kilo en is opvouwbaar tot de helft van zijn formaat. De aansluiting is een MC4-stekker. Bij bewolking levert het paneel ongeveer een kwart van het maximale vermogen. De garantie op het paneel is vijf jaar."
+    },
+    {
+      "name": "support-veelgesteld.md",
+      "text": "Veelgestelde vragen: een powerstation mag niet in de felle zon staan, omdat de accu dan te warm wordt. Laad een lege accu binnen drie maanden weer op om diepontlading te voorkomen. Bij een storing buiten de garantie kun je een reparatie aanvragen via het portaal. Retourneren kan binnen dertig dagen na aankoop, mits de doos onbeschadigd is."
+    },
+    {
+      "name": "levering.md",
+      "text": "Bestellingen die voor 15:00 worden geplaatst, gaan dezelfde werkdag op de post. De levertijd binnen Nederland is één tot twee werkdagen. Verzending naar België duurt twee tot drie werkdagen. Verzendkosten zijn gratis vanaf honderd euro. Bij een bestelling onder dat bedrag reken we 5,95 euro verzendkosten."
+    },
+    {
+      "name": "onderhoud.md",
+      "text": "Reinig de behuizing met een droge doek; gebruik geen oplosmiddelen. Bewaar het apparaat op een droge plek tussen 0 en 40 graden Celsius. Laad de accu elke zes maanden bij als je het apparaat lang niet gebruikt. De ventilator aan de zijkant mag niet geblokkeerd worden tijdens het laden."
+    }
+  ],
+  "questions": [
+    {
+      "question": "Hoeveel watt levert de Zephyr 300?",
+      "document": "zephyr-300.md",
+      "keyword": "300 watt"
+    },
+    {
+      "question": "Hoe zwaar is de Zephyr 300?",
+      "document": "zephyr-300.md",
+      "keyword": "3,2 kilo"
+    },
+    {
+      "question": "Hoe lang is de garantie op de Zephyr 300?",
+      "document": "zephyr-300.md",
+      "keyword": "twee jaar"
+    },
+    {
+      "question": "Hoeveel wattuur heeft de accu van de Zephyr 1000?",
+      "document": "zephyr-1000.md",
+      "keyword": "1024 wattuur"
+    },
+    {
+      "question": "Wat is het piekvermogen van de Zephyr 1000?",
+      "document": "zephyr-1000.md",
+      "keyword": "2000 watt"
+    },
+    {
+      "question": "Kan ik het verbruik van de Zephyr 1000 in een app zien?",
+      "document": "zephyr-1000.md",
+      "keyword": "app"
+    },
+    {
+      "question": "Hoeveel weegt het Solis 400 paneel?",
+      "document": "solis-400.md",
+      "keyword": "6,8 kilo"
+    },
+    {
+      "question": "Wat levert het Solis paneel bij bewolking?",
+      "document": "solis-400.md",
+      "keyword": "kwart"
+    },
+    {
+      "question": "Welke stekker zit er op het zonnepaneel?",
+      "document": "solis-400.md",
+      "keyword": "MC4"
+    },
+    {
+      "question": "Hoe lang is de garantie op het zonnepaneel?",
+      "document": "solis-400.md",
+      "keyword": "vijf jaar"
+    },
+    {
+      "question": "Mag een powerstation in de felle zon staan?",
+      "document": "support-veelgesteld.md",
+      "keyword": "felle zon"
+    },
+    {
+      "question": "Hoelang heb ik om een bestelling te retourneren?",
+      "document": "support-veelgesteld.md",
+      "keyword": "dertig dagen"
+    },
+    {
+      "question": "Wanneer gaat mijn bestelling op de post?",
+      "document": "levering.md",
+      "keyword": "15:00"
+    },
+    {
+      "question": "Wat zijn de verzendkosten onder honderd euro?",
+      "document": "levering.md",
+      "keyword": "5,95"
+    },
+    {
+      "question": "Hoe vaak moet ik de accu bijladen als ik hem niet gebruik?",
+      "document": "onderhoud.md",
+      "keyword": "zes maanden"
+    },
+    {
+      "question": "Mag ik de ventilator blokkeren tijdens het laden?",
+      "document": "onderhoud.md",
+      "keyword": "geblokkeerd"
+    }
+  ]
+}

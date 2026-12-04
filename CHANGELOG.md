@@ -8,6 +8,10 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ### Added
 
+- **RAG-evaluatie**: een vaste set van zes documenten en zestien vragen met
+  recall@k en MRR (`app/eval_rag.py`, `scripts/eval_rag.py`). Gemeten stand:
+  recall@4 100%, MRR 0,94.
+
 - **Documenten-chat (RAG)**: `.txt`, `.md` en `.pdf` uploaden (multipart), chunking, embeddings via
   Ollama, retrieval met cosine-similariteit en bronnen bij elk antwoord
   (`POST /api/documents`, `use_documents` in `/api/chat`); documenten zijn in de
