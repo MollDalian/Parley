@@ -173,13 +173,17 @@ python scripts/check.py fix      # automatisch formatteren en fixen
 Eenmalig installeren:
 
 ```sh
-cd backend
-.venv\Scripts\python.exe -m pre_commit install
+python scripts/install_hooks.py
 ```
 
-Daarna draaien bij elke commit automatisch ruff, mypy, ESLint, Prettier en tsc;
-**pytest draait bij `git push`** (te langzaam voor elke commit). De hooks gebruiken
-de tools uit dit project — geen aparte omgevingen of downloads.
+De hooks draaien bij elke commit automatisch ruff, mypy, ESLint, Prettier en tsc;
+**pytest draait bij `git push`** (te langzaam voor elke commit). Ze gebruiken de
+tools uit dit project — geen aparte omgevingen of downloads.
+
+Het installatiescript zet de opslag van pre-commit in `.git/pre-commit-store`
+in plaats van je profielmap. Dat werkt ook als `~/.cache` op je machine niet
+beschrijfbaar is (bijvoorbeeld op een beheerde Windows-laptop), en het werkt
+in elke git-client, ook een GUI.
 
 ### Continuous integration
 
@@ -291,5 +295,6 @@ frontend/
 | Poort is al in gebruik | `.\stop.cmd`, of start met `-BackendPort` / `-FrontendPort`. |
 | Frontend start niet | Bekijk `.run\frontend.log`; vaak ontbreken nog `node_modules`. |
 | `npm.ps1 cannot be loaded` | Zelfde scriptbeleid; gebruik `npm.cmd` of `start.cmd`. |
+| `PermissionError: ... .cache\pre-commit` bij commit of push | De pre-commit-opslag staat in je profielmap. Voer `python scripts/install_hooks.py` uit; die verplaatst de opslag naar `.git/pre-commit-store`. |
 | `EADDRINUSE` | Er draait al een proces op die poort; stop het of kies een andere. |
 | Leeg antwoord | Het model stopte direct; probeer een ander model of verhoog `LLM_MAX_TOKENS`. |
