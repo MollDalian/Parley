@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import anyio
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -22,6 +22,7 @@ from . import __version__, db, providers, repository
 from .chunking import hak_in_stukken
 from .config import settings
 from .db import get_session
+from .documents import DocumentError, lees_document
 from .embeddings import EmbeddingError, embed
 from .models import Conversation, Document
 from .providers import ProviderError
@@ -31,7 +32,6 @@ from .schemas import (
     ConversationDetail,
     ConversationOut,
     ConversationUpdate,
-    DocumentIn,
     DocumentOut,
 )
 from .search import rangschik
@@ -429,13 +429,22 @@ async def exporteer_gesprek(
 
 @app.post("/api/documents", response_model=DocumentOut, status_code=201)
 async def upload_document(
-    payload: DocumentIn,
+    file: Annotated[UploadFile, File()],
     sessie: Annotated[AsyncSession, Depends(get_session)],
 ) -> Document:
-    stukken = hak_in_stukken(payload.content)
-    if not stukken:
-        raise HTTPException(status_code=400, detail="Het document bevat geen tekst.")
+    inhoud = await file.read()
+    if len(inhoud) > settings.max_upload_bytes:
+        raise HTTPException(status_code=413, detail="Het bestand is te groot.")
 
+    try:
+        tekst = lees_document(file.filename or "document.txt", inhoud)
+    except DocumentError as fout:
+        raise HTTPException(status_code=400, detail=str(fout)) from fout
+
+    if len(tekst) > settings.max_document_chars:
+        raise HTTPException(status_code=413, detail="De tekst in het document is te lang.")
+
+    stukken = hak_in_stukken(tekst)
     try:
         vectoren = await embed(stukken)
     except EmbeddingError as fout:
@@ -443,8 +452,8 @@ async def upload_document(
 
     return await repository.add_document(
         sessie,
-        payload.name,
-        len(payload.content.encode("utf-8")),
+        file.filename or "document",
+        len(inhoud),
         list(zip(stukken, vectoren, strict=True)),
     )
 
