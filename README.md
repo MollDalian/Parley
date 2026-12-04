@@ -158,6 +158,27 @@ Alle tools komen mee met `pip install -r requirements-dev.txt` en `npm install`.
 De regels staan in `backend/pyproject.toml`, `frontend/eslint.config.js` en
 `frontend/.prettierrc.json`.
 
+Alles in één keer (werkt ook zonder geactiveerde omgeving):
+
+```sh
+python scripts/check.py          # alle checks
+python scripts/check.py ruff     # één stap
+python scripts/check.py fix      # automatisch formatteren en fixen
+```
+
+### Git-hooks
+
+Eenmalig installeren:
+
+```sh
+cd backend
+.venv\Scripts\python.exe -m pre_commit install
+```
+
+Daarna draaien bij elke commit automatisch ruff, mypy, ESLint, Prettier en tsc;
+**pytest draait bij `git push`** (te langzaam voor elke commit). De hooks gebruiken
+de tools uit dit project — geen aparte omgevingen of downloads.
+
 ## Configuratie
 
 Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).

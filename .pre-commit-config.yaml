@@ -1,0 +1,63 @@
+# Hooks voor git. Installeer eenmalig met:
+#   backend\.venv\Scripts\python.exe -m pre_commit install
+#
+# Alle hooks zijn lokaal: ze gebruiken de tools uit backend/.venv en
+# frontend/node_modules in plaats van eigen omgevingen te downloaden.
+# Zo draait iedereen met dezelfde versies als in requirements-dev.txt
+# en package.json.
+
+default_install_hook_types: [pre-commit, pre-push]
+
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check (backend)
+        entry: python scripts/check.py ruff
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: false
+
+      - id: ruff-format
+        name: ruff format --check (backend)
+        entry: python scripts/check.py format
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: false
+
+      - id: mypy
+        name: mypy --strict (backend)
+        entry: python scripts/check.py mypy
+        language: system
+        files: ^backend/(app|tests)/.*\.py$
+        pass_filenames: false
+
+      - id: eslint
+        name: eslint (frontend)
+        entry: python scripts/check.py eslint
+        language: system
+        files: ^frontend/.*\.(ts|tsx|js|mjs)$
+        pass_filenames: false
+
+      - id: prettier
+        name: prettier --check (frontend)
+        entry: python scripts/check.py prettier
+        language: system
+        files: ^frontend/
+        pass_filenames: false
+
+      - id: tsc
+        name: tsc --noEmit (frontend)
+        entry: python scripts/check.py tsc
+        language: system
+        files: ^frontend/.*\.(ts|tsx)$
+        pass_filenames: false
+
+      # De tests duren langer; die horen bij pushen, niet bij elke commit.
+      - id: pytest
+        name: pytest (backend)
+        entry: python scripts/check.py pytest
+        language: system
+        stages: [pre-push]
+        files: ^backend/.*\.py$
+        pass_filenames: false

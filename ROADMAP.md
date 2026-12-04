@@ -16,7 +16,7 @@ Huidige stand: streaming chat met Ollama, 49 backend-tests met 100% dekking
 
 | Fase | Status | Afgerond |
 | --- | --- | --- |
-| 0 — Kwaliteitsfundament | Loopt | linting en types (backend + frontend) |
+| 0 — Kwaliteitsfundament | Loopt | linting en types; pre-commit |
 | 1 — Gesprekken en geschiedenis | Open | — |
 | 2 — Modelselector en providers | Open | — |
 | 3 — UX, toegankelijkheid en snelheid | Open | — |
@@ -31,7 +31,8 @@ Alles wat hierna komt lift mee, en het is het eerste wat een reviewer ziet.
 
 - [x] **Linting en types** — `ruff` (lint + format) en `mypy --strict` voor de backend;
   ESLint + Prettier voor de frontend. Beide groen op de bestaande code.
-- [ ] **pre-commit** — ruff, mypy, tsc, tests — zodat een slechte commit niet doorkomt.
+- [x] **pre-commit** — hooks voor ruff, mypy, ESLint, Prettier en tsc bij elke commit;
+  pytest bij `git push`. Alles lokaal, met de tools uit het project.
 - [ ] **GitHub Actions** — één workflow met lint → types → pytest (coverage-gate staat al op 100%)
   → frontend tests → `vite build`.
 - [ ] **Docker** — `Dockerfile` (multi-stage) + `docker-compose.yml` met gezondheidscheck.
