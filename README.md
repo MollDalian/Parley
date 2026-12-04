@@ -212,8 +212,8 @@ in elke git-client, ook een GUI.
 ### Continuous integration
 
 Dezelfde checks draaien op GitHub in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
-Python 3.12 én 3.13, Node 22, met de coverage-gate op 100%. De badge bovenaan
-laat de status zien.
+Python 3.13 (de code werkt ook op 3.12), Node 22, met de coverage-gate op 100%.
+De badge bovenaan laat de status zien.
 
 ## Providers
 
