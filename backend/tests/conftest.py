@@ -1,7 +1,8 @@
-"""Testfixtures: een neppe Ollama-server en een TestClient met aangepaste settings."""
+"""Testfixtures: een neppe Ollama-server, een tijdelijke database en een TestClient."""
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import json
 import shutil
@@ -10,12 +11,16 @@ import time
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from app import db
 from app.config import settings as real_settings
+from app.db import Base, get_session
 from app.main import app
 
 MODEL = "llama3.2"
@@ -170,14 +175,42 @@ def fake_ollama() -> FakeOllama:
     server.stop()
 
 
-def use_settings(monkeypatch: pytest.MonkeyPatch, **overrides) -> None:
+def use_settings(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> None:
     """Vervangt de app-settings zonder de echte .env aan te raken."""
     patched = dataclasses.replace(real_settings, **overrides)
     monkeypatch.setattr("app.main.settings", patched)
 
 
 @pytest.fixture()
-def test_client(fake_ollama, monkeypatch) -> TestClient:
+def db_fabriek(werkmap, monkeypatch) -> async_sessionmaker:
+    """Eigen SQLite-database per test, zodat tests elkaar niet beïnvloeden."""
+    engine = create_async_engine(f"sqlite+aiosqlite:///{(werkmap / 'test.db').as_posix()}")
+
+    async def _tabellen() -> None:
+        async with engine.begin() as verbinding:
+            await verbinding.run_sync(Base.metadata.create_all)
+
+    asyncio.run(_tabellen())
+
+    fabriek = async_sessionmaker(engine, expire_on_commit=False)
+    monkeypatch.setattr(db, "engine", engine)
+    monkeypatch.setattr(db, "session_factory", fabriek)
+
+    yield fabriek
+    asyncio.run(engine.dispose())
+
+
+@pytest.fixture()
+def test_client(fake_ollama, monkeypatch, db_fabriek) -> TestClient:
     use_settings(monkeypatch, ollama_base_url=fake_ollama.base_url, ollama_model=MODEL)
-    with TestClient(app) as client:
-        yield client
+
+    async def _sessie():
+        async with db_fabriek() as sessie:
+            yield sessie
+
+    app.dependency_overrides[get_session] = _sessie
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.clear()
