@@ -131,6 +131,8 @@ export default function App() {
   }, [zoekterm, laadGesprekken])
 
   const openGesprek = useCallback(async (id: string) => {
+    // Wisselen van gesprek stopt een lopend antwoord; de backend bewaart het deel.
+    abortRef.current?.abort()
     try {
       const detail = await getConversation(id)
       setActiefId(detail.id)
