@@ -70,7 +70,7 @@ export function Composer({
           type="button"
           className="icon-btn composer__bijlage"
           onClick={() => bestandRef.current?.click()}
-          title="Document toevoegen (.txt of .md)"
+          title="Document toevoegen (.txt, .md of .pdf)"
           aria-label="Document toevoegen"
         >
           <PaperclipIcon size={15} />
@@ -78,7 +78,7 @@ export function Composer({
         <input
           ref={bestandRef}
           type="file"
-          accept=".txt,.md,.markdown,text/plain,text/markdown"
+          accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf"
           className="sr-only"
           onChange={(event) => {
             const bestand = event.target.files?.[0]

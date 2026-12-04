@@ -19,20 +19,19 @@ test('listDocuments haalt de documenten op', async (t) => {
   assert.equal(documenten[0].name, 'notitie.txt')
 })
 
-test('uploadDocument stuurt naam en inhoud als JSON', async (t) => {
+test('uploadDocument verstuurt het bestand als FormData', async (t) => {
   let verstuurd: RequestInit | undefined
   t.mock.method(globalThis, 'fetch', async (_url: string, init?: RequestInit) => {
     verstuurd = init
     return Response.json(DOCUMENT, { status: 201 })
   })
 
-  const document = await uploadDocument('notitie.txt', 'hallo wereld')
+  const bestand = new File(['hallo wereld'], 'notitie.txt', { type: 'text/plain' })
+  const document = await uploadDocument(bestand)
 
   assert.equal(document.id, 'd1')
-  assert.deepEqual(JSON.parse(String(verstuurd?.body)), {
-    name: 'notitie.txt',
-    content: 'hallo wereld',
-  })
+  assert.ok(verstuurd?.body instanceof FormData)
+  assert.equal((verstuurd?.body as FormData).get('file'), bestand)
 })
 
 test('deleteDocument accepteert een lege 204', async (t) => {
@@ -48,7 +47,7 @@ test('fouten worden een ApiError met de servermelding', async (t) => {
     stub(Response.json({ detail: 'Embedding-model ontbreekt' }, { status: 503 })),
   )
 
-  await assert.rejects(uploadDocument('x.txt', 'tekst'), (fout: unknown) => {
+  await assert.rejects(uploadDocument(new File(['tekst'], 'x.txt')), (fout: unknown) => {
     assert.ok(fout instanceof ApiError)
     assert.equal(fout.message, 'Embedding-model ontbreekt')
     return true

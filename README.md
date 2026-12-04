@@ -234,14 +234,17 @@ sleutel of een te lange context worden als leesbare melding getoond.
 ## Documenten-chat (RAG)
 
 1. Haal een embedding-model op: `ollama pull nomic-embed-text`.
-2. Klik op de paperclip in de composer en kies een `.txt` of `.md` bestand.
+2. Klik op de paperclip in de composer en kies een `.txt`, `.md` of `.pdf` bestand.
 3. Zet **Documenten** aan in de balk onder het invoerveld.
+
+In de zijbalk staat een lijst met documenten; met de prullenbak haal je er een weg
+(de bijbehorende chunks verdwijnen mee).
 
 De tekst wordt in overlappende stukken gehakt, elk stuk krijgt een embedding via
 Ollama en de best passende stukken gaan mee in de prompt. Bij het antwoord staan
 de bronnen als chips; de tooltip toont het fragment.
 
-Endpoints: `POST /api/documents` (`{"name": ..., "content": ...}`),
+Endpoints: `POST /api/documents` (multipart met veld `file`),
 `GET /api/documents`, `DELETE /api/documents/{id}`. In `/api/chat` zet je
 `"use_documents": true` om de documenten mee te laten wegen.
 
@@ -315,6 +318,7 @@ Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).
 | `RATE_LIMIT_PER_MINUTE` | `20`                 | Chatverzoeken per minuut per IP (0 = uit)   |
 | `EMBED_MODEL`       | `nomic-embed-text`        | Ollama-model voor document-embeddings      |
 | `RAG_CHUNKS`        | `4`                       | Aantal fragmenten dat per vraag wordt gebruikt |
+| `MAX_UPLOAD_BYTES`  | `5000000`                 | Maximale bestandsgrootte van een upload     |
 | `MAX_INPUT_CHARS`   | `24000`                   | Maximale totale invoer per verzoek         |
 | `MAX_MESSAGES`      | `60`                      | Maximaal aantal berichten per verzoek      |
 | `SYSTEM_PROMPT`     | Nederlandse assistent     | Systeemprompt (optioneel)                  |
@@ -406,8 +410,8 @@ frontend/
   en exporteren naar Markdown of JSON; de titel komt uit het eerste bericht.
 - Elk antwoord toont welk model het gaf; het laatste antwoord kun je opnieuw
   genereren.
-- **Documenten-chat (RAG)**: upload een `.txt` of `.md`, zet "Documenten" aan en
-  antwoorden komen met bronnen erbij.
+- **Documenten-chat (RAG)**: upload een `.txt`, `.md` of `.pdf`, zet "Documenten"
+  aan en antwoorden komen met bronnen erbij; beheren doe je in de zijbalk.
 - Markdown, tabellen, codeblokken met taallabel en kopieerknop.
 - Foutmeldingen met "opnieuw proberen" en een duidelijke offline-melding.
 - Thema blijft bewaard in de browser; het laatste gesprek opent automatisch.
