@@ -8,48 +8,56 @@ from pathlib import Path
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
-TOEGESTANE_EXTENSIES = {".txt", ".md", ".markdown", ".pdf"}
+from .ocr import OcrUnavailable, ocr_text
+
+ALLOWED_EXTENSIONS = {".txt", ".md", ".markdown", ".pdf"}
 
 
 class DocumentError(Exception):
     """The file cannot be read as text."""
 
 
-def _has_images(lezer: PdfReader) -> bool:
+def _has_images(reader: PdfReader) -> bool:
     """Does a page contain an image? Then it is probably a scan."""
-    for pagina in lezer.pages:
-        objecten = pagina.get("/Resources", {}).get("/XObject", {})
-        for waarde in objecten.values():
-            if waarde.get_object().get("/Subtype") == "/Image":
+    for page in reader.pages:
+        objects = page.get("/Resources", {}).get("/XObject", {})
+        for value in objects.values():
+            if value.get_object().get("/Subtype") == "/Image":
                 return True
     return False
 
 
 def text_from_pdf(content: bytes) -> str:
     try:
-        lezer = PdfReader(io.BytesIO(content))
-        if lezer.is_encrypted and not lezer.decrypt(""):
+        reader = PdfReader(io.BytesIO(content))
+        if reader.is_encrypted and not reader.decrypt(""):
             raise DocumentError("Dit PDF-bestand is beveiligd met een wachtwoord.")
-        text = "\n".join((pagina.extract_text() or "") for pagina in lezer.pages).strip()
+        text = "\n".join((page.extract_text() or "") for page in reader.pages).strip()
     except (PdfReadError, ValueError, OSError) as error:
         raise DocumentError("Dit PDF-bestand kon niet worden gelezen.") from error
 
-    if not text and _has_images(lezer):
-        raise DocumentError(
-            "Dit PDF-bestand heeft geen tekstlaag, alleen afbeeldingen — waarschijnlijk "
-            "een scan. OCR wordt nog niet ondersteund. Tip: gebruik een PDF waarin je de "
-            "tekst kunt selecteren."
-        )
+    if not text and _has_images(reader):
+        try:
+            text = ocr_text(content)
+        except OcrUnavailable as error:
+            raise DocumentError(
+                "Dit PDF-bestand heeft geen tekstlaag, alleen afbeeldingen — "
+                f"waarschijnlijk een scan. {error}"
+            ) from error
+
+        if not text:
+            raise DocumentError("OCR vond geen tekst in deze scan.")
+
     return text
 
 
 def read_document(name: str, content: bytes) -> str:
     """Return the plain text of an upload, or raise DocumentError."""
-    extensie = Path(name).suffix.lower()
-    if extensie not in TOEGESTANE_EXTENSIES:
+    extension = Path(name).suffix.lower()
+    if extension not in ALLOWED_EXTENSIONS:
         raise DocumentError("Alleen .txt, .md en .pdf zijn toegestaan.")
 
-    text = text_from_pdf(content) if extensie == ".pdf" else content.decode("utf-8", "replace")
+    text = text_from_pdf(content) if extension == ".pdf" else content.decode("utf-8", "replace")
 
     if not text.strip():
         raise DocumentError(

@@ -8,6 +8,9 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ### Added
 
+- **OCR voor scans**: een PDF zonder tekstlaag wordt gerenderd met pypdfium2 en
+  gelezen met Tesseract, met een duidelijke melding als Tesseract ontbreekt.
+
 - **RAG-evaluatie**: een vaste set van zes documenten en zestien vragen met
   recall@k en MRR (`app/eval_rag.py`, `scripts/eval_rag.py`). Gemeten stand:
   recall@4 100%, MRR 0,94.
