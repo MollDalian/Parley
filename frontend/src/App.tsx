@@ -12,6 +12,7 @@ import {
   deleteConversation,
   getConversation,
   listConversations,
+  titelVoorBericht,
   updateConversation,
 } from './lib/conversations'
 import type { ConversationSummary } from './lib/conversations'
@@ -169,7 +170,10 @@ export default function App() {
           gesprekId = nieuw.id
           setActiefId(nieuw.id)
           saveLaatsteGesprek(nieuw.id)
-          setGesprekken((huidig) => sorteerGesprekken([nieuw, ...huidig]))
+          // Meteen de titel tonen; de server zet dezelfde titel bij het eerste bericht.
+          setGesprekken((huidig) =>
+            sorteerGesprekken([{ ...nieuw, title: titelVoorBericht(tekst) }, ...huidig]),
+          )
         } catch {
           streamingRef.current = false
           setStreaming(false)
