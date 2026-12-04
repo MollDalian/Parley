@@ -32,6 +32,7 @@ class DocumentOut(BaseModel):
     id: str
     name: str
     size: int
+    truncated: bool
     created_at: datetime
 
 

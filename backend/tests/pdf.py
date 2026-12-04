@@ -28,7 +28,6 @@ def maak_pdf(tekst: str) -> bytes:
     for offset in offsets:
         uit += f"{offset:010d} 00000 n \n".encode()
     uit += (
-        f"trailer\n<</Size {len(objecten) + 1}/Root 1 0 R>>\n"
-        f"startxref\n{xref_positie}\n%%EOF\n"
+        f"trailer\n<</Size {len(objecten) + 1}/Root 1 0 R>>\nstartxref\n{xref_positie}\n%%EOF\n"
     ).encode()
     return bytes(uit)

@@ -240,6 +240,10 @@ sleutel of een te lange context worden als leesbare melding getoond.
 In de zijbalk staat een lijst met documenten; met de prullenbak haal je er een weg
 (de bijbehorende chunks verdwijnen mee).
 
+Een groot bestand wordt niet geweigerd: tot 25 MB wordt de tekst uitgelezen en op
+`MAX_DOCUMENT_CHARS` (200.000 tekens) afgekapt. In de zijbalk staat dan
+"ingekort" bij het document.
+
 De tekst wordt in overlappende stukken gehakt, elk stuk krijgt een embedding via
 Ollama en de best passende stukken gaan mee in de prompt. Bij het antwoord staan
 de bronnen als chips; de tooltip toont het fragment.
@@ -318,7 +322,7 @@ Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).
 | `RATE_LIMIT_PER_MINUTE` | `20`                 | Chatverzoeken per minuut per IP (0 = uit)   |
 | `EMBED_MODEL`       | `nomic-embed-text`        | Ollama-model voor document-embeddings      |
 | `RAG_CHUNKS`        | `4`                       | Aantal fragmenten dat per vraag wordt gebruikt |
-| `MAX_UPLOAD_BYTES`  | `5000000`                 | Maximale bestandsgrootte van een upload     |
+| `MAX_UPLOAD_BYTES`  | `25000000`                | Maximale bestandsgrootte van een upload     |
 | `MAX_INPUT_CHARS`   | `24000`                   | Maximale totale invoer per verzoek         |
 | `MAX_MESSAGES`      | `60`                      | Maximaal aantal berichten per verzoek      |
 | `SYSTEM_PROMPT`     | Nederlandse assistent     | Systeemprompt (optioneel)                  |

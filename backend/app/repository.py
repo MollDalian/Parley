@@ -217,8 +217,10 @@ async def add_document(
     naam: str,
     size: int,
     stukken: list[tuple[str, list[float]]],
+    *,
+    truncated: bool = False,
 ) -> Document:
-    document = Document(name=naam, size=size)
+    document = Document(name=naam, size=size, truncated=truncated)
     document.chunks = [
         DocumentChunk(positie=index, inhoud=tekst, embedding=json.dumps(vector))
         for index, (tekst, vector) in enumerate(stukken)

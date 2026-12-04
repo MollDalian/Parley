@@ -434,15 +434,23 @@ async def upload_document(
 ) -> Document:
     inhoud = await file.read()
     if len(inhoud) > settings.max_upload_bytes:
-        raise HTTPException(status_code=413, detail="Het bestand is te groot.")
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                f"Dit bestand is {len(inhoud) / 1_000_000:.1f} MB; het maximum is "
+                f"{settings.max_upload_bytes / 1_000_000:.0f} MB."
+            ),
+        )
 
     try:
         tekst = lees_document(file.filename or "document.txt", inhoud)
     except DocumentError as fout:
         raise HTTPException(status_code=400, detail=str(fout)) from fout
 
-    if len(tekst) > settings.max_document_chars:
-        raise HTTPException(status_code=413, detail="De tekst in het document is te lang.")
+    # Te lange tekst knippen we af; dat is vriendelijker dan het hele bestand weigeren.
+    ingekort = len(tekst) > settings.max_document_chars
+    if ingekort:
+        tekst = tekst[: settings.max_document_chars]
 
     stukken = hak_in_stukken(tekst)
     try:
@@ -455,6 +463,7 @@ async def upload_document(
         file.filename or "document",
         len(inhoud),
         list(zip(stukken, vectoren, strict=True)),
+        truncated=ingekort,
     )
 
 

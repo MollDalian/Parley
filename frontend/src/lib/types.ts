@@ -49,5 +49,6 @@ export interface DocumentInfo {
   id: string
   name: string
   size: number
+  truncated: boolean
   created_at: string
 }
