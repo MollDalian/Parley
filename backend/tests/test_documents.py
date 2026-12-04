@@ -97,12 +97,19 @@ def test_short_file_is_not_truncated(test_client: TestClient) -> None:
     assert response.json()["truncated"] is False
 
 
-def test_scan_without_text_layer_raises_clear_error() -> None:
+def test_scan_without_text_layer_raises_clear_error(monkeypatch) -> None:
+    from app.ocr import OcrUnavailable
+
+    def _geen_tesseract(_bytes: bytes) -> str:
+        raise OcrUnavailable("Tesseract is niet geïnstalleerd.")
+
+    monkeypatch.setattr("app.documents.ocr_text", _geen_tesseract)
+
     with pytest.raises(DocumentError) as info:
         read_document("scan.pdf", maak_pdf("", afbeelding=True))
 
     assert "afbeeldingen" in str(info.value)
-    assert "OCR" in str(info.value)
+    assert "Tesseract" in str(info.value)
 
 
 def test_protected_pdf_raises_clear_error() -> None:

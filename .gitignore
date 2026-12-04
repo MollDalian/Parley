@@ -42,3 +42,6 @@ Thumbs.db
 
 # tijdelijke bestanden van bewerkgereedschap
 backend/tmp*
+
+# Tesseract-taaldata (binary, lokaal ophalen)
+backend/tessdata/*.traineddata
