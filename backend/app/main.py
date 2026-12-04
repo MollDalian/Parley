@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import anyio
 import asyncio
 import json
 import logging
@@ -180,9 +181,12 @@ async def _event_stream(
         await bewaar()
         yield _sse("done", {"model": model, "provider": provider.name, "chars": produced})
     except asyncio.CancelledError:
-        # Client stopte met streamen of verbrak de verbinding.
+        # Client stopte met streamen of verbrak de verbinding. De taak is al
+        # geannuleerd, dus de opslag moet tegen die annulering beschermd worden;
+        # anders gaat het deelantwoord verloren.
         logger.info("Chat-stream geannuleerd door de client.")
-        await bewaar(gestopt=True)
+        with anyio.CancelScope(shield=True):
+            await bewaar(gestopt=True)
         raise
     except ProviderError as exc:
         logger.warning("Provider-fout tijdens stream: %s", exc)
