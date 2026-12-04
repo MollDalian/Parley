@@ -318,6 +318,76 @@ export default function App() {
     [messages, startTurn],
   )
 
+  const regenereer = useCallback(
+    async (assistantId: string) => {
+      if (streamingRef.current || !actiefId) return
+      const index = messages.findIndex((bericht) => bericht.id === assistantId)
+      // Alleen het laatste antwoord kan opnieuw.
+      if (index !== messages.length - 1) return
+      const gebruikerIndex = messages
+        .slice(0, index)
+        .map((bericht) => bericht.role)
+        .lastIndexOf('user')
+      if (gebruikerIndex < 0) return
+
+      const basis = messages.slice(0, gebruikerIndex + 1)
+      streamingRef.current = true
+      setStreaming(true)
+      setMessages([
+        ...basis,
+        { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() },
+      ])
+
+      const controller = new AbortController()
+      abortRef.current = controller
+      let received = ''
+
+      try {
+        await streamChat(basis, {
+          signal: controller.signal,
+          model: model || undefined,
+          provider: provider || undefined,
+          conversationId: actiefId,
+          regenerate: true,
+          callbacks: {
+            onDelta: (chunk) => {
+              received += chunk
+              setMessages((vorige) =>
+                vorige.map((bericht) =>
+                  bericht.id === assistantId
+                    ? { ...bericht, content: bericht.content + chunk }
+                    : bericht,
+                ),
+              )
+            },
+          },
+        })
+        if (!received.trim() && !controller.signal.aborted) {
+          setMessages((vorige) =>
+            vorige.map((bericht) =>
+              bericht.id === assistantId
+                ? { ...bericht, error: 'Het model gaf geen antwoord.' }
+                : bericht,
+            ),
+          )
+        }
+      } catch (error) {
+        const tekst = error instanceof ApiError ? error.message : 'Opnieuw genereren is mislukt.'
+        setMessages((vorige) =>
+          vorige.map((bericht) =>
+            bericht.id === assistantId ? { ...bericht, error: tekst } : bericht,
+          ),
+        )
+      } finally {
+        abortRef.current = null
+        streamingRef.current = false
+        setStreaming(false)
+        void laadGesprekken(zoekterm)
+      }
+    },
+    [actiefId, messages, model, provider, zoekterm, laadGesprekken],
+  )
+
   const handleStop = useCallback(() => {
     abortRef.current?.abort()
   }, [])
@@ -480,6 +550,7 @@ export default function App() {
                     message={bericht}
                     streaming={streaming && bericht.id === lastAssistantId}
                     onRetry={handleRetry}
+                    onRegenerate={(id) => void regenereer(id)}
                   />
                 ))}
               </div>

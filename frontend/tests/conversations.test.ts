@@ -147,6 +147,8 @@ test('alsChatBericht vertaalt servervelden', () => {
       created_at: '2026-12-04T10:00:00Z',
       error: null,
       stopped: true,
+      provider: 'ollama',
+      model: 'llama3.2',
     },
     0,
   )
@@ -156,6 +158,7 @@ test('alsChatBericht vertaalt servervelden', () => {
   assert.equal(bericht.content, 'Hallo')
   assert.equal(bericht.error, undefined)
   assert.equal(bericht.stopped, true)
+  assert.equal(bericht.model, 'llama3.2')
   assert.equal(bericht.createdAt, Date.parse('2026-12-04T10:00:00Z'))
 })
 
@@ -169,6 +172,8 @@ test('alsChatBericht valt terug op nu bij een ongeldige datum', () => {
       created_at: 'geen datum',
       error: 'stuk',
       stopped: false,
+      provider: null,
+      model: null,
     },
     7,
   )

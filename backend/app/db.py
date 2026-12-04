@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
+import sqlite3
 from collections.abc import AsyncIterator
+from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -37,12 +43,54 @@ async def get_session() -> AsyncIterator[AsyncSession]:
         yield sessie
 
 
-async def init_db() -> None:
-    """Maakt de tabellen aan als ze nog niet bestaan."""
-    from . import models  # noqa: F401  (registreert de modellen bij Base)
+BACKEND_DIR = Path(__file__).resolve().parent.parent
 
-    async with engine.begin() as verbinding:
-        await verbinding.run_sync(Base.metadata.create_all)
+
+def migrations_config(url: str) -> Config:
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
+    # Via attributes: een URL kan een % bevatten (drive-letter) en dat is
+    # voor ConfigParser interpolatie-syntax.
+    config.attributes["database_url"] = url
+    return config
+
+
+def _sqlite_pad(url: str) -> Path | None:
+    """Pad van een SQLite-database, of None voor andere databases."""
+    parsed = make_url(url)
+    if not parsed.drivername.startswith("sqlite") or not parsed.database:
+        return None
+    if parsed.database == ":memory:":
+        return None
+    return Path(parsed.database)
+
+
+def _is_oude_database(url: str) -> bool:
+    """Een database van vóór Alembic: tabellen bestaan, maar er is geen revisie."""
+    pad = _sqlite_pad(url)
+    if pad is None or not pad.exists():
+        return False
+    with sqlite3.connect(pad) as verbinding:
+        tabellen = {
+            rij[0]
+            for rij in verbinding.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+    return "conversations" in tabellen and "alembic_version" not in tabellen
+
+
+def upgrade_database(url: str) -> None:
+    """Brengt de database naar de nieuwste revisie."""
+    config = migrations_config(url)
+    if _is_oude_database(url):
+        # Bestaande database zonder revisie: eerst op de eerste revisie zetten,
+        # anders probeert 0001 de tabellen opnieuw aan te maken.
+        command.stamp(config, "0001")
+    command.upgrade(config, "head")
+
+
+async def init_db() -> None:
+    """Draait de migraties bij het starten."""
+    await asyncio.to_thread(upgrade_database, str(engine.url))
 
 
 async def sluit_db() -> None:

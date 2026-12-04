@@ -127,6 +127,22 @@ async def list_messages(sessie: AsyncSession, conversation_id: str) -> list[Mess
     return list((await sessie.scalars(stmt)).all())
 
 
+async def verwijder_laatste_antwoord(sessie: AsyncSession, conversation_id: str) -> bool:
+    """Haalt het laatste antwoord weg, zodat opnieuw genereren geen duplicaat geeft."""
+    stmt = (
+        select(Message)
+        .where(Message.conversation_id == conversation_id)
+        .order_by(Message.created_at.desc())
+        .limit(1)
+    )
+    laatste = await sessie.scalar(stmt)
+    if laatste is None or laatste.role != "assistant":
+        return False
+    await sessie.delete(laatste)
+    await sessie.commit()
+    return True
+
+
 async def heeft_berichten(sessie: AsyncSession, conversation_id: str) -> bool:
     stmt = select(Message.id).where(Message.conversation_id == conversation_id).limit(1)
     return (await sessie.scalar(stmt)) is not None
@@ -140,6 +156,8 @@ async def add_message(
     *,
     error: str | None = None,
     stopped: bool = False,
+    provider: str | None = None,
+    model: str | None = None,
 ) -> Message:
     bericht = Message(
         conversation_id=conversation_id,
@@ -147,6 +165,8 @@ async def add_message(
         content=content,
         error=error,
         stopped=stopped,
+        provider=provider,
+        model=model,
     )
     sessie.add(bericht)
     gesprek = await sessie.get(Conversation, conversation_id)
