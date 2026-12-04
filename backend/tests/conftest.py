@@ -179,8 +179,9 @@ def use_settings(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> None:
     """Vervangt de app-settings zonder de echte .env aan te raken."""
     patched = dataclasses.replace(real_settings, **overrides)
     monkeypatch.setattr("app.main.settings", patched)
-    # De provider-laag leest zijn eigen verwijzing naar settings.
+    # De provider- en ratelimit-laag lezen hun eigen verwijzing naar settings.
     monkeypatch.setattr("app.providers.settings", patched)
+    monkeypatch.setattr("app.ratelimit.settings", patched)
 
 
 @pytest.fixture()

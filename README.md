@@ -231,6 +231,26 @@ De selector in de topbar groepeert de modellen per provider; een provider die
 niet bereikbaar is staat er met "(offline)" bij, en fouten als een ongeldige
 sleutel of een te lange context worden als leesbare melding getoond.
 
+## Deployen (demo)
+
+De app is één Docker-image. Voor een publieke demo heb je een model nodig dat
+niet op je eigen laptop draait: gebruik een OpenAI-compatibele API (Groq,
+OpenRouter, Together) via `OPENAI_BASE_URL` en `OPENAI_API_KEY`.
+
+**Render**: koppel de repository en kies *Blueprint* — `render.yaml` staat klaar
+en vraagt alleen om `OPENAI_API_KEY`. De healthcheck staat op `/api/health`.
+
+Let op: de gratis tier heeft geen permanente schijf, dus gesprekken verdwijnen
+bij een redeploy. Voor blijvende historie koppel je later Postgres.
+
+**Beveiliging voor een publieke demo:**
+
+- `RATE_LIMIT_PER_MINUTE` (standaard 20) begrenst chatverzoeken per IP.
+- Elke respons krijgt `X-Content-Type-Options`, `Referrer-Policy`,
+  `X-Frame-Options` en een beperkende `Permissions-Policy`.
+- Zet nooit je Ollama-poort open naar buiten; de backend is de enige die praat.
+- Zet `LLM_MAX_TOKENS` laag, zodat één bezoeker niet je hele quotum opmaakt.
+
 ## Docker
 
 De hele app in één container: de API serveert ook de gebouwde frontend.
@@ -278,6 +298,7 @@ Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).
 | `LLM_TEMPERATURE`   | `0.7`                     | Creativiteit (0–2)                         |
 | `LLM_MAX_TOKENS`    | `1024`                    | Maximaal aantal tokens per antwoord        |
 | `REQUEST_TIMEOUT`   | `180`                     | Timeout in seconden voor de upstream       |
+| `RATE_LIMIT_PER_MINUTE` | `20`                 | Chatverzoeken per minuut per IP (0 = uit)   |
 | `MAX_INPUT_CHARS`   | `24000`                   | Maximale totale invoer per verzoek         |
 | `MAX_MESSAGES`      | `60`                      | Maximaal aantal berichten per verzoek      |
 | `SYSTEM_PROMPT`     | Nederlandse assistent     | Systeemprompt (optioneel)                  |

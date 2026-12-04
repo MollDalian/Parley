@@ -61,6 +61,7 @@ class Settings:
     openai_model: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
     temperature: float = _float("LLM_TEMPERATURE", 0.7)
     max_tokens: int = _int("LLM_MAX_TOKENS", 1024)
+    rate_limit_per_minute: int = _int("RATE_LIMIT_PER_MINUTE", 20)
     max_input_chars: int = _int("MAX_INPUT_CHARS", 24_000)
     max_messages: int = _int("MAX_MESSAGES", 60)
     request_timeout: float = _float("REQUEST_TIMEOUT", 180.0)
