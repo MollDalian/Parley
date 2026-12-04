@@ -27,7 +27,7 @@ def _request(
         "method": "POST",
         "path": "/api/chat",
         "headers": [
-            (naam.lower().encode(), waarde.encode()) for naam, waarde in (headers or {}).items()
+            (name.lower().encode(), waarde.encode()) for name, waarde in (headers or {}).items()
         ],
         "client": client,
     }
@@ -74,22 +74,22 @@ def test_elke_client_heeft_een_eigen_teller(test_client: TestClient, monkeypatch
 
 def test_sleutel_gebruikt_eerste_forwarded_adres() -> None:
     request = _request({"x-forwarded-for": " 9.9.9.9 , 10.0.0.1"})
-    assert ratelimit.client_sleutel(request) == "9.9.9.9"
+    assert ratelimit.client_key(request) == "9.9.9.9"
 
 
 def test_sleutel_valt_terug_op_client_bij_lege_header() -> None:
     request = _request({"x-forwarded-for": "   "}, client=("7.7.7.7", 1234))
-    assert ratelimit.client_sleutel(request) == "7.7.7.7"
+    assert ratelimit.client_key(request) == "7.7.7.7"
 
 
 def test_sleutel_zonder_client() -> None:
     request = _request(client=None)
-    assert ratelimit.client_sleutel(request) == "onbekend"
+    assert ratelimit.client_key(request) == "onbekend"
 
 
 def test_reset_maakt_de_teller_leeg() -> None:
     ratelimit.reset()
-    assert ratelimit._geschiedenis == {}
+    assert ratelimit._history == {}
 
 
 # ---------------------------------------------------------------- headers

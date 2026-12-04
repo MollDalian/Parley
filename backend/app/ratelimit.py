@@ -13,17 +13,17 @@ from fastapi import HTTPException, Request
 
 from .config import settings
 
-VENSTER_SECONDEN = 60
+WINDOW_SECONDS = 60
 
-_geschiedenis: dict[str, deque[float]] = defaultdict(deque)
+_history: dict[str, deque[float]] = defaultdict(deque)
 
 
 def reset() -> None:
     """Leegt de tellers; handig in tests."""
-    _geschiedenis.clear()
+    _history.clear()
 
 
-def client_sleutel(request: Request) -> str:
+def client_key(request: Request) -> str:
     """Achter een proxy is X-Forwarded-For de echte client."""
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
@@ -39,17 +39,17 @@ async def begrens(request: Request) -> None:
         return
 
     nu = time.monotonic()
-    sleutel = client_sleutel(request)
-    momenten = _geschiedenis[sleutel]
+    key = client_key(request)
+    timestamps = _history[key]
 
-    while momenten and nu - momenten[0] > VENSTER_SECONDEN:
-        momenten.popleft()
+    while timestamps and nu - timestamps[0] > WINDOW_SECONDS:
+        timestamps.popleft()
 
-    if len(momenten) >= limiet:
+    if len(timestamps) >= limiet:
         raise HTTPException(
             status_code=429,
             detail="Te veel verzoeken. Probeer het over een minuut opnieuw.",
-            headers={"Retry-After": str(VENSTER_SECONDEN)},
+            headers={"Retry-After": str(WINDOW_SECONDS)},
         )
 
-    momenten.append(nu)
+    timestamps.append(nu)

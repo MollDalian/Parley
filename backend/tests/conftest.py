@@ -125,7 +125,7 @@ class _Handler(BaseHTTPRequestHandler):
 
             self._json(
                 200,
-                {"embeddings": [[float(len(tekst) % 5), 1.0, 0.0] for tekst in invoer]},
+                {"embeddings": [[float(len(text) % 5), 1.0, 0.0] for text in invoer]},
             )
             return
 
@@ -238,8 +238,8 @@ def test_client(fake_ollama, monkeypatch, db_fabriek) -> TestClient:
     use_settings(monkeypatch, ollama_base_url=fake_ollama.base_url, ollama_model=MODEL)
 
     async def _sessie():
-        async with db_fabriek() as sessie:
-            yield sessie
+        async with db_fabriek() as session:
+            yield session
 
     app.dependency_overrides[get_session] = _sessie
     try:

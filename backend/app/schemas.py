@@ -22,7 +22,7 @@ class ConversationUpdate(BaseModel):
 
 class Source(BaseModel):
     document: str
-    positie: int
+    position: int
     snippet: str
 
 
@@ -51,7 +51,7 @@ class MessageOut(BaseModel):
 
     @field_validator("sources", mode="before")
     @classmethod
-    def _bronnen_uit_json(cls, waarde: object) -> object:
+    def _sources_from_json(cls, waarde: object) -> object:
         if waarde is None:
             return []
         if isinstance(waarde, str):

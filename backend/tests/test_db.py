@@ -9,7 +9,7 @@ from app.db import get_session
 
 def test_get_session_levert_een_sessie(db_fabriek) -> None:
     async def scenario() -> None:
-        sessies = [sessie async for sessie in get_session()]
+        sessies = [session async for session in get_session()]
         assert len(sessies) == 1
 
     asyncio.run(scenario())

@@ -8,19 +8,19 @@ from pathlib import Path
 
 from app.eval_rag import (
     Document,
+    Question,
     Rapport,
     Treffer,
-    Vraag,
     bouw_index,
     evalueer,
-    laad_set,
+    load_set,
 )
 
 WOORDEN = ("watt", "garantie", "kilo", "accu")
 
 
 async def nep_embedder(teksten) -> list[list[float]]:
-    return [[float(tekst.lower().count(woord)) for woord in WOORDEN] + [0.1] for tekst in teksten]
+    return [[float(text.lower().count(woord)) for woord in WOORDEN] + [0.1] for text in teksten]
 
 
 DOCUMENTEN = [
@@ -32,8 +32,8 @@ DOCUMENTEN = [
 def test_index_hakt_en_vectort() -> None:
     index = asyncio.run(bouw_index(DOCUMENTEN, nep_embedder))
 
-    assert {stuk.document for stuk in index} == {"a.md", "b.md"}
-    assert all(stuk.vector for stuk in index)
+    assert {chunk.document for chunk in index} == {"a.md", "b.md"}
+    assert all(chunk.vector for chunk in index)
 
 
 def test_lege_set_geeft_lege_index() -> None:
@@ -41,9 +41,9 @@ def test_lege_set_geeft_lege_index() -> None:
 
 
 def test_treffer_op_rang_een() -> None:
-    vraag = Vraag("Hoeveel watt?", "a.md", "300 watt")
+    question = Question("Hoeveel watt?", "a.md", "300 watt")
 
-    rapport = asyncio.run(evalueer(DOCUMENTEN, [vraag], nep_embedder))
+    rapport = asyncio.run(evalueer(DOCUMENTEN, [question], nep_embedder))
 
     assert rapport.treffers[0].rang == 1
     assert rapport.recall == 1.0
@@ -52,9 +52,9 @@ def test_treffer_op_rang_een() -> None:
 
 def test_treffer_op_rang_twee() -> None:
     # De vraag lijkt meer op b.md, zodat a.md op de tweede plaats komt.
-    vraag = Vraag("garantie garantie kilo", "a.md", "3,2 kilo")
+    question = Question("garantie garantie kilo", "a.md", "3,2 kilo")
 
-    rapport = asyncio.run(evalueer(DOCUMENTEN, [vraag], nep_embedder))
+    rapport = asyncio.run(evalueer(DOCUMENTEN, [question], nep_embedder))
 
     assert rapport.treffers[0].rang == 2
     assert rapport.recall == 1.0
@@ -62,9 +62,9 @@ def test_treffer_op_rang_twee() -> None:
 
 
 def test_geen_treffer() -> None:
-    vraag = Vraag("Onbekend?", "a.md", "staat er niet in")
+    question = Question("Onbekend?", "a.md", "staat er niet in")
 
-    rapport = asyncio.run(evalueer(DOCUMENTEN, [vraag], nep_embedder))
+    rapport = asyncio.run(evalueer(DOCUMENTEN, [question], nep_embedder))
 
     assert rapport.treffers[0].rang is None
     assert rapport.recall == 0.0
@@ -99,18 +99,18 @@ def test_laad_set(werkmap: Path) -> None:
         encoding="utf-8",
     )
 
-    documenten, vragen = laad_set(pad)
+    documents, questions = load_set(pad)
 
-    assert documenten[0].naam == "a.md"
-    assert vragen[0].keyword == "tekst"
+    assert documents[0].name == "a.md"
+    assert questions[0].keyword == "tekst"
 
 
 def test_echte_set_is_geldig() -> None:
     pad = Path(__file__).resolve().parent.parent / "eval" / "rag_set.json"
 
-    documenten, vragen = laad_set(pad)
+    documents, questions = load_set(pad)
 
-    assert len(documenten) >= 5
-    assert len(vragen) >= 15
-    namen = {document.naam for document in documenten}
-    assert all(vraag.document in namen for vraag in vragen)
+    assert len(documents) >= 5
+    assert len(questions) >= 15
+    namen = {document.name for document in documents}
+    assert all(question.document in namen for question in questions)

@@ -32,10 +32,10 @@ def test_migratie_behoudt_bestaande_berichten(werkmap) -> None:
 
     with sqlite3.connect(pad) as verbinding:
         kolommen = {rij[1] for rij in verbinding.execute("PRAGMA table_info(messages)")}
-        inhoud = verbinding.execute("SELECT content FROM messages WHERE id = 'm1'").fetchone()
+        content = verbinding.execute("SELECT content FROM messages WHERE id = 'm1'").fetchone()
 
     assert {"provider", "model"} <= kolommen
-    assert inhoud == ("Hoi",)
+    assert content == ("Hoi",)
 
 
 def test_oude_database_zonder_alembic_wordt_gestempeld(werkmap) -> None:
@@ -70,10 +70,10 @@ def test_oude_database_zonder_alembic_wordt_gestempeld(werkmap) -> None:
 
     with sqlite3.connect(pad) as verbinding:
         kolommen = {rij[1] for rij in verbinding.execute("PRAGMA table_info(messages)")}
-        inhoud = verbinding.execute("SELECT content FROM messages WHERE id = 'm1'").fetchone()
+        content = verbinding.execute("SELECT content FROM messages WHERE id = 'm1'").fetchone()
 
     assert {"provider", "model"} <= kolommen
-    assert inhoud == ("Bewaard",)
+    assert content == ("Bewaard",)
 
 
 def test_sqlite_pad_negeert_andere_drivers() -> None:
@@ -116,7 +116,7 @@ def test_afgebroken_migratie_met_lege_versietabel(werkmap) -> None:
         versie = verbinding.execute("SELECT version_num FROM alembic_version").fetchone()
 
     assert {"provider", "model"} <= kolommen
-    assert versie == ("0004",)
+    assert versie == ("0005",)
 
 
 def test_gemigreerde_database_is_niet_oud(werkmap) -> None:

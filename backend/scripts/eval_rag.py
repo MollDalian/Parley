@@ -15,16 +15,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.embeddings import embed  # noqa: E402
-from app.eval_rag import evalueer, laad_set  # noqa: E402
+from app.eval_rag import evalueer, load_set  # noqa: E402
 
 
 async def main(k: int, pad: Path) -> int:
-    documenten, vragen = laad_set(pad)
-    rapport = await evalueer(documenten, vragen, embed, k=k)
+    documents, questions = load_set(pad)
+    rapport = await evalueer(documents, questions, embed, k=k)
 
     for treffer in rapport.treffers:
         status = f"rang {treffer.rang}" if treffer.geraakt else "niet gevonden"
-        print(f"  {status:>14}  {treffer.vraag}")
+        print(f"  {status:>14}  {treffer.question}")
 
     print(
         f"\nrecall@{k}: {rapport.recall:.0%}   "

@@ -25,12 +25,12 @@ class Base(DeclarativeBase):
     """Basisklasse voor alle ORM-modellen."""
 
 
-def maak_engine(url: str | None = None) -> AsyncEngine:
+def make_engine(url: str | None = None) -> AsyncEngine:
     """Nieuwe engine; los te gebruiken in tests met een eigen database."""
     return create_async_engine(url or settings.database_url, future=True)
 
 
-engine: AsyncEngine = maak_engine()
+engine: AsyncEngine = make_engine()
 
 session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(
     engine, expire_on_commit=False
@@ -39,8 +39,8 @@ session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(
 
 async def get_session() -> AsyncIterator[AsyncSession]:
     """FastAPI-dependency: één sessie per verzoek."""
-    async with session_factory() as sessie:
-        yield sessie
+    async with session_factory() as session:
+        yield session
 
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -104,5 +104,5 @@ async def init_db() -> None:
     await asyncio.to_thread(upgrade_database, str(engine.url))
 
 
-async def sluit_db() -> None:
+async def close_db() -> None:
     await engine.dispose()
