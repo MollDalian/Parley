@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import anyio
 import asyncio
 import json
 import logging
@@ -11,6 +10,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
+import anyio
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
@@ -300,13 +300,17 @@ async def wijzig_gesprek(
     payload: ConversationUpdate,
     sessie: Annotated[AsyncSession, Depends(get_session)],
 ) -> Conversation:
-    if payload.title is None and payload.pinned is None:
+    if payload.title is None and payload.pinned is None and payload.model is None:
         raise HTTPException(
             status_code=400,
-            detail="Geef minstens een titel of een pin-status mee.",
+            detail="Geef minstens een titel, pin-status of model mee.",
         )
     gesprek = await repository.update_conversation(
-        sessie, conversation_id, title=payload.title, pinned=payload.pinned
+        sessie,
+        conversation_id,
+        title=payload.title,
+        pinned=payload.pinned,
+        model=payload.model,
     )
     if gesprek is None:
         raise HTTPException(status_code=404, detail="Gesprek niet gevonden.")

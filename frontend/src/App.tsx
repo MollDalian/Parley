@@ -16,7 +16,7 @@ import {
   updateConversation,
 } from './lib/conversations'
 import type { ConversationSummary } from './lib/conversations'
-import { pickModel } from './lib/models'
+import { pickModel, providerVoorModel } from './lib/models'
 import { loadLaatsteGesprek, loadTheme, saveLaatsteGesprek, saveTheme } from './lib/storage'
 import type { ChatMessage, HealthInfo, Theme } from './lib/types'
 
@@ -62,6 +62,7 @@ export default function App() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const atBottomRef = useRef(true)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const healthRef = useRef<HealthInfo | null>(null)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -86,6 +87,10 @@ export default function App() {
     }, 30_000)
     return () => window.clearInterval(interval)
   }, [checkHealth])
+
+  useEffect(() => {
+    healthRef.current = health
+  }, [health])
 
   useEffect(() => {
     if (!health) return
@@ -137,6 +142,11 @@ export default function App() {
       const detail = await getConversation(id)
       setActiefId(detail.id)
       setMessages(detail.messages.map(alsChatBericht))
+      if (detail.model) {
+        const naam = providerVoorModel(healthRef.current?.providers ?? [], detail.model)
+        if (naam) setProvider(naam)
+        setModel(detail.model)
+      }
       saveLaatsteGesprek(detail.id)
       setZijbalkOpen(false)
       atBottomRef.current = true
@@ -322,6 +332,19 @@ export default function App() {
     textareaRef.current?.focus()
   }, [])
 
+  const kiesModel = useCallback(
+    (naam: string, gekozen: string) => {
+      setProvider(naam)
+      setModel(gekozen)
+      if (actiefId) {
+        void updateConversation(actiefId, { model: gekozen }).catch(() => {
+          /* het gesprek houdt zijn oude model; de volgende beurt zet het opnieuw */
+        })
+      }
+    },
+    [actiefId],
+  )
+
   const hernoem = useCallback(async (id: string, titel: string) => {
     try {
       const bijgewerkt = await updateConversation(id, { title: titel })
@@ -393,10 +416,7 @@ export default function App() {
           healthError={healthError}
           provider={provider}
           model={model}
-          onModelChange={(naam, gekozen) => {
-            setProvider(naam)
-            setModel(gekozen)
-          }}
+          onModelChange={kiesModel}
           theme={theme}
           onToggleTheme={toggleTheme}
           onNewChat={nieuwGesprek}
