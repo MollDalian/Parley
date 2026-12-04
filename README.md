@@ -231,6 +231,11 @@ De selector in de topbar groepeert de modellen per provider; een provider die
 niet bereikbaar is staat er met "(offline)" bij, en fouten als een ongeldige
 sleutel of een te lange context worden als leesbare melding getoond.
 
+## Bijdragen
+
+Code is Engels, de interface en documentatie zijn Nederlands. Zie
+[CONTRIBUTING.md](CONTRIBUTING.md) voor de afspraken en de checks.
+
 ## Documenten-chat (RAG)
 
 1. Haal een embedding-model op: `ollama pull nomic-embed-text`.
