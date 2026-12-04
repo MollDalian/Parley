@@ -1,4 +1,4 @@
-"""LLM-providers achter één interface: Ollama en OpenAI-compatibel."""
+"""LLM providers behind one interface: Ollama and OpenAI-compatible."""
 
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ from .config import settings
 
 
 class ProviderError(RuntimeError):
-    """Provider onbereikbaar of een fout die de gebruiker moet begrijpen."""
+    """Provider unreachable, or an error the user must understand."""
 
 
 class LLMProvider(Protocol):
-    """Alles wat de API van een modelleverancier nodig heeft."""
+    """Everything the API of a model vendor needs."""
 
     name: str
     label: str
@@ -38,7 +38,7 @@ class LLMProvider(Protocol):
 
 
 def model_beschikbaar(model: str, modellen: list[str]) -> bool:
-    """Vergelijkt ook zonder tag: Ollama noemt het standaardmodel 'naam:latest'."""
+    """Also compares without a tag: Ollama calls the default model 'name:latest'."""
     if model in modellen:
         return True
     basis = model.split(":", 1)[0]
@@ -68,7 +68,7 @@ class OllamaProvider:
         max_tokens: int,
         timeout: float,
     ) -> AsyncIterator[dict[str, Any]]:
-        """Zet Ollama's NDJSON om naar de genormaliseerde vorm."""
+        """Normalise Ollama's NDJSON into the standard shape."""
         try:
             async for chunk in llm.stream_chat(
                 self.base_url,
@@ -93,7 +93,7 @@ class OllamaProvider:
 
 
 class OpenAIProvider:
-    """Elke provider met een OpenAI-compatibele API: LM Studio, vLLM, OpenRouter, Groq."""
+    """Any provider with an OpenAI-compatible API: LM Studio, vLLM, OpenRouter, Groq."""
 
     name = "openai"
     label = "OpenAI-compatibel"
@@ -199,7 +199,7 @@ class ProviderStatus:
 
 
 def bouw_providers() -> dict[str, LLMProvider]:
-    """Ollama doet altijd mee; OpenAI-compatibel alleen als hij is ingesteld."""
+    """Ollama always participates; OpenAI-compatible only when configured."""
     providers: dict[str, LLMProvider] = {
         "ollama": OllamaProvider(settings.ollama_base_url, settings.ollama_model)
     }

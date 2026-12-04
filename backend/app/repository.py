@@ -1,4 +1,4 @@
-"""Databasebewerkingen voor gesprekken en berichten."""
+"""Database operations for conversations and messages."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def nu() -> datetime:
 
 
 def title_from_message(text: str) -> str:
-    """Eerste regel van het bericht, ingekort tot een nette titel."""
+    """First line of the message, trimmed into a tidy title."""
     schoon = " ".join(text.split())
     if not schoon:
         return DEFAULT_TITLE
@@ -110,7 +110,7 @@ async def update_conversation(
 
 
 async def delete_conversation(session: AsyncSession, conversation_id: str) -> bool:
-    """Soft delete: het gesprek verdwijnt uit de lijst, de rijen blijven staan."""
+    """Soft delete: the conversation disappears from the list, the rows stay."""
     conversation = await get_conversation(session, conversation_id)
     if conversation is None:
         return False
@@ -129,7 +129,7 @@ async def list_messages(session: AsyncSession, conversation_id: str) -> list[Mes
 
 
 async def delete_last_answer(session: AsyncSession, conversation_id: str) -> bool:
-    """Haalt het laatste antwoord weg, zodat opnieuw genereren geen duplicaat geeft."""
+    """Remove the last answer, so regenerating does not create a duplicate."""
     stmt = (
         select(Message)
         .where(Message.conversation_id == conversation_id)
@@ -227,7 +227,7 @@ async def add_document(
     ]
     session.add(document)
     await session.commit()
-    # De chunks zijn lazy; binnen een async sessie expliciet bijladen.
+    # The chunks are lazy; load them explicitly inside an async session.
     await session.refresh(document, attribute_names=["chunks"])
     return document
 

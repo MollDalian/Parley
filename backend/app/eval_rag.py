@@ -1,4 +1,4 @@
-"""Evaluatie van de retrieval: recall@k en MRR op een vaste vragenset."""
+"""Retrieval evaluation: recall@k and MRR on a fixed question set."""
 
 from __future__ import annotations
 
@@ -51,14 +51,14 @@ class Rapport:
 
     @property
     def recall(self) -> float:
-        """Deel van de vragen waarvan het juiste fragment in de top-k staat."""
+        """Share of questions whose expected chunk is in the top-k."""
         if not self.treffers:
             return 0.0
         return sum(1 for treffer in self.treffers if treffer.geraakt) / len(self.treffers)
 
     @property
     def mrr(self) -> float:
-        """Mean reciprocal rank: 1.0 als het juiste fragment steeds bovenaan staat."""
+        """Mean reciprocal rank: 1.0 when the expected chunk is always first."""
         if not self.treffers:
             return 0.0
         scores = [1 / treffer.rang for treffer in self.treffers if treffer.rang]

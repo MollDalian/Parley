@@ -1,4 +1,4 @@
-"""Bestanden lezen voor de documenten-chat: tekst, Markdown en PDF."""
+"""Read files for the document chat: text, Markdown and PDF."""
 
 from __future__ import annotations
 
@@ -12,11 +12,11 @@ TOEGESTANE_EXTENSIES = {".txt", ".md", ".markdown", ".pdf"}
 
 
 class DocumentError(Exception):
-    """Het bestand kan niet als tekst worden gelezen."""
+    """The file cannot be read as text."""
 
 
 def _has_images(lezer: PdfReader) -> bool:
-    """Staat er een afbeelding op een pagina? Dan is het waarschijnlijk een scan."""
+    """Does a page contain an image? Then it is probably a scan."""
     for pagina in lezer.pages:
         objecten = pagina.get("/Resources", {}).get("/XObject", {})
         for waarde in objecten.values():
@@ -44,7 +44,7 @@ def text_from_pdf(content: bytes) -> str:
 
 
 def read_document(name: str, content: bytes) -> str:
-    """Geeft de platte tekst van een upload, of raise DocumentError."""
+    """Return the plain text of an upload, or raise DocumentError."""
     extensie = Path(name).suffix.lower()
     if extensie not in TOEGESTANE_EXTENSIES:
         raise DocumentError("Alleen .txt, .md en .pdf zijn toegestaan.")

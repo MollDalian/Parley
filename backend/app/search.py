@@ -1,4 +1,4 @@
-"""Tekst zoeken: cosine-similariteit over de opgeslagen vectoren."""
+"""Text search: cosine similarity over the stored vectors."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def rangschik(
     *,
     aantal: int = 4,
 ) -> list[Chunk]:
-    """Geeft de best passende stukken, gesorteerd op similarity."""
+    """Return the best matching chunks, sorted by similarity."""
     scores: list[tuple[float, Chunk]] = []
     for chunk in chunks:
         vector = as_vector(chunk)
