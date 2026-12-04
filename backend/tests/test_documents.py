@@ -95,3 +95,30 @@ def test_kort_bestand_is_niet_ingekort(test_client: TestClient) -> None:
 
     assert response.status_code == 201
     assert response.json()["truncated"] is False
+
+
+def test_scan_zonder_tekstlaag_geeft_duidelijke_fout() -> None:
+    with pytest.raises(DocumentError) as info:
+        lees_document("scan.pdf", maak_pdf("", afbeelding=True))
+
+    assert "afbeeldingen" in str(info.value)
+    assert "OCR" in str(info.value)
+
+
+def test_beveiligde_pdf_geeft_duidelijke_fout() -> None:
+    import io
+
+    from pypdf import PdfReader, PdfWriter
+
+    lezer = PdfReader(io.BytesIO(maak_pdf("geheim")))
+    schrijver = PdfWriter()
+    for pagina in lezer.pages:
+        schrijver.add_page(pagina)
+    schrijver.encrypt("wachtwoord")
+    uit = io.BytesIO()
+    schrijver.write(uit)
+
+    with pytest.raises(DocumentError) as info:
+        lees_document("geheim.pdf", uit.getvalue())
+
+    assert "wachtwoord" in str(info.value)

@@ -240,6 +240,9 @@ sleutel of een te lange context worden als leesbare melding getoond.
 In de zijbalk staat een lijst met documenten; met de prullenbak haal je er een weg
 (de bijbehorende chunks verdwijnen mee).
 
+Scans zonder tekstlaag en PDF's met een wachtwoord worden met een eigen melding
+geweigerd; OCR wordt nog niet ondersteund.
+
 Een groot bestand wordt niet geweigerd: tot 25 MB wordt de tekst uitgelezen en op
 `MAX_DOCUMENT_CHARS` (200.000 tekens) afgekapt. In de zijbalk staat dan
 "ingekort" bij het document.

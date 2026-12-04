@@ -3,17 +3,29 @@
 from __future__ import annotations
 
 
-def maak_pdf(tekst: str) -> bytes:
+def maak_pdf(tekst: str, *, afbeelding: bool = False) -> bytes:
     stream = f"BT /F1 12 Tf 20 100 Td ({tekst}) Tj ET".encode()
+    if afbeelding:
+        pagina = (
+            b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]"
+            b"/Resources<</XObject<</Fm1 6 0 R/Im1 7 0 R>>>>>>"
+        )
+    else:
+        pagina = (
+            b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R"
+            b"/Resources<</Font<</F1 5 0 R>>>>>>"
+        )
     objecten = [
         b"<</Type/Catalog/Pages 2 0 R>>",
         b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
-        (
-            b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R"
-            b"/Resources<</Font<</F1 5 0 R>>>>>>"
-        ),
+        pagina,
         b"<</Length " + str(len(stream)).encode() + b">>stream\n" + stream + b"\nendstream",
         b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+        b"<</Type/XObject/Subtype/Form/BBox[0 0 1 1]/Length 0>>stream\n\nendstream",
+        (
+            b"<</Type/XObject/Subtype/Image/Width 1/Height 1/ColorSpace/DeviceGray"
+            b"/BitsPerComponent 8/Length 1>>stream\n\x00\nendstream"
+        ),
     ]
 
     uit = bytearray(b"%PDF-1.4\n")
