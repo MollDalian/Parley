@@ -17,7 +17,7 @@ Huidige stand: streaming chat met Ollama, 49 backend-tests met 100% dekking
 | Fase | Status | Afgerond |
 | --- | --- | --- |
 | 0 — Kwaliteitsfundament | **Klaar** | linting en types; pre-commit; CI; Docker; documentatie |
-| 1 — Gesprekken en geschiedenis | Open | — |
+| 1 — Gesprekken en geschiedenis | Loopt | database, API en opslag; zijbalk volgt |
 | 2 — Modelselector en providers | Open | — |
 | 3 — UX, toegankelijkheid en snelheid | Open | — |
 | 4 — Showcase-feature | Open | — |
@@ -54,17 +54,17 @@ later features zonder vangnet bouwt.
 
 Jouw idee, en terecht: dit is de basis van elke serieuze chat-app.
 
-- **Opslag**: SQLite via SQLAlchemy 2.0 (async) + **Alembic** voor migraties.
-  Tabellen `conversations` en `messages`, met `created_at`, `model`, `token_count`.
-- **API**: `GET/POST/DELETE /api/conversations`, `PATCH` voor titel/pin,
-  `GET /api/conversations/{id}/messages`.
-- **Zijbalk**: recente gesprekken, zoeken (SQLite FTS5), hernoemen, vastpinnen,
-  verwijderen (soft delete) en "nieuw gesprek".
-- **Titels**: automatisch genereren uit het eerste bericht (goedkoop, zonder LLM).
-- **Export**: gesprek als Markdown of JSON downloaden.
-- **localStorage** houdt alleen nog UI-voorkeuren bij (thema, laatste gesprek).
-- **Tests**: repository- en servicelaag los van FastAPI, API-tests, en een
-  migratietest vanaf een lege database.
+- [x] **Opslag** — SQLite via SQLAlchemy 2.0 (async) met `conversations` en
+  `messages`, soft delete en `pinned`. Alembic is uitgesteld; zie
+  [ADR-0005](docs/adr/0005-gesprekken-in-sqlite.md).
+- [x] **API** — aanmaken, lijst met zoekterm, detail, hernoemen, vastpinnen,
+  verwijderen en export naar Markdown of JSON.
+- [x] **Titels** — automatisch uit het eerste bericht, zonder LLM.
+- [x] **Backendtests** — repository, API en opslag; 83 tests met 100% dekking.
+- [ ] **Zijbalk** — recente gesprekken, zoeken, hernoemen, vastpinnen, verwijderen
+  en "nieuw gesprek" in de frontend.
+- [ ] **localStorage** — houdt alleen nog UI-voorkeuren bij (thema, laatste gesprek).
+- [ ] **Frontendtests** — voor de gesprekken-API en het laden van een gesprek.
 
 **Let op:** zonder accounts is dit één gebruiker per installatie. Dat is prima —
 noem het bewust "local-first" in de README in plaats van te doen alsof het multi-user is.

@@ -247,6 +247,7 @@ Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).
 | ------------------- | ------------------------- | ------------------------------------------ |
 | `OLLAMA_BASE_URL`   | `http://127.0.0.1:11434`  | Adres van de Ollama-server                 |
 | `OLLAMA_MODEL`      | `llama3.2`                | Standaardmodel                             |
+| `DATABASE_URL`      | `sqlite+aiosqlite:///./chat.db` | Database met gesprekken (SQLite)     |
 | `LLM_TEMPERATURE`   | `0.7`                     | Creativiteit (0–2)                         |
 | `LLM_MAX_TOKENS`    | `1024`                    | Maximaal aantal tokens per antwoord        |
 | `REQUEST_TIMEOUT`   | `180`                     | Timeout in seconden voor de upstream       |
@@ -265,6 +266,12 @@ het invoerveld klopt met wat de server accepteert.
 | `/api/health`   | GET     | Status, bereikbaarheid van Ollama en beschikbare modellen |
 | `/api/models`   | GET     | Lijst met lokale modellen                                 |
 | `/api/chat`     | POST    | Start een streaming antwoord                              |
+| `/api/conversations` | GET | Gesprekken, met `?q=`, `?limiet=` en `?offset=`       |
+| `/api/conversations` | POST | Nieuw gesprek aanmaken                                |
+| `/api/conversations/{id}` | GET | Gesprek met alle berichten                          |
+| `/api/conversations/{id}` | PATCH | Titel wijzigen of vastpinnen                       |
+| `/api/conversations/{id}` | DELETE | Verwijderen (soft delete)                          |
+| `/api/conversations/{id}/export` | GET | Downloaden als `?formaat=md` of `json`         |
 
 `POST /api/chat` verwacht:
 
@@ -275,9 +282,14 @@ het invoerveld klopt met wat de server accepteert.
     { "role": "assistant", "content": "Hallo!" },
     { "role": "user", "content": "Leg WebSockets uit" }
   ],
-  "model": "llama3.2"
+  "model": "llama3.2",
+  "conversation_id": "optioneel"
 }
 ```
+
+Met een `conversation_id` bewaart de backend het nieuwe bericht en het antwoord; de
+titel wordt bij het eerste bericht automatisch gezet. Zonder `conversation_id`
+werkt de endpoint zoals voorheen, zonder opslag.
 
 Het antwoord is `text/event-stream` met vier event-types:
 
@@ -300,6 +312,10 @@ backend/
   app/
     main.py          # routes, SSE-stream, statische frontend
     llm.py           # Ollama-client (NDJSON-stream)
+    db.py            # engine, sessie en tabelaanmaak
+    models.py        # ORM: gesprekken en berichten
+    repository.py    # databasebewerkingen en export
+    schemas.py       # pydantic-modellen voor de API
     config.py        # instellingen uit .env
   tests/             # pytest-suite met neppe Ollama
   pyproject.toml     # ruff- en mypy-instellingen

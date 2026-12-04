@@ -22,6 +22,12 @@ services:
       LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.7}
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
       REQUEST_TIMEOUT: ${REQUEST_TIMEOUT:-180}
+      DATABASE_URL: ${DATABASE_URL:-sqlite+aiosqlite:////data/chat.db}
+    volumes:
+      - chat-data:/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
+
+volumes:
+  chat-data:
