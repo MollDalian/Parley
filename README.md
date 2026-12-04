@@ -255,6 +255,22 @@ Endpoints: `POST /api/documents` (multipart met veld `file`),
 `GET /api/documents`, `DELETE /api/documents/{id}`. In `/api/chat` zet je
 `"use_documents": true` om de documenten mee te laten wegen.
 
+## Evaluatie van de retrieval
+
+`backend/eval/rag_set.json` bevat zes documenten en zestien vragen, elk met het
+fragment waar het antwoord in hoort te staan. Het meetscript rapporteert
+recall@k en MRR:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe scripts\eval_rag.py
+```
+
+Huidige stand met `nomic-embed-text`: **recall@4 100%, MRR 0,94** (16 vragen).
+Het script eindigt met exitcode 1 onder de 80% recall, zodat je het in een
+pipeline kunt hangen. De gewone tests gebruiken een nep-embedder en hebben geen
+Ollama nodig.
+
 ## Deployen (demo)
 
 De app is één Docker-image. Voor een publieke demo heb je een model nodig dat
