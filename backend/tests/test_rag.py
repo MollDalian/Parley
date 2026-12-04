@@ -300,3 +300,11 @@ def test_witruimte_wordt_overgeslagen() -> None:
     assert stukken[0] == "a" * 200
     assert len(stukken) == 3
     assert all(stuk and stuk == stuk.strip() for stuk in stukken)
+
+
+def test_embed_in_meerdere_porties(fake_ollama: FakeOllama) -> None:
+    teksten = [f"tekst {nummer}" for nummer in range(70)]
+
+    vectoren = asyncio.run(embed(teksten))
+
+    assert len(vectoren) == 70

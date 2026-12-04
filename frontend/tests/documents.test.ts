@@ -4,7 +4,13 @@ import test from 'node:test'
 import { deleteDocument, listDocuments, uploadDocument } from '../src/lib/documents.ts'
 import { ApiError } from '../src/lib/api.ts'
 
-const DOCUMENT = { id: 'd1', name: 'notitie.txt', size: 12, created_at: '2026-12-04T10:00:00Z' }
+const DOCUMENT = {
+  id: 'd1',
+  name: 'notitie.txt',
+  size: 12,
+  truncated: false,
+  created_at: '2026-12-04T10:00:00Z',
+}
 
 function stub(response: Response) {
   return async () => response

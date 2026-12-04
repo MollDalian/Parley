@@ -54,6 +54,14 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 - `render.yaml` als deploy-blueprint voor een publieke demo met een
   OpenAI-compatibele provider.
 
+### Changed
+
+- Uploads tot 25 MB worden geaccepteerd; te lange tekst wordt afgekapt op
+  `MAX_DOCUMENT_CHARS` in plaats van het bestand te weigeren, met een
+  `truncated`-vlag en "ingekort" in de zijbalk.
+- Embeddings gaan in porties van 32 naar Ollama, zodat grote documenten niet
+  meer op een 503 stuklopen.
+
 ### Fixed
 
 - Een gestopt of afgebroken antwoord wordt nu bewaard met een `stopped`-markering;

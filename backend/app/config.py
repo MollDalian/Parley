@@ -64,7 +64,7 @@ class Settings:
     rate_limit_per_minute: int = _int("RATE_LIMIT_PER_MINUTE", 20)
     embed_model: str = os.getenv("EMBED_MODEL", "nomic-embed-text")
     max_document_chars: int = _int("MAX_DOCUMENT_CHARS", 200_000)
-    max_upload_bytes: int = _int("MAX_UPLOAD_BYTES", 5_000_000)
+    max_upload_bytes: int = _int("MAX_UPLOAD_BYTES", 25_000_000)
     rag_chunks: int = _int("RAG_CHUNKS", 4)
     max_input_chars: int = _int("MAX_INPUT_CHARS", 24_000)
     max_messages: int = _int("MAX_MESSAGES", 60)

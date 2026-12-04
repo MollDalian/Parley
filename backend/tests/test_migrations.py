@@ -116,7 +116,7 @@ def test_afgebroken_migratie_met_lege_versietabel(werkmap) -> None:
         versie = verbinding.execute("SELECT version_num FROM alembic_version").fetchone()
 
     assert {"provider", "model"} <= kolommen
-    assert versie == ("0003",)
+    assert versie == ("0004",)
 
 
 def test_gemigreerde_database_is_niet_oud(werkmap) -> None:
