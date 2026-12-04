@@ -35,6 +35,12 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
   een volume.
 - Coverage meet nu ook code na een database-await (`concurrency = greenlet`).
 
+### Fixed
+
+- Een gestopt of afgebroken antwoord wordt nu bewaard met een `stopped`-markering;
+  voorheen ging het deelantwoord verloren. De opslag is afgeschermd tegen de
+  annulering, en het wisselen van gesprek stopt de lopende generatie netjes.
+
 ## [0.2.0] - 2026-12-04
 
 Fase 0 van de roadmap: het kwaliteitsfundament.
