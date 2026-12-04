@@ -99,6 +99,12 @@ export function TopBar({
             <span className="status__label">{status.label}</span>
           </span>
 
+          {opties.length === 1 && (
+            <span className="model-pill" title={`Provider: ${opties[0].item.label}`}>
+              {opties[0].naam}
+            </span>
+          )}
+
           {opties.length > 1 && (
             <label className="model-picker">
               <span className="sr-only">Model</span>
