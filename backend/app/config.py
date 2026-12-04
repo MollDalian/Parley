@@ -75,6 +75,7 @@ class Settings:
     ocr_enabled: bool = _bool("OCR_ENABLED", True)
     ocr_language: str = os.getenv("OCR_LANGUAGE", "nld+eng")
     ocr_max_pages: int = _int("OCR_MAX_PAGES", 20)
+    ocr_tessdata_dir: str = os.getenv("OCR_TESSDATA_DIR", "tessdata")
     rag_chunks: int = _int("RAG_CHUNKS", 4)
     max_input_chars: int = _int("MAX_INPUT_CHARS", 24_000)
     max_messages: int = _int("MAX_MESSAGES", 60)
