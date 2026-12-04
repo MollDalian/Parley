@@ -249,6 +249,11 @@ Een scan zonder tekstlaag wordt met **OCR** gelezen zodra Tesseract is
 geïnstalleerd (`winget install UB-Mannheim.TesseractOCR`). Zonder Tesseract
 krijg je een melding met die opdracht; de rest van de app werkt gewoon.
 
+Tesseract levert alleen Engels mee. Voor Nederlands zet je `nld.traineddata` in
+`backend/tessdata/` (bijvoorbeeld uit de tessdata_fast-repo van tesseract-ocr);
+de taaldata in die map gaat voor op de systeemmap. Ontbreekt Nederlands, dan
+valt de app terug op Engels in plaats van te falen.
+
 Een groot bestand wordt niet geweigerd: tot 25 MB wordt de tekst uitgelezen en op
 `MAX_DOCUMENT_CHARS` (200.000 tekens) afgekapt. In de zijbalk staat dan
 "ingekort" bij het document.
