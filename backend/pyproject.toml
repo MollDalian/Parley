@@ -23,3 +23,9 @@ files = ["app"]
 plugins = ["pydantic.mypy"]
 warn_unused_ignores = true
 show_error_codes = true
+
+[tool.coverage.run]
+# SQLAlchemy's async-laag wisselt van greenlet; zonder deze regel raakt
+# coverage de tel kwijt na een database-await en lijkt code ongedekt.
+concurrency = ["greenlet", "thread"]
+source = ["app"]

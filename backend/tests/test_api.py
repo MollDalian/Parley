@@ -9,6 +9,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app import repository
 from app.config import settings as real_settings
 from app.main import _event_stream, _sse, app, model_beschikbaar, mount_frontend
 from conftest import FINAL_TEXT, MODEL, FakeOllama, use_settings
@@ -52,7 +53,7 @@ def test_health_meldt_bereikbare_ollama(test_client: TestClient) -> None:
     assert data["max_messages"] == real_settings.max_messages
 
 
-def test_health_gedegradeerd_zonder_ollama(monkeypatch) -> None:
+def test_health_gedegradeerd_zonder_ollama(monkeypatch, db_fabriek) -> None:
     use_settings(monkeypatch, ollama_base_url="http://127.0.0.1:9")
     with TestClient(app) as client:
         data = client.get("/api/health").json()
@@ -63,7 +64,7 @@ def test_health_gedegradeerd_zonder_ollama(monkeypatch) -> None:
     assert "niet bereikbaar" in data["detail"]
 
 
-def test_health_meldt_ontbrekend_model(fake_ollama: FakeOllama, monkeypatch) -> None:
+def test_health_meldt_ontbrekend_model(fake_ollama: FakeOllama, monkeypatch, db_fabriek) -> None:
     use_settings(
         monkeypatch,
         ollama_base_url=fake_ollama.base_url,
@@ -77,7 +78,9 @@ def test_health_meldt_ontbrekend_model(fake_ollama: FakeOllama, monkeypatch) -> 
     assert "ollama pull bestaat-niet" in data["detail"]
 
 
-def test_health_herkent_model_met_latest_tag(fake_ollama: FakeOllama, monkeypatch) -> None:
+def test_health_herkent_model_met_latest_tag(
+    fake_ollama: FakeOllama, monkeypatch, db_fabriek
+) -> None:
     """Ollama noemt het standaardmodel 'llama3.2:latest'; dat mag niet als ontbrekend gelden."""
     fake_ollama.models = ["llama3.2:latest"]
     use_settings(
@@ -113,7 +116,7 @@ def test_modellen_endpoint(test_client: TestClient) -> None:
     assert MODEL in data["models"]
 
 
-def test_modellen_endpoint_503_zonder_ollama(monkeypatch) -> None:
+def test_modellen_endpoint_503_zonder_ollama(monkeypatch, db_fabriek) -> None:
     use_settings(monkeypatch, ollama_base_url="http://127.0.0.1:9")
     with TestClient(app) as client:
         response = client.get("/api/models")
@@ -329,3 +332,85 @@ def test_mount_frontend_alleen_als_map_bestaat(werkmap) -> None:
     (dist / "index.html").write_text("<html></html>", encoding="utf-8")
 
     assert mount_frontend(andere_app, dist) is True
+
+
+# ---------------------------------------------------------------- antwoorden bewaren
+
+
+def test_event_stream_bewaart_gestopt_antwoord(monkeypatch, db_fabriek) -> None:
+    async def scenario() -> None:
+        async with db_fabriek() as sessie:
+            gesprek = await repository.create_conversation(sessie)
+            monkeypatch.setattr(
+                "app.main.stream_chat",
+                nep_stream(
+                    {"message": {"content": "Half"}, "done": False},
+                    fout=asyncio.CancelledError(),
+                ),
+            )
+
+            with pytest.raises(asyncio.CancelledError):
+                await _verzamel(
+                    _event_stream(MODEL, [USER], 0.7, sessie=sessie, conversation_id=gesprek.id)
+                )
+
+            berichten = await repository.list_messages(sessie, gesprek.id)
+
+            assert [bericht.content for bericht in berichten] == ["Half"]
+            assert berichten[0].stopped is True
+
+    asyncio.run(scenario())
+
+
+def test_event_stream_zonder_gesprek_slaat_niets_op(monkeypatch, db_fabriek) -> None:
+    async def scenario() -> None:
+        async with db_fabriek() as sessie:
+            monkeypatch.setattr(
+                "app.main.stream_chat",
+                nep_stream({"message": {"content": "Hoi"}, "done": True}),
+            )
+
+            frames = await _verzamel(_event_stream(MODEL, [USER], 0.7, sessie=sessie))
+
+            assert "event: done" in frames[-1]
+
+    asyncio.run(scenario())
+
+
+def test_event_stream_bewaart_geen_leeg_antwoord(monkeypatch, db_fabriek) -> None:
+    async def scenario() -> None:
+        async with db_fabriek() as sessie:
+            gesprek = await repository.create_conversation(sessie)
+            monkeypatch.setattr("app.main.stream_chat", nep_stream())
+
+            frames = await _verzamel(
+                _event_stream(MODEL, [USER], 0.7, sessie=sessie, conversation_id=gesprek.id)
+            )
+
+            assert "event: done" in frames[-1]
+            assert await repository.list_messages(sessie, gesprek.id) == []
+
+    asyncio.run(scenario())
+
+
+def test_event_stream_overleeft_opslagfout(monkeypatch, db_fabriek) -> None:
+    async def scenario() -> None:
+        async with db_fabriek() as sessie:
+            gesprek = await repository.create_conversation(sessie)
+
+            async def kapot(*args: object, **kwargs: object) -> None:
+                raise RuntimeError("database stuk")
+
+            monkeypatch.setattr("app.repository.add_message", kapot)
+            monkeypatch.setattr(
+                "app.main.stream_chat",
+                nep_stream({"message": {"content": "Hoi"}, "done": True}),
+            )
+
+            frames = await _verzamel(
+                _event_stream(MODEL, [USER], 0.7, sessie=sessie, conversation_id=gesprek.id)
+            )
+
+            assert "event: done" in frames[-1]
+
+    asyncio.run(scenario())

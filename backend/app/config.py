@@ -54,6 +54,7 @@ class Settings:
 
     ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3.2")
+    database_url: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./chat.db")
     temperature: float = _float("LLM_TEMPERATURE", 0.7)
     max_tokens: int = _int("LLM_MAX_TOKENS", 1024)
     max_input_chars: int = _int("MAX_INPUT_CHARS", 24_000)

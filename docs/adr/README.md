@@ -9,6 +9,7 @@ de context, de beslissing, de gevolgen en wat we hebben overwogen.
 | [0002](0002-lokaal-eerst-met-ollama.md) | Lokaal-eerst met Ollama | geaccepteerd |
 | [0003](0003-react-zonder-ui-framework.md) | React zonder UI-framework | geaccepteerd |
 | [0004](0004-lokale-pre-commit-hooks.md) | Lokale pre-commit hooks | geaccepteerd |
+| [0005](0005-gesprekken-in-sqlite.md) | Gesprekken in SQLite met SQLAlchemy | geaccepteerd |
 
 Nieuwe ADR toevoegen: kopieer de structuur van een bestaande, nummer door en
 zet hem in de tabel.

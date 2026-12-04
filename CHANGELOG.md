@@ -6,6 +6,20 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ## [Unreleased]
 
+### Added
+
+- Gesprekken worden in SQLite bewaard (SQLAlchemy 2.0 async): aanmaken, een lijst
+  met zoekterm, detail met berichten, hernoemen, vastpinnen, soft delete en export
+  naar Markdown of JSON.
+- `POST /api/chat` accepteert een `conversation_id` en bewaart dan het nieuwe
+  bericht en het antwoord; de titel komt automatisch uit het eerste bericht.
+- 83 backend-tests (was 49), nog steeds 100% dekking van regels en branches.
+
+### Changed
+
+- Nieuwe instelling `DATABASE_URL`; Docker bewaart de database in een volume.
+- Coverage meet nu ook code na een database-await (`concurrency = greenlet`).
+
 ## [0.2.0] - 2026-12-04
 
 Fase 0 van de roadmap: het kwaliteitsfundament.

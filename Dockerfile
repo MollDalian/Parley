@@ -31,6 +31,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 RUN useradd --create-home --uid 10001 app
+RUN mkdir -p /data && chown app:app /data
+
+ENV DATABASE_URL=sqlite+aiosqlite:////data/chat.db
 
 # Dependencies los van de broncode, zodat een codewijziging deze laag niet breekt.
 COPY backend/requirements.txt /app/backend/requirements.txt
