@@ -9,6 +9,8 @@ codeblokken en een licht/donker thema.
 
 > De mappen `public/`, `utils/` en `server.js` horen bij de oude WebSocket-chat-oefening.
 > Ze zijn niet nodig voor deze applicatie en kunnen verwijderd worden.
+>
+> Wat er nog bij kan: zie [ROADMAP.md](ROADMAP.md).
 
 ## Vereisten
 
