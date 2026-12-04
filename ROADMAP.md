@@ -1,0 +1,165 @@
+# Roadmap
+
+Doel: van een werkende lokale chat-app naar een **portfolio-stuk** waaruit blijkt
+dat je features kunt bouwen *en* ze netjes kunt onderhouden.
+
+Uitgangspunten:
+
+1. **Diepte boven breedte.** Drie features die af zijn verslaan tien features die half zijn.
+2. **Kwaliteit is zichtbaar.** Tests, CI, docs en duidelijke keuzes tellen zwaarder dan een extra knop.
+3. **Elke fase is afzonderlijk af te ronden.** Na elke fase is de app demo-klaar.
+
+Huidige stand: streaming chat met Ollama, 49 backend-tests met 100% dekking
+(regels én branches), 23 frontend-tests, start/stop-scripts, README.
+
+---
+
+## Fase 0 — Kwaliteitsfundament *(S/M · ±2 dagen)*
+
+Alles wat hierna komt lift mee, en het is het eerste wat een reviewer ziet.
+
+- **Linting en types**: `ruff` (lint + format) en `mypy --strict` voor de backend;
+  ESLint + Prettier voor de frontend.
+- **pre-commit**: ruff, mypy, tsc, tests — zodat een slechte commit niet doorkomt.
+- **GitHub Actions**: één workflow met lint → types → pytest (coverage-gate staat al op 100%)
+  → frontend tests → `vite build`.
+- **Docker**: `Dockerfile` (multi-stage) + `docker-compose.yml` met gezondheidscheck.
+  Maakt de app in één commando reproduceerbaar — sterk signaal.
+- **Documentatie**: README met architectuurdiagram, screenshot/GIF en een sectie
+  "engineering decisions"; **ADR's** (Architecture Decision Records) voor de keuzes
+  die je al hebt gemaakt: SSE vs WebSockets, Ollama-only vs provider-abstractie,
+  SQLite vs Postgres.
+- `LICENSE`, `SECURITY.md`, `CHANGELOG.md` (Keep a Changelog), Dependabot.
+
+**Waarom eerst:** dit kost weinig, is direct zichtbaar op GitHub en voorkomt dat je
+later features zonder vangnet bouwt.
+
+---
+
+## Fase 1 — Gesprekken en geschiedenis *(M · ±3 dagen)*
+
+Jouw idee, en terecht: dit is de basis van elke serieuze chat-app.
+
+- **Opslag**: SQLite via SQLAlchemy 2.0 (async) + **Alembic** voor migraties.
+  Tabellen `conversations` en `messages`, met `created_at`, `model`, `token_count`.
+- **API**: `GET/POST/DELETE /api/conversations`, `PATCH` voor titel/pin,
+  `GET /api/conversations/{id}/messages`.
+- **Zijbalk**: recente gesprekken, zoeken (SQLite FTS5), hernoemen, vastpinnen,
+  verwijderen (soft delete) en "nieuw gesprek".
+- **Titels**: automatisch genereren uit het eerste bericht (goedkoop, zonder LLM).
+- **Export**: gesprek als Markdown of JSON downloaden.
+- **localStorage** houdt alleen nog UI-voorkeuren bij (thema, laatste gesprek).
+- **Tests**: repository- en servicelaag los van FastAPI, API-tests, en een
+  migratietest vanaf een lege database.
+
+**Let op:** zonder accounts is dit één gebruiker per installatie. Dat is prima —
+noem het bewust "local-first" in de README in plaats van te doen alsof het multi-user is.
+
+---
+
+## Fase 2 — Modelselector en providers *(M · ±2 dagen)*
+
+Jouw tweede idee, maar ik zou het breder trekken dan alleen "welk Ollama-model".
+
+- **`LLMProvider`-protocol**: `stream(messages, model, params) -> AsyncIterator[Chunk]`.
+- **Twee implementaties**: `OllamaProvider` en `OpenAICompatibleProvider`
+  (werkt met LM Studio, vLLM, OpenRouter, Groq — één interface, veel modellen).
+- **`/api/models`** aggregeert per provider; de UI groepeert en toont gezondheid per provider.
+- **Foutnormalisatie**: auth-fout, rate limit, context te lang → begrijpelijke melding
+  in de UI in plaats van een ruwe provider-fout.
+- **Instellingen**: per provider een allowlist en defaults via `.env`.
+- **Tests** met een nep-HTTP-transport per provider.
+
+**Portfolio-waarde:** hoog. "Ik heb een provider-abstractie gemaakt" is een
+architectuurverhaal, niet alleen een dropdown.
+
+---
+
+## Fase 3 — UX, toegankelijkheid en snelheid *(M · ±3 dagen)*
+
+- **Berichtacties**: opnieuw genereren, bewerken en opnieuw sturen, citeren,
+  "antwoord met ander model".
+- **Sneltoetsen**: `Ctrl+K` zoeken, `Esc` stoppen, `Ctrl+Shift+O` nieuw gesprek.
+- **A11y**: `axe-core` in de e2e-tests, focusbeheer, en aankondigingen die niet
+  bij elk token de screenreader laten ratelen.
+- **i18n**: Nederlands en Engels (klein, maar een sterk signaal).
+- **Thema**: systeem/licht/donker in plaats van alleen licht/donker.
+- **Lange gesprekken**: virtualisatie van de berichtenlijst vanaf ~200 berichten.
+
+---
+
+## Fase 4 — Eén showcase-feature *(L · ±4 dagen)*
+
+Kies **één** van deze drie; niet alle drie.
+
+| Optie | Wat het is | Inspanning | Portfolio-waarde |
+| --- | --- | --- | --- |
+| **A. Documenten-chat (RAG)** | Upload PDF/Markdown, chunking, embeddings via Ollama, citaten met bron | Hoog | Zeer hoog |
+| **B. Promptbibliotheek** | Opgeslagen prompts, systeemprompt per gesprek, variabelen | Laag | Midden |
+| **C. Artifacts** | Code/HTML live preview naast de chat | Midden | Hoog, maar vluchtig |
+
+Mijn advies: **A**. Het laat retrieval, chunking, embeddings en bronvermelding zien —
+precies het soort werk dat verder gaat dan "API call en een tekstballon".
+B is een mooie opvulling als je tijd over hebt.
+
+---
+
+## Fase 5 — Demo en productie *(M · ±3 dagen)*
+
+- **Deploy**: Docker op Fly.io of Render; eventueel frontend op Vercel.
+- **Demo-modus**: strikte rate limit per IP, maximaal aantal tokens, kostenplafond,
+  en een knop "gebruik je eigen API-key" voor bezoekers.
+- **Optioneel auth**: magic link of GitHub OAuth, alleen als je de multi-user-kant
+  wilt laten zien.
+- **Beveiliging**: CSP en andere security headers, strikte CORS, secrets via env,
+  dependency scanning.
+- **Observability**: gestructureerde logs, uitgebreide `/api/health`, optioneel Sentry.
+- **Documentatie**: README bovenaan met live demo, screenshot en een 60-seconden video.
+
+---
+
+## Prioritering
+
+| # | Item | Inspanning | Impact | Portfolio |
+| --- | --- | --- | --- | --- |
+| 1 | Fase 0 — kwaliteitsfundament | S/M | Hoog | Zeer hoog |
+| 2 | Fase 1 — gesprekken + SQLite | M | Hoog | Hoog |
+| 3 | Fase 2 — provider-abstractie | M | Midden | Zeer hoog |
+| 4 | Fase 5 — deploy + demo | M | Hoog | Hoog |
+| 5 | Fase 4A — documenten-chat | L | Midden | Zeer hoog |
+| 6 | Fase 3 — UX en a11y | M | Midden | Midden |
+
+Voorgestelde volgorde: **0 → 1 → 2 → 5 → 4A → 3**. Na fase 5 heb je een live demo;
+dat is het moment waarop een portfolio daadwerkelijk werkt.
+
+---
+
+## Wat ik bewust **niet** zou doen
+
+- **Teams en rechten** — veel werk, weinig signaal voor een solo-portfolio.
+- **Plugin-systeem** — klinkt indrukwekkend, wordt zelden gebruikt en is lastig te testen.
+- **Mobiele app** — de webapp is al responsive; een native app verdubbelt het werk.
+- **Fine-tuning** — duur, traag, en niet te demonstreren in een korte demo.
+- **Spraak** — hoge complexiteit, lage betrouwbaarheid in een demo.
+- **Een analytics-dashboard** — niemand zit te wachten op cijfers over zichzelf.
+
+---
+
+## Definition of done (per feature)
+
+Een feature is pas af als:
+
+- [ ] er tests bij zijn en de coverage-gate blijft op 100%;
+- [ ] fout- en lege toestanden in de UI zijn afgehandeld;
+- [ ] toetsenbord en screenreader hem kunnen bedienen;
+- [ ] de README of een ADR de keuze uitlegt;
+- [ ] `docker compose up` hem bevat.
+
+## Portfolio-checklist (los van features)
+
+- [ ] README opent met één zin, een screenshot en de live demo-link;
+- [ ] CI-badge en coverage-badge bovenaan;
+- [ ] drie tot vier ADR's over echte afwegingen;
+- [ ] een demo-video van 60 seconden;
+- [ ] `CHANGELOG.md` en nette commit-historie;
+- [ ] `LICENSE` en `SECURITY.md`.
