@@ -179,7 +179,9 @@ export default function App() {
               role: 'assistant',
               content: '',
               createdAt: Date.now(),
-              error: 'Kon geen nieuw gesprek aanmaken. Controleer de verbinding met de backend.',
+              error:
+                'Kon geen nieuw gesprek aanmaken. Draait de backend in de nieuwste versie? ' +
+                'Herstart hem met .\\stop.cmd en .\\start.cmd en probeer opnieuw.',
             },
           ])
           return
