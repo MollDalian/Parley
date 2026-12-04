@@ -31,18 +31,18 @@ def _stream(fake: FakeOllama, *, timeout: float = 5.0):
 # ---------------------------------------------------------------- foutdetails
 
 
-def test_error_detail_gebruikt_json_fout() -> None:
+def test_error_detail_uses_json_error() -> None:
     detail = _error_detail(500, json.dumps({"error": "iets stuk"}).encode())
     assert detail == "iets stuk"
 
 
-def test_error_detail_valt_terug_op_tekst() -> None:
+def test_error_detail_falls_back_to_text() -> None:
     detail = _error_detail(502, b"<html>bad gateway</html>")
     assert detail.startswith("HTTP 502")
     assert "bad gateway" in detail
 
 
-def test_error_detail_negeert_json_zonder_errorveld() -> None:
+def test_error_detail_ignores_json_without_error_field() -> None:
     detail = _error_detail(400, b'{"iets": 1}')
     assert detail.startswith("HTTP 400")
 
@@ -50,7 +50,7 @@ def test_error_detail_negeert_json_zonder_errorveld() -> None:
 # ---------------------------------------------------------------- list_models
 
 
-def test_list_models_geeft_foutmelding_bij_serverfout(fake_ollama: FakeOllama) -> None:
+def test_list_models_reports_server_error(fake_ollama: FakeOllama) -> None:
     fake_ollama.tags_status = 500
 
     with pytest.raises(OllamaError) as info:
@@ -59,14 +59,14 @@ def test_list_models_geeft_foutmelding_bij_serverfout(fake_ollama: FakeOllama) -
     assert "serverfout" in str(info.value)
 
 
-def test_list_models_meldt_onbereikbare_server() -> None:
+def test_list_models_reports_unreachable_server() -> None:
     with pytest.raises(OllamaError) as info:
         asyncio.run(list_models("http://127.0.0.1:9", timeout=1.0))
 
     assert "niet bereikbaar" in str(info.value)
 
 
-def test_list_models_sorteert_en_filtert(fake_ollama: FakeOllama) -> None:
+def test_list_models_sorts_and_filters(fake_ollama: FakeOllama) -> None:
     fake_ollama.models = ["zeta:1b", "alfa:7b"]
 
     modellen = asyncio.run(list_models(fake_ollama.base_url))
@@ -77,7 +77,7 @@ def test_list_models_sorteert_en_filtert(fake_ollama: FakeOllama) -> None:
 # ---------------------------------------------------------------- stream_chat
 
 
-def test_stream_chat_geeft_fout_bij_serverfout(fake_ollama: FakeOllama) -> None:
+def test_stream_chat_raises_on_server_error(fake_ollama: FakeOllama) -> None:
     fake_ollama.chat_status = 500
 
     with pytest.raises(OllamaError) as info:
@@ -86,7 +86,7 @@ def test_stream_chat_geeft_fout_bij_serverfout(fake_ollama: FakeOllama) -> None:
     assert "Ollama-fout" in str(info.value)
 
 
-def test_stream_chat_slaat_lege_en_kapotte_regels_over(fake_ollama: FakeOllama) -> None:
+def test_stream_chat_skips_empty_and_broken_lines(fake_ollama: FakeOllama) -> None:
     fake_ollama.chat_lines = [
         b"",
         b"dit is geen json",
@@ -98,7 +98,7 @@ def test_stream_chat_slaat_lege_en_kapotte_regels_over(fake_ollama: FakeOllama) 
     assert chunks == [{"message": {"content": "ok"}, "done": True}]
 
 
-def test_stream_chat_stopt_bij_error_chunk(fake_ollama: FakeOllama) -> None:
+def test_stream_chat_stops_on_error_chunk(fake_ollama: FakeOllama) -> None:
     fake_ollama.chat_lines = [json.dumps({"error": "model overbelast"}).encode()]
 
     with pytest.raises(OllamaError) as info:
@@ -107,7 +107,7 @@ def test_stream_chat_stopt_bij_error_chunk(fake_ollama: FakeOllama) -> None:
     assert "model overbelast" in str(info.value)
 
 
-def test_stream_chat_meldt_timeout(fake_ollama: FakeOllama) -> None:
+def test_stream_chat_reports_timeout(fake_ollama: FakeOllama) -> None:
     fake_ollama.delay_before_first = 1.0
 
     with pytest.raises(OllamaError) as info:
@@ -116,7 +116,7 @@ def test_stream_chat_meldt_timeout(fake_ollama: FakeOllama) -> None:
     assert "niet op tijd" in str(info.value)
 
 
-def test_stream_chat_meldt_verbindingsfout() -> None:
+def test_stream_chat_reports_connection_error() -> None:
     async def _leeg() -> list[dict]:
         return await _verzamel(
             stream_chat(
@@ -135,7 +135,7 @@ def test_stream_chat_meldt_verbindingsfout() -> None:
     assert "Verbinding" in str(info.value)
 
 
-def test_stream_chat_meldt_ontbrekend_model(fake_ollama: FakeOllama) -> None:
+def test_stream_chat_reports_missing_model(fake_ollama: FakeOllama) -> None:
     async def _leeg() -> list[dict]:
         return await _verzamel(
             stream_chat(

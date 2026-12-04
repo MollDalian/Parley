@@ -29,18 +29,18 @@ DOCUMENTEN = [
 ]
 
 
-def test_index_hakt_en_vectort() -> None:
+def test_index_chunks_and_embeds() -> None:
     index = asyncio.run(bouw_index(DOCUMENTEN, nep_embedder))
 
     assert {chunk.document for chunk in index} == {"a.md", "b.md"}
     assert all(chunk.vector for chunk in index)
 
 
-def test_lege_set_geeft_lege_index() -> None:
+def test_empty_set_gives_empty_index() -> None:
     assert asyncio.run(bouw_index([], nep_embedder)) == []
 
 
-def test_treffer_op_rang_een() -> None:
+def test_hit_at_rank_one() -> None:
     question = Question("Hoeveel watt?", "a.md", "300 watt")
 
     rapport = asyncio.run(evalueer(DOCUMENTEN, [question], nep_embedder))
@@ -50,7 +50,7 @@ def test_treffer_op_rang_een() -> None:
     assert rapport.mrr == 1.0
 
 
-def test_treffer_op_rang_twee() -> None:
+def test_hit_at_rank_two() -> None:
     # De vraag lijkt meer op b.md, zodat a.md op de tweede plaats komt.
     question = Question("garantie garantie kilo", "a.md", "3,2 kilo")
 
@@ -61,7 +61,7 @@ def test_treffer_op_rang_twee() -> None:
     assert rapport.mrr == 0.5
 
 
-def test_geen_treffer() -> None:
+def test_no_hit() -> None:
     question = Question("Onbekend?", "a.md", "staat er niet in")
 
     rapport = asyncio.run(evalueer(DOCUMENTEN, [question], nep_embedder))
@@ -71,7 +71,7 @@ def test_geen_treffer() -> None:
     assert rapport.mrr == 0.0
 
 
-def test_lege_vragenset() -> None:
+def test_empty_question_set() -> None:
     rapport = asyncio.run(evalueer(DOCUMENTEN, [], nep_embedder))
 
     assert rapport.treffers == ()
@@ -79,7 +79,7 @@ def test_lege_vragenset() -> None:
     assert rapport.mrr == 0.0
 
 
-def test_rapport_zonder_treffers() -> None:
+def test_report_without_hits() -> None:
     rapport = Rapport((), 4)
 
     assert rapport.recall == 0.0
@@ -87,7 +87,7 @@ def test_rapport_zonder_treffers() -> None:
     assert Treffer("x", None).geraakt is False
 
 
-def test_laad_set(werkmap: Path) -> None:
+def test_load_set(werkmap: Path) -> None:
     pad = werkmap / "set.json"
     pad.write_text(
         json.dumps(
@@ -105,7 +105,7 @@ def test_laad_set(werkmap: Path) -> None:
     assert questions[0].keyword == "tekst"
 
 
-def test_echte_set_is_geldig() -> None:
+def test_real_set_is_valid() -> None:
     pad = Path(__file__).resolve().parent.parent / "eval" / "rag_set.json"
 
     documents, questions = load_set(pad)

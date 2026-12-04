@@ -7,22 +7,22 @@ import asyncio
 from app import repository
 
 
-def test_titel_uit_bericht_kort() -> None:
+def test_title_from_short_message() -> None:
     assert repository.title_from_message("  Hallo   wereld ") == "Hallo wereld"
 
 
-def test_titel_uit_bericht_lang() -> None:
+def test_title_from_long_message() -> None:
     title = repository.title_from_message("x" * 100)
 
     assert title.endswith("…")
     assert len(title) <= repository.TITLE_LENGTH + 1
 
 
-def test_titel_uit_bericht_leeg() -> None:
+def test_title_from_empty_message() -> None:
     assert repository.title_from_message("   \n  ") == repository.DEFAULT_TITLE
 
 
-def test_gesprek_aanmaken_en_ophalen(db_fabriek) -> None:
+def test_create_and_fetch_conversation(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             conversation = await repository.create_conversation(
@@ -39,7 +39,7 @@ def test_gesprek_aanmaken_en_ophalen(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_gesprek_zonder_titel_krijgt_standaardtitel(db_fabriek) -> None:
+def test_conversation_without_title_gets_default(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             conversation = await repository.create_conversation(session)
@@ -48,7 +48,7 @@ def test_gesprek_zonder_titel_krijgt_standaardtitel(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_lijst_sorteert_gepind_eerst(db_fabriek) -> None:
+def test_list_sorts_pinned_first(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             await repository.create_conversation(session, title="Gewoon")
@@ -64,7 +64,7 @@ def test_lijst_sorteert_gepind_eerst(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_zoeken_op_titel_en_berichtinhoud(db_fabriek) -> None:
+def test_search_on_title_and_message_content(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             await repository.create_conversation(session, title="Koffie in Utrecht")
@@ -82,7 +82,7 @@ def test_zoeken_op_titel_en_berichtinhoud(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_lijst_pagineert(db_fabriek) -> None:
+def test_list_paginates(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             for nummer in range(3):
@@ -97,7 +97,7 @@ def test_lijst_pagineert(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_wijzigen_van_onbekend_gesprek_geeft_none(db_fabriek) -> None:
+def test_update_unknown_conversation_returns_none(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             assert await repository.update_conversation(session, "bestaat-niet", title="x") is None
@@ -105,7 +105,7 @@ def test_wijzigen_van_onbekend_gesprek_geeft_none(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_alleen_de_titel_wijzigen_laat_pin_staan(db_fabriek) -> None:
+def test_updating_only_title_keeps_pin(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             conversation = await repository.create_conversation(session, title="Oud")
@@ -121,7 +121,7 @@ def test_alleen_de_titel_wijzigen_laat_pin_staan(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_verwijderen_is_soft_delete(db_fabriek) -> None:
+def test_delete_is_soft_delete(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             conversation = await repository.create_conversation(session, title="Weg ermee")
@@ -135,7 +135,7 @@ def test_verwijderen_is_soft_delete(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_berichten_toevoegen_en_teruglezen(db_fabriek) -> None:
+def test_add_and_read_messages(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             conversation = await repository.create_conversation(session)
@@ -155,7 +155,7 @@ def test_berichten_toevoegen_en_teruglezen(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_bericht_bij_onbekend_gesprek_wordt_niet_gekoppeld(db_fabriek) -> None:
+def test_message_for_unknown_conversation_is_not_linked(db_fabriek) -> None:
     """De foreign key faalt niet hard; de rij wordt alsnog toegevoegd."""
 
     async def scenario() -> None:
@@ -166,7 +166,7 @@ def test_bericht_bij_onbekend_gesprek_wordt_niet_gekoppeld(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_detail_laadt_de_berichten(db_fabriek) -> None:
+def test_detail_loads_messages(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             conversation = await repository.create_conversation(session, title="Detail")
@@ -181,7 +181,7 @@ def test_detail_laadt_de_berichten(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_export_als_markdown_en_json(db_fabriek) -> None:
+def test_export_as_markdown_and_json(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             conversation = await repository.create_conversation(session, title="Koffie")
@@ -204,7 +204,7 @@ def test_export_als_markdown_en_json(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_laatste_antwoord_verwijderen(db_fabriek) -> None:
+def test_delete_last_answer(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             conversation = await repository.create_conversation(session)

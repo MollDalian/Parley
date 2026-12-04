@@ -41,7 +41,7 @@ def read_events(response) -> list[tuple[str, dict]]:
 # ---------------------------------------------------------------- health
 
 
-def test_health_meldt_bereikbare_ollama(test_client: TestClient) -> None:
+def test_health_reports_reachable_ollama(test_client: TestClient) -> None:
     response = test_client.get("/api/health")
     assert response.status_code == 200
 
@@ -54,7 +54,7 @@ def test_health_meldt_bereikbare_ollama(test_client: TestClient) -> None:
     assert data["max_messages"] == real_settings.max_messages
 
 
-def test_health_gedegradeerd_zonder_ollama(monkeypatch, db_fabriek) -> None:
+def test_health_degraded_without_ollama(monkeypatch, db_fabriek) -> None:
     use_settings(monkeypatch, ollama_base_url="http://127.0.0.1:9")
     with TestClient(app) as client:
         data = client.get("/api/health").json()
@@ -65,7 +65,7 @@ def test_health_gedegradeerd_zonder_ollama(monkeypatch, db_fabriek) -> None:
     assert "niet bereikbaar" in data["detail"]
 
 
-def test_health_meldt_ontbrekend_model(fake_ollama: FakeOllama, monkeypatch, db_fabriek) -> None:
+def test_health_reports_missing_model(fake_ollama: FakeOllama, monkeypatch, db_fabriek) -> None:
     use_settings(
         monkeypatch,
         ollama_base_url=fake_ollama.base_url,
@@ -79,7 +79,7 @@ def test_health_meldt_ontbrekend_model(fake_ollama: FakeOllama, monkeypatch, db_
     assert "bestaat-niet" in data["detail"]
 
 
-def test_health_herkent_model_met_latest_tag(
+def test_health_recognises_model_with_latest_tag(
     fake_ollama: FakeOllama, monkeypatch, db_fabriek
 ) -> None:
     """Ollama noemt het standaardmodel 'llama3.2:latest'; dat mag niet als ontbrekend gelden."""
@@ -107,17 +107,17 @@ def test_health_herkent_model_met_latest_tag(
         ("llama3.2", [], False),
     ],
 )
-def test_model_beschikbaar(geconfigureerd: str, modellen: list[str], verwacht: bool) -> None:
+def test_model_available(geconfigureerd: str, modellen: list[str], verwacht: bool) -> None:
     assert model_beschikbaar(geconfigureerd, modellen) is verwacht
 
 
-def test_modellen_endpoint(test_client: TestClient) -> None:
+def test_models_endpoint(test_client: TestClient) -> None:
     data = test_client.get("/api/models").json()
     assert data["default"] == MODEL
     assert MODEL in data["models"]
 
 
-def test_modellen_endpoint_503_zonder_ollama(monkeypatch, db_fabriek) -> None:
+def test_models_endpoint_503_without_ollama(monkeypatch, db_fabriek) -> None:
     use_settings(monkeypatch, ollama_base_url="http://127.0.0.1:9")
     with TestClient(app) as client:
         response = client.get("/api/models")
@@ -128,7 +128,7 @@ def test_modellen_endpoint_503_zonder_ollama(monkeypatch, db_fabriek) -> None:
 # ---------------------------------------------------------------- chat
 
 
-def test_chat_streamt_volledig_antwoord(test_client: TestClient) -> None:
+def test_chat_streams_full_answer(test_client: TestClient) -> None:
     with test_client.stream("POST", "/api/chat", json={"messages": [USER]}) as response:
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/event-stream")
@@ -145,7 +145,7 @@ def test_chat_streamt_volledig_antwoord(test_client: TestClient) -> None:
     assert events[-1][1]["model"] == MODEL
 
 
-def test_chat_stuurt_systeemprompt_en_opties(
+def test_chat_sends_system_prompt_and_options(
     test_client: TestClient, fake_ollama: FakeOllama
 ) -> None:
     with test_client.stream("POST", "/api/chat", json={"messages": [USER]}) as response:
@@ -163,7 +163,7 @@ def test_chat_stuurt_systeemprompt_en_opties(
     assert payload["options"]["num_predict"] == real_settings.max_tokens
 
 
-def test_chat_onbekend_model_geeft_error_event(test_client: TestClient) -> None:
+def test_chat_unknown_model_yields_error_event(test_client: TestClient) -> None:
     with test_client.stream(
         "POST",
         "/api/chat",
@@ -176,7 +176,7 @@ def test_chat_onbekend_model_geeft_error_event(test_client: TestClient) -> None:
     assert "ollama pull missing-model" in errors[0]["message"]
 
 
-def test_chat_weigert_laatste_bericht_van_assistent(test_client: TestClient) -> None:
+def test_chat_rejects_last_assistant_message(test_client: TestClient) -> None:
     response = test_client.post(
         "/api/chat",
         json={"messages": [{"role": "assistant", "content": "Hallo"}]},
@@ -185,7 +185,7 @@ def test_chat_weigert_laatste_bericht_van_assistent(test_client: TestClient) -> 
     assert "gebruiker" in response.json()["detail"]
 
 
-def test_chat_weigert_te_lange_invoer(test_client: TestClient) -> None:
+def test_chat_rejects_too_long_input(test_client: TestClient) -> None:
     message = "x" * (real_settings.max_input_chars + 10)
     response = test_client.post(
         "/api/chat",
@@ -195,7 +195,7 @@ def test_chat_weigert_te_lange_invoer(test_client: TestClient) -> None:
     assert "te lang" in response.json()["detail"].lower()
 
 
-def test_chat_weigert_te_veel_berichten(test_client: TestClient) -> None:
+def test_chat_rejects_too_many_messages(test_client: TestClient) -> None:
     berichten = [
         {"role": "user" if index % 2 == 0 else "assistant", "content": "x"}
         for index in range(real_settings.max_messages + 1)
@@ -206,11 +206,11 @@ def test_chat_weigert_te_veel_berichten(test_client: TestClient) -> None:
     assert response.status_code == 413
 
 
-def test_chat_weigert_lege_berichtenlijst(test_client: TestClient) -> None:
+def test_chat_rejects_empty_message_list(test_client: TestClient) -> None:
     assert test_client.post("/api/chat", json={"messages": []}).status_code == 422
 
 
-def test_chat_weigert_te_lange_temperatuur(test_client: TestClient) -> None:
+def test_chat_rejects_out_of_range_temperature(test_client: TestClient) -> None:
     response = test_client.post(
         "/api/chat",
         json={"messages": [USER], "temperature": 5},
@@ -221,7 +221,7 @@ def test_chat_weigert_te_lange_temperatuur(test_client: TestClient) -> None:
 # ---------------------------------------------------------------- SSE-frames
 
 
-def test_sse_frame_escapet_newlines() -> None:
+def test_sse_frame_escapes_newlines() -> None:
     frame = _sse("delta", {"text": "regel 1\nregel 2"})
     assert frame.endswith("\n\n")
     assert "\n\n" not in frame[:-2]
@@ -276,28 +276,28 @@ def draai_generator(provider) -> list[tuple[str, dict]]:
     return parse_frames(asyncio.run(_verzamel(_event_stream(provider, MODEL, [USER], 0.7))))
 
 
-def test_event_stream_rondt_af_zonder_done_chunk() -> None:
+def test_event_stream_finishes_without_done_chunk() -> None:
     events = draai_generator(NepProvider({"text": "Hoi"}))
 
     assert [soort for soort, _ in events] == ["start", "delta", "done"]
     assert events[-1][1]["chars"] == 3
 
 
-def test_event_stream_vangt_onverwachte_fout() -> None:
+def test_event_stream_catches_unexpected_error() -> None:
     events = draai_generator(NepProvider(error=RuntimeError("boem")))
 
     assert [soort for soort, _ in events] == ["start", "error"]
     assert "boem" in events[-1][1]["message"]
 
 
-def test_event_stream_vertaalt_providerfout() -> None:
+def test_event_stream_translates_provider_error() -> None:
     events = draai_generator(NepProvider(error=ProviderError("provider kapot")))
 
     assert events[-1][0] == "error"
     assert "provider kapot" in events[-1][1]["message"]
 
 
-def test_event_stream_geeft_cancellatie_door() -> None:
+def test_event_stream_propagates_cancellation() -> None:
     with pytest.raises(asyncio.CancelledError):
         draai_generator(NepProvider(error=asyncio.CancelledError()))
 
@@ -305,7 +305,7 @@ def test_event_stream_geeft_cancellatie_door() -> None:
 # ---------------------------------------------------------------- antwoorden bewaren
 
 
-def test_event_stream_bewaart_gestopt_antwoord(db_fabriek) -> None:
+def test_event_stream_saves_stopped_answer(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             conversation = await repository.create_conversation(session)
@@ -331,7 +331,7 @@ def test_event_stream_bewaart_gestopt_antwoord(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_event_stream_zonder_gesprek_slaat_niets_op(db_fabriek) -> None:
+def test_event_stream_without_conversation_saves_nothing(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             frames = await _verzamel(
@@ -349,7 +349,7 @@ def test_event_stream_zonder_gesprek_slaat_niets_op(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_event_stream_bewaart_geen_leeg_antwoord(db_fabriek) -> None:
+def test_event_stream_saves_no_empty_answer(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             conversation = await repository.create_conversation(session)
@@ -371,7 +371,7 @@ def test_event_stream_bewaart_geen_leeg_antwoord(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_event_stream_overleeft_opslagfout(monkeypatch, db_fabriek) -> None:
+def test_event_stream_survives_storage_error(monkeypatch, db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             conversation = await repository.create_conversation(session)
@@ -400,7 +400,7 @@ def test_event_stream_overleeft_opslagfout(monkeypatch, db_fabriek) -> None:
 # ---------------------------------------------------------------- providers en statische frontend
 
 
-def test_chat_met_onbekende_provider_geeft_400(test_client: TestClient) -> None:
+def test_chat_with_unknown_provider_returns_400(test_client: TestClient) -> None:
     response = test_client.post(
         "/api/chat",
         json={
@@ -413,7 +413,7 @@ def test_chat_met_onbekende_provider_geeft_400(test_client: TestClient) -> None:
     assert "bestaat-niet" in response.json()["detail"]
 
 
-def test_root_zonder_build_verwijst_naar_de_api(test_client: TestClient) -> None:
+def test_root_without_build_points_to_api(test_client: TestClient) -> None:
     response = test_client.get("/")
 
     assert response.status_code == 200
@@ -422,7 +422,7 @@ def test_root_zonder_build_verwijst_naar_de_api(test_client: TestClient) -> None
     assert "npm run dev" in data["frontend"]
 
 
-def test_root_serveert_gebouwde_frontend(test_client: TestClient, monkeypatch, werkmap) -> None:
+def test_root_serves_built_frontend(test_client: TestClient, monkeypatch, werkmap) -> None:
     dist = werkmap / "dist"
     dist.mkdir()
     (dist / "index.html").write_text("<h1>hoi</h1>", encoding="utf-8")
@@ -435,7 +435,7 @@ def test_root_serveert_gebouwde_frontend(test_client: TestClient, monkeypatch, w
     assert "hoi" in response.text
 
 
-def test_mount_frontend_alleen_als_map_bestaat(werkmap) -> None:
+def test_mount_frontend_only_when_directory_exists(werkmap) -> None:
     andere_app = FastAPI()
     dist = werkmap / "dist"
 
