@@ -1,4 +1,4 @@
-"""Applicatie-instellingen uit omgevingsvariabelen (.env)."""
+"""Application settings from environment variables (.env)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BACKEND_DIR.parent
 
-# .env in de backend-map, met de projectroot als terugvaloptie.
+# .env in the backend folder, with the project root as fallback.
 load_dotenv(BACKEND_DIR / ".env")
 load_dotenv(PROJECT_DIR / ".env")
 
@@ -50,12 +50,12 @@ DEFAULT_SYSTEM_PROMPT = (
 
 @dataclass(frozen=True)
 class Settings:
-    """Onveranderlijke configuratie, één keer ingelezen bij het starten."""
+    """Immutable configuration, read once at startup."""
 
     ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3.2")
     database_url: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./chat.db")
-    # Tweede provider (OpenAI-compatibel). Alleen actief als de URL is ingesteld.
+    # Second provider (OpenAI-compatible). Only active when the URL is set.
     openai_base_url: str = os.getenv("OPENAI_BASE_URL", "").rstrip("/")
     openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
     openai_model: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")

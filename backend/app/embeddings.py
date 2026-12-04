@@ -10,15 +10,15 @@ from .config import settings
 
 
 class EmbeddingError(RuntimeError):
-    """Embeddings konden niet worden opgehaald."""
+    """Embeddings could not be fetched."""
 
 
-# Ollama krijgt liever niet honderden teksten in één verzoek.
+# Ollama prefers not to get hundreds of texts in one request.k.
 BATCH = 32
 
 
 async def embed(teksten: list[str], *, timeout: float = 60.0) -> list[list[float]]:
-    """Zet teksten om in vectoren, in porties."""
+    """Turn texts into vectors, in batches."""
     vectoren: list[list[float]] = []
     for start in range(0, len(teksten), BATCH):
         vectoren.extend(await _embed_portie(teksten[start : start + BATCH], timeout=timeout))

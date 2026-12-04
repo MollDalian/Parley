@@ -1,4 +1,4 @@
-"""Dunne client rond de Ollama HTTP API (/api/chat, /api/tags)."""
+"""Thin client around the Ollama HTTP API (/api/chat, /api/tags)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import httpx
 
 
 class OllamaError(RuntimeError):
-    """Ollama is onbereikbaar of gaf een fout terug."""
+    """Ollama is unreachable or returned an error."""
 
 
 def _error_detail(status: int, body: bytes) -> str:
@@ -25,7 +25,7 @@ def _error_detail(status: int, body: bytes) -> str:
 
 
 async def list_models(base_url: str, timeout: float = 4.0) -> list[str]:
-    """Beschikbare modellen op de Ollama-server."""
+    """Available models on the Ollama server."""
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.get(f"{base_url}/api/tags")
@@ -51,9 +51,9 @@ async def stream_chat(
     max_tokens: int,
     timeout: float,
 ) -> AsyncIterator[dict[str, Any]]:
-    """Stream NDJSON-chunks van Ollama.
+    """Stream NDJSON chunks from Ollama.
 
-    Elke chunk is een dict zoals {"message": {"content": "..."}, "done": False}.
+    Each chunk is a dict like {"message": {"content": "..."}, "done": False}.
     """
     payload = {
         "model": model,
