@@ -4,6 +4,14 @@
  * Ollama levert namen met een tag ("llama3.2:latest"), terwijl de configuratie
  * vaak zonder tag staat ("llama3.2"). Vergelijk daarom ook zonder tag.
  */
+import type { ProviderInfo } from './types.ts'
+
+/** Welke provider levert dit model? Nodig om een gesprek te hervatten. */
+export function providerVoorModel(providers: ProviderInfo[], model: string): string | null {
+  const gevonden = providers.find((provider) => provider.models.includes(model))
+  return gevonden ? gevonden.name : null
+}
+
 export function pickModel(models: string[], current: string, fallback: string): string {
   const lijst = models.filter((naam) => naam.length > 0)
   if (lijst.length === 0) {

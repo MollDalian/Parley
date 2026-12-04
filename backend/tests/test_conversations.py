@@ -167,3 +167,14 @@ def test_chat_met_onbekend_gesprek_geeft_404(test_client: TestClient) -> None:
     )
 
     assert response.status_code == 404
+
+
+def test_model_per_gesprek_wijzigen(test_client: TestClient) -> None:
+    gemaakt = maak_gesprek(test_client)
+
+    response = test_client.patch(
+        f"/api/conversations/{gemaakt['id']}", json={"model": "qwen2.5:7b"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["model"] == "qwen2.5:7b"

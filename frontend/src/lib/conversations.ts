@@ -61,7 +61,7 @@ export function getConversation(id: string): Promise<ConversationDetail> {
 
 export function updateConversation(
   id: string,
-  patch: { title?: string; pinned?: boolean },
+  patch: { title?: string; pinned?: boolean; model?: string },
 ): Promise<ConversationSummary> {
   return vraag<ConversationSummary>(`/api/conversations/${id}`, {
     method: 'PATCH',

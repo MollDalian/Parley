@@ -92,6 +92,7 @@ async def update_conversation(
     *,
     title: str | None = None,
     pinned: bool | None = None,
+    model: str | None = None,
 ) -> Conversation | None:
     gesprek = await get_conversation(sessie, conversation_id)
     if gesprek is None:
@@ -100,6 +101,8 @@ async def update_conversation(
         gesprek.title = title
     if pinned is not None:
         gesprek.pinned = pinned
+    if model is not None:
+        gesprek.model = model
     await sessie.commit()
     await sessie.refresh(gesprek)
     return gesprek

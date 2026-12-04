@@ -177,3 +177,14 @@ test('alsChatBericht valt terug op nu bij een ongeldige datum', () => {
   assert.equal(bericht.createdAt >= voor, true)
   assert.equal(bericht.error, 'stuk')
 })
+
+test('wijzigen kan ook alleen het model zijn', async (t) => {
+  stubFetch(t, (_url, init) => {
+    assert.deepEqual(JSON.parse(String(init?.body)), { model: 'qwen2.5:7b' })
+    return Response.json({ ...GESPREK, model: 'qwen2.5:7b' })
+  })
+
+  const bijgewerkt = await updateConversation('abc', { model: 'qwen2.5:7b' })
+
+  assert.equal(bijgewerkt.model, 'qwen2.5:7b')
+})
