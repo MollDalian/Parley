@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
+from tests.pdf import maak_pdf
 
 from app.documents import DocumentError, lees_document, tekst_uit_pdf
 from conftest import use_settings
-from tests.pdf import maak_pdf
 
 
 def test_pdf_wordt_uitgelezen() -> None:
@@ -38,7 +38,7 @@ def test_onbekende_extensie() -> None:
 
 
 def test_markdown_wordt_als_tekst_gelezen() -> None:
-    assert lees_document("notitie.md", "# Kop\n\nInhoud".encode()) == "# Kop\n\nInhoud"
+    assert lees_document("notitie.md", b"# Kop\n\nInhoud") == "# Kop\n\nInhoud"
 
 
 def test_upload_van_een_pdf(test_client: TestClient) -> None:
@@ -52,7 +52,9 @@ def test_upload_van_een_pdf(test_client: TestClient) -> None:
 
 
 def test_upload_weigert_onbekende_extensie(test_client: TestClient) -> None:
-    response = test_client.post("/api/documents", files={"file": ("x.docx", b"tekst", "text/plain")})
+    response = test_client.post(
+        "/api/documents", files={"file": ("x.docx", b"tekst", "text/plain")}
+    )
 
     assert response.status_code == 400
 
@@ -75,11 +77,21 @@ def test_upload_weigert_te_groot_bestand(test_client: TestClient, monkeypatch) -
     assert response.status_code == 413
 
 
-def test_upload_weigert_te_lange_tekst(test_client: TestClient, monkeypatch) -> None:
+def test_lange_tekst_wordt_automatisch_ingekort(test_client: TestClient, monkeypatch) -> None:
     use_settings(monkeypatch, max_document_chars=5)
 
     response = test_client.post(
         "/api/documents", files={"file": ("lang.txt", b"veel meer dan vijf tekens", "text/plain")}
     )
 
-    assert response.status_code == 413
+    assert response.status_code == 201
+    assert response.json()["truncated"] is True
+
+
+def test_kort_bestand_is_niet_ingekort(test_client: TestClient) -> None:
+    response = test_client.post(
+        "/api/documents", files={"file": ("kort.txt", b"korte tekst", "text/plain")}
+    )
+
+    assert response.status_code == 201
+    assert response.json()["truncated"] is False

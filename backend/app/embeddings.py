@@ -13,10 +13,19 @@ class EmbeddingError(RuntimeError):
     """Embeddings konden niet worden opgehaald."""
 
 
+# Ollama krijgt liever niet honderden teksten in één verzoek.
+BATCH = 32
+
+
 async def embed(teksten: list[str], *, timeout: float = 60.0) -> list[list[float]]:
-    """Zet teksten om in vectoren met het embedding-model van Ollama."""
-    if not teksten:
-        return []
+    """Zet teksten om in vectoren, in porties."""
+    vectoren: list[list[float]] = []
+    for start in range(0, len(teksten), BATCH):
+        vectoren.extend(await _embed_portie(teksten[start : start + BATCH], timeout=timeout))
+    return vectoren
+
+
+async def _embed_portie(teksten: list[str], *, timeout: float = 60.0) -> list[list[float]]:
 
     url = f"{settings.ollama_base_url}/api/embed"
     payload: dict[str, Any] = {"model": settings.embed_model, "input": teksten}

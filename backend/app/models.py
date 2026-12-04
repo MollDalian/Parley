@@ -62,6 +62,7 @@ class Document(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nieuw_id)
     name: Mapped[str] = mapped_column(String(200))
     size: Mapped[int] = mapped_column(Integer, default=0)
+    truncated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=nu)
 
     chunks: Mapped[list[DocumentChunk]] = relationship(

@@ -221,7 +221,10 @@ export function Sidebar({
                   <span className="doc__naam" title={document.name}>
                     {document.name}
                   </span>
-                  <span className="doc__maat">{maat(document.size)}</span>
+                  <span className="doc__maat">
+                    {maat(document.size)}
+                    {document.truncated && ' · ingekort'}
+                  </span>
                   <button
                     type="button"
                     className="icon-btn icon-btn--klein"
