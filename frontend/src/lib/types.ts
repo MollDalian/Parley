@@ -1,0 +1,26 @@
+export type Role = 'user' | 'assistant'
+export type Theme = 'light' | 'dark'
+
+export interface ChatMessage {
+  id: string
+  role: Role
+  content: string
+  createdAt: number
+  /** Foutmelding van de server; het bericht is dan geen geldig antwoord. */
+  error?: string
+  /** Gebruiker stopte de generatie halverwege. */
+  stopped?: boolean
+}
+
+export interface HealthInfo {
+  status: string
+  version?: string
+  model: string
+  base_url: string
+  ollama_reachable: boolean
+  model_available: boolean
+  models: string[]
+  max_input_chars?: number
+  max_messages?: number
+  detail?: string
+}

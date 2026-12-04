@@ -1,8 +1,241 @@
-# WebSockets-ws Chat Application
+# Chat AI
 
-To run this application, first open up a terminal. Then, run the command below:
+Een nette chat-interface voor een lokaal LLM: streaming antwoorden, markdown,
+codeblokken en een licht/donker thema.
+
+- **Backend:** Python + FastAPI, streamt Server-Sent Events van Ollama.
+- **Frontend:** React + Vite + TypeScript, eigen CSS (geen UI-framework).
+- **Model:** lokaal via [Ollama](https://ollama.com) — er gaat geen data naar een externe API.
+
+> De mappen `public/`, `utils/` en `server.js` horen bij de oude WebSocket-chat-oefening.
+> Ze zijn niet nodig voor deze applicatie en kunnen verwijderd worden.
+
+## Vereisten
+
+| Nodig | Versie | Waarvoor |
+| --- | --- | --- |
+| [Python](https://python.org) | 3.10 of nieuwer | backend |
+| [Node.js](https://nodejs.org) | 22.18 of nieuwer | frontend en tests |
+| [Ollama](https://ollama.com/download) | recent | het taalmodel |
+
+## Snel starten
+
+1. **Ollama installeren** (eenmalig). In PowerShell:
+
+   ```powershell
+   winget install --id Ollama.Ollama -e
+   ```
+
+   Of download de installer via <https://ollama.com/download>. Open daarna een
+   **nieuw** terminalvenster, zodat `ollama` op het pad staat, en haal een model op:
+
+   ```powershell
+   ollama pull llama3.2
+   ```
+
+2. **De app starten**: dubbelklik op `start.cmd` in Verkenner, of typ in PowerShell:
+
+   ```powershell
+   .\start.cmd
+   ```
+
+   Die punt-slash is nodig: PowerShell start standaard geen commando's uit de
+   huidige map, en het scriptbeleid staat op de meeste systemen op `Restricted`
+   (waardoor `.\start.ps1` wordt geweigerd). `start.cmd` vangt beide op.
+
+   Het script controleert Python en Node, maakt zo nodig de virtuele omgeving en
+   `node_modules` aan, meldt het als Ollama ontbreekt en start beide servers.
+   Daarna opent de browser op <http://localhost:5173>.
+
+3. **Stoppen**:
+
+   ```powershell
+   .\stop.cmd
+   ```
+
+   Logboeken staan in `.run\backend.log` en `.run\frontend.log`
+   (`.\stop.cmd -Logs` toont de laatste regels).
+
+Opties (werken met `start.cmd` en met `start.ps1`):
+
+| Optie | Effect |
+| --- | --- |
+| `-BackendOnly` | alleen de API starten |
+| `-Reload` | backend herstart bij codewijzigingen (uvicorn `--reload`) |
+| `-NoBrowser` | de browser niet openen |
+| `-BackendPort 8001` | andere API-poort |
+| `-FrontendPort 5174` | andere frontend-poort |
+
+## Handmatig starten
+
+Liever zelf de twee processen beheren?
 
 ```sh
+# terminal 1 — backend
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env          # macOS/Linux: cp .env.example .env
+uvicorn app.main:app --reload --port 8000
+
+# terminal 2 — frontend
+cd frontend
 npm install
-node server.js
+npm run dev
 ```
+
+De Vite-devserver stuurt `/api/*` door naar poort 8000.
+
+### Productie (één poort)
+
+```sh
+cd frontend
+npm run build
+
+cd ../backend
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+De backend serveert `frontend/dist` automatisch als die map bestaat.
+
+## Tests
+
+Beide suites draaien zonder Ollama: de backend gebruikt een neppe Ollama-server
+in de testfixture.
+
+### Backend (pytest)
+
+```sh
+cd backend
+.venv\Scripts\activate
+pip install -r requirements-dev.txt
+pytest
+```
+
+Dekt: health (bereikbaar, onbereikbaar, ontbrekend model), modellen-endpoint,
+volledige SSE-stream, systeemprompt en generatie-opties, foutpad bij onbekend
+model, invoervalidatie (400/413/422) en SSE-framing.
+
+### Frontend (Node-testrunner)
+
+```sh
+cd frontend
+npm test
+```
+
+Dekt: SSE-parsing over chunk-grenzen en met CRLF, `error`-events, foutresponsen,
+welke berichten naar de server gaan, en het bewaren/lezen van gesprek en thema.
+
+Typecontrole van de hele frontend (inclusief tests):
+
+```sh
+cd frontend
+npm run build
+```
+
+## Configuratie
+
+Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).
+
+| Variabele           | Standaard                 | Betekenis                                  |
+| ------------------- | ------------------------- | ------------------------------------------ |
+| `OLLAMA_BASE_URL`   | `http://127.0.0.1:11434`  | Adres van de Ollama-server                 |
+| `OLLAMA_MODEL`      | `llama3.2`                | Standaardmodel                             |
+| `LLM_TEMPERATURE`   | `0.7`                     | Creativiteit (0–2)                         |
+| `LLM_MAX_TOKENS`    | `1024`                    | Maximaal aantal tokens per antwoord        |
+| `REQUEST_TIMEOUT`   | `180`                     | Timeout in seconden voor de upstream       |
+| `MAX_INPUT_CHARS`   | `24000`                   | Maximale totale invoer per verzoek         |
+| `MAX_MESSAGES`      | `60`                      | Maximaal aantal berichten per verzoek      |
+| `SYSTEM_PROMPT`     | Nederlandse assistent     | Systeemprompt (optioneel)                  |
+| `ALLOWED_ORIGINS`   | `localhost:5173,127.0.0.1:5173` | CORS-origins voor dev                |
+
+De limieten worden via `/api/health` naar de frontend gestuurd, zodat de teller in
+het invoerveld klopt met wat de server accepteert.
+
+## API
+
+| Endpoint        | Methode | Omschrijving                                              |
+| --------------- | ------- | --------------------------------------------------------- |
+| `/api/health`   | GET     | Status, bereikbaarheid van Ollama en beschikbare modellen |
+| `/api/models`   | GET     | Lijst met lokale modellen                                 |
+| `/api/chat`     | POST    | Start een streaming antwoord                              |
+
+`POST /api/chat` verwacht:
+
+```json
+{
+  "messages": [
+    { "role": "user", "content": "Hoi" },
+    { "role": "assistant", "content": "Hallo!" },
+    { "role": "user", "content": "Leg WebSockets uit" }
+  ],
+  "model": "llama3.2"
+}
+```
+
+Het antwoord is `text/event-stream` met vier event-types:
+
+```
+event: start   data: {"model": "llama3.2"}
+event: delta   data: {"text": "WebSockets zijn "}
+event: done    data: {"model": "llama3.2", "chars": 842, "eval_count": 210}
+event: error   data: {"message": "Model 'x' is niet geïnstalleerd. Voer uit: ollama pull x"}
+```
+
+De client stopt de generatie door de fetch af te breken; de backend beëindigt dan
+de upstream-verbinding.
+
+## Projectstructuur
+
+```
+start.ps1            # alles starten (start.cmd = dubbelklik / PowerShell)
+stop.ps1             # beide servers stoppen (stop.cmd idem)
+backend/
+  app/
+    main.py          # routes, SSE-stream, statische frontend
+    llm.py           # Ollama-client (NDJSON-stream)
+    config.py        # instellingen uit .env
+  tests/             # pytest-suite met neppe Ollama
+  requirements.txt
+  requirements-dev.txt
+frontend/
+  src/
+    App.tsx              # gespreksstate en streaming
+    components/          # TopBar, Composer, MessageItem, Markdown, EmptyState
+    lib/api.ts           # SSE-parser en fetch-helpers
+    lib/storage.ts       # gesprek en thema in localStorage
+    styles.css           # design tokens, licht/donker
+  tests/                 # unit-tests (node --test)
+```
+
+## Wat er werkt
+
+- Streaming antwoorden met stop-knop en automatisch scrollen.
+- Markdown, tabellen, codeblokken met taallabel en kopieerknop.
+- Foutmeldingen met "opnieuw proberen" en een duidelijke offline-melding.
+- Gesprek en thema blijven bewaard in de browser (localStorage).
+- Modelkeuze in de topbar zodra er meerdere modellen zijn.
+- Toegankelijk: toetsenbordnavigatie, focusringen, `aria-live` op het berichtenlog.
+
+## Nog niet gebouwd
+
+1. **Meerdere gesprekken** in een zijbalk, met opslag in SQLite in plaats van localStorage.
+2. **Accounts en quota**, rate limiting per IP en een kostenplafond.
+3. **Deploy** met HTTPS (Render, Fly, Railway) en verzamelde logs.
+4. **UI-verfijning**: visuele afwerking, animaties en een visuele regressietest.
+
+## Problemen oplossen
+
+| Symptoom | Oorzaak en oplossing |
+| --- | --- |
+| `start.cmd is not recognized` | PowerShell start niets uit de huidige map; typ `.\start.cmd` of dubbelklik het bestand. |
+| `... .ps1 cannot be loaded` / scripts zijn uitgeschakeld | Scriptbeleid staat op `Restricted`; gebruik `.\start.cmd`, of `powershell -ExecutionPolicy Bypass -File .\start.ps1`. |
+| `ollama is not recognized` | Ollama is niet geïnstalleerd of staat niet op het pad. Installeer met `winget install --id Ollama.Ollama -e` en open een nieuw terminalvenster. |
+| "Ollama is niet bereikbaar" | `ollama serve` draait niet, of `OLLAMA_BASE_URL` wijst verkeerd. |
+| "Model … is niet gevonden" | `ollama pull <model>` of kies een ander model in de topbar. |
+| Poort is al in gebruik | `.\stop.cmd`, of start met `-BackendPort` / `-FrontendPort`. |
+| Frontend start niet | Bekijk `.run\frontend.log`; vaak ontbreken nog `node_modules`. |
+| `npm.ps1 cannot be loaded` | Zelfde scriptbeleid; gebruik `npm.cmd` of `start.cmd`. |
+| `EADDRINUSE` | Er draait al een proces op die poort; stop het of kies een andere. |
+| Leeg antwoord | Het model stopte direct; probeer een ander model of verhoog `LLM_MAX_TOKENS`. |
