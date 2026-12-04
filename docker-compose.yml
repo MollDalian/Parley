@@ -1,0 +1,27 @@
+name: chat-ai
+
+# Draait de app in één container: de API serveert ook de gebouwde frontend.
+#
+#   docker compose up --build
+#   open http://localhost:8000
+#
+# Ollama draait op de host; de container bereikt hem via host.docker.internal.
+# De extra_hosts-regel maakt dat ook op Linux met Docker Engine mogelijk.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: chat-ai:local
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.7}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
+      REQUEST_TIMEOUT: ${REQUEST_TIMEOUT:-180}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

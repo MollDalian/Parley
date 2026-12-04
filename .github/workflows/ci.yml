@@ -94,15 +94,48 @@ jobs:
       - name: build
         run: npm run build
 
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image bouwen
+        run: docker build --tag chat-ai:ci .
+
+      - name: Smoke test
+        run: |
+          docker run --detach --name chat-ai --publish 8000:8000 chat-ai:ci
+          for poging in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/api/health > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          echo "--- health ---"
+          curl --fail --silent http://127.0.0.1:8000/api/health
+          echo
+          echo "--- frontend ---"
+          curl --fail --silent http://127.0.0.1:8000/ | grep --quiet '<div id="root">'
+          echo "index.html wordt geserveerd"
+
+      - name: Logboeken bij falen
+        if: failure()
+        run: docker logs chat-ai
+
+      - name: Opruimen
+        if: always()
+        run: docker rm --force chat-ai || true
+
   klaar:
     name: Alle checks
     if: always()
-    needs: [backend, frontend]
+    needs: [backend, frontend, docker]
     runs-on: ubuntu-latest
     steps:
       - name: Resultaat controleren
         run: |
-          if [ "${{ needs.backend.result }}" != "success" ] || [ "${{ needs.frontend.result }}" != "success" ]; then
+          if [ "${{ needs.backend.result }}" != "success" ] || [ "${{ needs.frontend.result }}" != "success" ] || [ "${{ needs.docker.result }}" != "success" ]; then
             echo "Minstens één check is mislukt."
             exit 1
           fi

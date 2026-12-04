@@ -191,6 +191,38 @@ Dezelfde checks draaien op GitHub in [`.github/workflows/ci.yml`](.github/workfl
 Python 3.12 én 3.13, Node 22, met de coverage-gate op 100%. De badge bovenaan
 laat de status zien.
 
+## Docker
+
+De hele app in één container: de API serveert ook de gebouwde frontend.
+
+```sh
+docker compose up --build
+```
+
+Open <http://localhost:8000>. Ollama moet op de host draaien; de container
+bereikt hem via `host.docker.internal` (op Linux geregeld met `host-gateway`).
+
+Instellingen via een `.env` naast `docker-compose.yml`:
+
+| Variabele | Standaard |
+| --- | --- |
+| `APP_PORT` | `8000` |
+| `OLLAMA_MODEL` | `llama3.2` |
+| `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` |
+| `LLM_MAX_TOKENS` | `1024` |
+
+Zonder compose:
+
+```sh
+docker build -t chat-ai .
+docker run --rm -p 8000:8000 \
+  --add-host=host.docker.internal:host-gateway \
+  -e OLLAMA_MODEL=llama3.2 chat-ai
+```
+
+De image wordt in twee fasen gebouwd (Node voor de frontend, Python voor de
+API), draait als niet-rootgebruiker en heeft een healthcheck op `/api/health`.
+
 ## Configuratie
 
 Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).
