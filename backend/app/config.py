@@ -1,0 +1,72 @@
+"""Applicatie-instellingen uit omgevingsvariabelen (.env)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+PROJECT_DIR = BACKEND_DIR.parent
+
+# .env in de backend-map, met de projectroot als terugvaloptie.
+load_dotenv(BACKEND_DIR / ".env")
+load_dotenv(PROJECT_DIR / ".env")
+
+
+def _int(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        return default
+
+
+def _float(name: str, default: float) -> float:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return float(raw)
+    except ValueError:
+        return default
+
+
+def _origins(raw: str) -> tuple[str, ...]:
+    items = [o.strip() for o in raw.split(",") if o.strip()]
+    return tuple(items)
+
+
+DEFAULT_SYSTEM_PROMPT = (
+    "Je bent een behulpzame, precieze assistent. "
+    "Antwoord in de taal van de gebruiker, kort waar het kan en volledig waar het moet. "
+    "Gebruik markdown voor structuur en zet code in fenced code blocks met de juiste taal."
+)
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Onveranderlijke configuratie, één keer ingelezen bij het starten."""
+
+    ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+    ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3.2")
+    temperature: float = _float("LLM_TEMPERATURE", 0.7)
+    max_tokens: int = _int("LLM_MAX_TOKENS", 1024)
+    max_input_chars: int = _int("MAX_INPUT_CHARS", 24_000)
+    max_messages: int = _int("MAX_MESSAGES", 60)
+    request_timeout: float = _float("REQUEST_TIMEOUT", 180.0)
+    system_prompt: str = os.getenv("SYSTEM_PROMPT", DEFAULT_SYSTEM_PROMPT)
+    allowed_origins: tuple[str, ...] = _origins(
+        os.getenv(
+            "ALLOWED_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173",
+        )
+    )
+    frontend_dist: Path = PROJECT_DIR / "frontend" / "dist"
+
+
+settings = Settings()
