@@ -70,7 +70,11 @@ export function MessageItem({ message, streaming, onRetry }: MessageItemProps) {
           </div>
         ) : (
           <div className={`msg__content${streaming ? ' is-streaming' : ''}`}>
-            {message.content ? <Markdown content={message.content} /> : streaming ? <TypingDots /> : null}
+            {message.content ? (
+              <Markdown content={message.content} />
+            ) : streaming ? (
+              <TypingDots />
+            ) : null}
           </div>
         )}
 

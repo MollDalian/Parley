@@ -93,7 +93,8 @@ export async function streamChat(
     } else if (event === 'done') {
       options.callbacks.onDone?.(data as DoneInfo)
     } else if (event === 'error') {
-      streamError = typeof data.message === 'string' ? data.message : 'Onbekende fout van de server.'
+      streamError =
+        typeof data.message === 'string' ? data.message : 'Onbekende fout van de server.'
     }
   }
 

@@ -84,7 +84,9 @@ export function Composer({
       </form>
 
       <div className="composer__meta">
-        <span className="composer__hint">Enter om te sturen · Shift+Enter voor een nieuwe regel</span>
+        <span className="composer__hint">
+          Enter om te sturen · Shift+Enter voor een nieuwe regel
+        </span>
         {showCounter && (
           <span className={`composer__count${tooLong ? ' is-over' : ''}`}>
             {value.length}/{maxChars}
