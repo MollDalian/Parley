@@ -16,6 +16,7 @@ class ConversationCreate(BaseModel):
 class ConversationUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     pinned: bool | None = None
+    model: str | None = Field(default=None, max_length=100)
 
 
 class MessageOut(BaseModel):
