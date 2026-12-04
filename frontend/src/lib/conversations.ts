@@ -1,5 +1,5 @@
 import { ApiError } from './api.ts'
-import type { ChatMessage } from './types'
+import type { ChatMessage, Source } from './types'
 
 export interface ConversationSummary {
   id: string
@@ -19,6 +19,7 @@ export interface ServerMessage {
   stopped: boolean
   provider: string | null
   model: string | null
+  sources: Source[] | null
 }
 
 export interface ConversationDetail extends ConversationSummary {
@@ -104,5 +105,6 @@ export function alsChatBericht(bericht: ServerMessage, index: number): ChatMessa
     error: bericht.error ?? undefined,
     stopped: bericht.stopped,
     model: bericht.model ?? undefined,
+    sources: bericht.sources ?? [],
   }
 }

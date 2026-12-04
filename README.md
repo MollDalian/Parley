@@ -231,6 +231,20 @@ De selector in de topbar groepeert de modellen per provider; een provider die
 niet bereikbaar is staat er met "(offline)" bij, en fouten als een ongeldige
 sleutel of een te lange context worden als leesbare melding getoond.
 
+## Documenten-chat (RAG)
+
+1. Haal een embedding-model op: `ollama pull nomic-embed-text`.
+2. Klik op de paperclip in de composer en kies een `.txt` of `.md` bestand.
+3. Zet **Documenten** aan in de balk onder het invoerveld.
+
+De tekst wordt in overlappende stukken gehakt, elk stuk krijgt een embedding via
+Ollama en de best passende stukken gaan mee in de prompt. Bij het antwoord staan
+de bronnen als chips; de tooltip toont het fragment.
+
+Endpoints: `POST /api/documents` (`{"name": ..., "content": ...}`),
+`GET /api/documents`, `DELETE /api/documents/{id}`. In `/api/chat` zet je
+`"use_documents": true` om de documenten mee te laten wegen.
+
 ## Deployen (demo)
 
 De app is één Docker-image. Voor een publieke demo heb je een model nodig dat
@@ -299,6 +313,8 @@ Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).
 | `LLM_MAX_TOKENS`    | `1024`                    | Maximaal aantal tokens per antwoord        |
 | `REQUEST_TIMEOUT`   | `180`                     | Timeout in seconden voor de upstream       |
 | `RATE_LIMIT_PER_MINUTE` | `20`                 | Chatverzoeken per minuut per IP (0 = uit)   |
+| `EMBED_MODEL`       | `nomic-embed-text`        | Ollama-model voor document-embeddings      |
+| `RAG_CHUNKS`        | `4`                       | Aantal fragmenten dat per vraag wordt gebruikt |
 | `MAX_INPUT_CHARS`   | `24000`                   | Maximale totale invoer per verzoek         |
 | `MAX_MESSAGES`      | `60`                      | Maximaal aantal berichten per verzoek      |
 | `SYSTEM_PROMPT`     | Nederlandse assistent     | Systeemprompt (optioneel)                  |
@@ -390,6 +406,8 @@ frontend/
   en exporteren naar Markdown of JSON; de titel komt uit het eerste bericht.
 - Elk antwoord toont welk model het gaf; het laatste antwoord kun je opnieuw
   genereren.
+- **Documenten-chat (RAG)**: upload een `.txt` of `.md`, zet "Documenten" aan en
+  antwoorden komen met bronnen erbij.
 - Markdown, tabellen, codeblokken met taallabel en kopieerknop.
 - Foutmeldingen met "opnieuw proberen" en een duidelijke offline-melding.
 - Thema blijft bewaard in de browser; het laatste gesprek opent automatisch.
