@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from pathlib import Path
 from typing import AsyncIterator, Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -95,8 +96,57 @@ async def models() -> dict:
     return {"models": available, "default": settings.ollama_model}
 
 
+async def _event_stream(
+    model: str,
+    upstream: list[dict[str, str]],
+    temperature: float,
+) -> AsyncIterator[str]:
+    """Zet de NDJSON-stream van Ollama om naar SSE-events."""
+    produced = 0
+    try:
+        yield _sse("start", {"model": model})
+        async for chunk in stream_chat(
+            settings.ollama_base_url,
+            model,
+            upstream,
+            temperature=temperature,
+            max_tokens=settings.max_tokens,
+            timeout=settings.request_timeout,
+        ):
+            text = (chunk.get("message") or {}).get("content") or ""
+            if text:
+                produced += len(text)
+                yield _sse("delta", {"text": text})
+            if chunk.get("done"):
+                yield _sse(
+                    "done",
+                    {
+                        "model": model,
+                        "chars": produced,
+                        "eval_count": chunk.get("eval_count"),
+                        "prompt_eval_count": chunk.get("prompt_eval_count"),
+                        "total_duration_ms": round(
+                            (chunk.get("total_duration") or 0) / 1_000_000
+                        ),
+                    },
+                )
+                return
+        # Upstream sloot af zonder expliciete done-chunk.
+        yield _sse("done", {"model": model, "chars": produced})
+    except asyncio.CancelledError:
+        # Client stopte met streamen of verbrak de verbinding.
+        logger.info("Chat-stream geannuleerd door de client.")
+        raise
+    except OllamaError as exc:
+        logger.warning("Ollama-fout tijdens stream: %s", exc)
+        yield _sse("error", {"message": str(exc)})
+    except Exception as exc:  # noqa: BLE001 - laatste vangnet voor de stream
+        logger.exception("Onverwachte fout tijdens stream")
+        yield _sse("error", {"message": f"Onverwachte fout: {exc}"})
+
+
 @app.post("/api/chat")
-async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
+async def chat(payload: ChatRequest) -> StreamingResponse:
     if payload.messages[-1].role != "user":
         raise HTTPException(
             status_code=400,
@@ -126,50 +176,8 @@ async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
     ]
     upstream.extend({"role": m.role, "content": m.content} for m in payload.messages)
 
-    async def event_stream() -> AsyncIterator[str]:
-        produced = 0
-        try:
-            yield _sse("start", {"model": model})
-            async for chunk in stream_chat(
-                settings.ollama_base_url,
-                model,
-                upstream,
-                temperature=temperature,
-                max_tokens=settings.max_tokens,
-                timeout=settings.request_timeout,
-            ):
-                text = (chunk.get("message") or {}).get("content") or ""
-                if text:
-                    produced += len(text)
-                    yield _sse("delta", {"text": text})
-                if chunk.get("done"):
-                    yield _sse(
-                        "done",
-                        {
-                            "model": model,
-                            "chars": produced,
-                            "eval_count": chunk.get("eval_count"),
-                            "prompt_eval_count": chunk.get("prompt_eval_count"),
-                            "total_duration_ms": round(
-                                (chunk.get("total_duration") or 0) / 1_000_000
-                            ),
-                        },
-                    )
-                    return
-            yield _sse("done", {"model": model, "chars": produced})
-        except asyncio.CancelledError:
-            # Client stopte met streamen of verbrak de verbinding.
-            logger.info("Chat-stream geannuleerd door de client.")
-            raise
-        except OllamaError as exc:
-            logger.warning("Ollama-fout tijdens stream: %s", exc)
-            yield _sse("error", {"message": str(exc)})
-        except Exception as exc:  # noqa: BLE001 - laatste vangnet voor de stream
-            logger.exception("Onverwachte fout tijdens stream")
-            yield _sse("error", {"message": f"Onverwachte fout: {exc}"})
-
     return StreamingResponse(
-        event_stream(),
+        _event_stream(model, upstream, temperature),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache, no-transform",
@@ -194,6 +202,12 @@ async def root() -> Response:
     )
 
 
-# Gebouwde frontend serveren als die bestaat (productiemodus, één poort).
-if settings.frontend_dist.is_dir():
-    app.mount("/", StaticFiles(directory=settings.frontend_dist, html=True), name="frontend")
+def mount_frontend(application: FastAPI, dist: Path) -> bool:
+    """Serveert de gebouwde frontend als die bestaat (productiemodus, één poort)."""
+    if not dist.is_dir():
+        return False
+    application.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+    return True
+
+
+mount_frontend(app, settings.frontend_dist)
