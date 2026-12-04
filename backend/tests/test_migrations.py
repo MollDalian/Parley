@@ -87,3 +87,55 @@ def test_sqlite_pad_negeert_memory() -> None:
 def test_oude_database_check_negeert_onbestaand_pad(werkmap) -> None:
     url = f"sqlite+aiosqlite:///{(werkmap / 'bestaat-niet.db').as_posix()}"
     assert db._is_oude_database(url) is False
+
+
+def test_afgebroken_migratie_met_lege_versietabel(werkmap) -> None:
+    """Als alembic_version leeg is, moet de database alsnog gestempeld worden."""
+    from app.db import upgrade_database
+
+    pad = werkmap / "afgebroken.db"
+    url = f"sqlite+aiosqlite:///{pad.as_posix()}"
+
+    with sqlite3.connect(pad) as verbinding:
+        verbinding.execute(
+            "CREATE TABLE conversations (id VARCHAR(36) PRIMARY KEY, title VARCHAR(200) "
+            "NOT NULL, model VARCHAR(100), pinned BOOLEAN NOT NULL DEFAULT 0, "
+            "created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, deleted_at DATETIME)"
+        )
+        verbinding.execute(
+            "CREATE TABLE messages (id VARCHAR(36) PRIMARY KEY, conversation_id VARCHAR(36) "
+            "NOT NULL, role VARCHAR(16) NOT NULL, content TEXT NOT NULL, "
+            "created_at DATETIME NOT NULL, error TEXT, stopped BOOLEAN NOT NULL DEFAULT 0)"
+        )
+        verbinding.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
+
+    upgrade_database(url)
+
+    with sqlite3.connect(pad) as verbinding:
+        kolommen = {rij[1] for rij in verbinding.execute("PRAGMA table_info(messages)")}
+        versie = verbinding.execute("SELECT version_num FROM alembic_version").fetchone()
+
+    assert {"provider", "model"} <= kolommen
+    assert versie == ("0002",)
+
+
+def test_gemigreerde_database_is_niet_oud(werkmap) -> None:
+    from app.db import upgrade_database
+
+    pad = werkmap / "klaar.db"
+    url = f"sqlite+aiosqlite:///{pad.as_posix()}"
+
+    upgrade_database(url)
+    upgrade_database(url)  # tweede keer is een no-op
+
+    assert db._is_oude_database(url) is False
+
+
+def test_database_zonder_gesprekken_is_niet_oud(werkmap) -> None:
+    pad = werkmap / "leeg.db"
+    url = f"sqlite+aiosqlite:///{pad.as_posix()}"
+
+    with sqlite3.connect(pad) as verbinding:
+        verbinding.execute("CREATE TABLE iets_anders (id INTEGER)")
+
+    assert db._is_oude_database(url) is False
