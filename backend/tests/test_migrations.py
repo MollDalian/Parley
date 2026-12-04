@@ -10,7 +10,7 @@ from app import db
 from app.db import migrations_config
 
 
-def test_migratie_behoudt_bestaande_berichten(werkmap) -> None:
+def test_migration_keeps_existing_messages(werkmap) -> None:
     url = f"sqlite+aiosqlite:///{(werkmap / 'migratie.db').as_posix()}"
     config = migrations_config(url)
     pad = werkmap / "migratie.db"
@@ -38,7 +38,7 @@ def test_migratie_behoudt_bestaande_berichten(werkmap) -> None:
     assert content == ("Hoi",)
 
 
-def test_oude_database_zonder_alembic_wordt_gestempeld(werkmap) -> None:
+def test_legacy_database_without_alembic_is_stamped(werkmap) -> None:
     """Een database van vóór Alembic moet zonder dataverlies bijgewerkt worden."""
     from app.db import upgrade_database
 
@@ -76,20 +76,20 @@ def test_oude_database_zonder_alembic_wordt_gestempeld(werkmap) -> None:
     assert content == ("Bewaard",)
 
 
-def test_sqlite_pad_negeert_andere_drivers() -> None:
+def test_sqlite_path_ignores_other_drivers() -> None:
     assert db._sqlite_pad("postgresql+asyncpg://gebruiker@localhost/db") is None
 
 
-def test_sqlite_pad_negeert_memory() -> None:
+def test_sqlite_path_ignores_memory() -> None:
     assert db._sqlite_pad("sqlite+aiosqlite:///:memory:") is None
 
 
-def test_oude_database_check_negeert_onbestaand_pad(werkmap) -> None:
+def test_legacy_check_ignores_missing_path(werkmap) -> None:
     url = f"sqlite+aiosqlite:///{(werkmap / 'bestaat-niet.db').as_posix()}"
     assert db._is_oude_database(url) is False
 
 
-def test_afgebroken_migratie_met_lege_versietabel(werkmap) -> None:
+def test_interrupted_migration_with_empty_version_table(werkmap) -> None:
     """Als alembic_version leeg is, moet de database alsnog gestempeld worden."""
     from app.db import upgrade_database
 
@@ -119,7 +119,7 @@ def test_afgebroken_migratie_met_lege_versietabel(werkmap) -> None:
     assert versie == ("0005",)
 
 
-def test_gemigreerde_database_is_niet_oud(werkmap) -> None:
+def test_migrated_database_is_not_legacy(werkmap) -> None:
     from app.db import upgrade_database
 
     pad = werkmap / "klaar.db"
@@ -131,7 +131,7 @@ def test_gemigreerde_database_is_niet_oud(werkmap) -> None:
     assert db._is_oude_database(url) is False
 
 
-def test_database_zonder_gesprekken_is_niet_oud(werkmap) -> None:
+def test_database_without_conversations_is_not_legacy(werkmap) -> None:
     pad = werkmap / "leeg.db"
     url = f"sqlite+aiosqlite:///{pad.as_posix()}"
 

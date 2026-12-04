@@ -1,9 +1,9 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  # Alleen op pull requests en handmatig: pushen naar main kost geen CI-minuten.
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

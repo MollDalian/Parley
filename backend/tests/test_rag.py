@@ -20,15 +20,15 @@ TEKST = "FastAPI is een webframework. " * 60
 # ---------------------------------------------------------------- chunking
 
 
-def test_korte_tekst_is_een_stuk() -> None:
+def test_short_text_is_one_chunk() -> None:
     assert split_into_chunks("Hallo wereld") == ["Hallo wereld"]
 
 
-def test_lege_tekst_geeft_geen_stukken() -> None:
+def test_empty_text_gives_no_chunks() -> None:
     assert split_into_chunks("   \n\n ") == []
 
 
-def test_lange_tekst_wordt_gesplitst() -> None:
+def test_long_text_is_split() -> None:
     chunks = split_into_chunks(TEKST, size=200, overlap=20)
 
     assert len(chunks) > 1
@@ -36,7 +36,7 @@ def test_lange_tekst_wordt_gesplitst() -> None:
     assert "FastAPI" in chunks[0]
 
 
-def test_ongeldige_instellingen() -> None:
+def test_invalid_settings() -> None:
     with pytest.raises(ValueError):
         split_into_chunks("tekst", size=0)
     with pytest.raises(ValueError):
@@ -46,11 +46,11 @@ def test_ongeldige_instellingen() -> None:
 # ---------------------------------------------------------------- zoeken
 
 
-def test_cosine_met_zichzelf() -> None:
+def test_cosine_with_itself() -> None:
     assert cosine([1.0, 0.0], [1.0, 0.0]) == pytest.approx(1.0)
 
 
-def test_cosine_met_nulvector_of_andere_lengte() -> None:
+def test_cosine_with_zero_vector_or_other_length() -> None:
     assert cosine([0.0, 0.0], [1.0, 0.0]) == 0.0
     assert cosine([1.0], [1.0, 2.0]) == 0.0
     assert cosine([], []) == 0.0
@@ -63,12 +63,12 @@ class Chunk:
         self.embedding = vector if isinstance(vector, str) else json.dumps(vector)
 
 
-def test_als_vector_negeert_kapotte_json() -> None:
+def test_as_vector_ignores_broken_json() -> None:
     assert as_vector(Chunk(0, "x", "geen json")) == []
     assert as_vector(Chunk(0, "x", '{"a": 1}')) == []
 
 
-def test_rangschik_kiest_de_beste_en_respecteert_aantal() -> None:
+def test_rank_picks_best_and_respects_count() -> None:
     chunks = [
         Chunk(0, "dichtbij", [1.0, 0.0]),
         Chunk(1, "verder", [0.0, 1.0]),
@@ -83,18 +83,18 @@ def test_rangschik_kiest_de_beste_en_respecteert_aantal() -> None:
 # ---------------------------------------------------------------- embeddings
 
 
-def test_embed_geeft_vectoren(fake_ollama: FakeOllama) -> None:
+def test_embed_returns_vectors(fake_ollama: FakeOllama) -> None:
     vectoren = asyncio.run(embed(["kort", "iets langer"]))
 
     assert len(vectoren) == 2
     assert len(vectoren[0]) == 3
 
 
-def test_embed_zonder_teksten_is_leeg() -> None:
+def test_embed_without_texts_is_empty() -> None:
     assert asyncio.run(embed([])) == []
 
 
-def test_embed_meldt_ontbrekend_model(fake_ollama: FakeOllama) -> None:
+def test_embed_reports_missing_model(fake_ollama: FakeOllama) -> None:
     fake_ollama.embed_status = 404
 
     with pytest.raises(EmbeddingError) as info:
@@ -103,14 +103,14 @@ def test_embed_meldt_ontbrekend_model(fake_ollama: FakeOllama) -> None:
     assert "ollama pull" in str(info.value)
 
 
-def test_embed_meldt_serverfout(fake_ollama: FakeOllama) -> None:
+def test_embed_reports_server_error(fake_ollama: FakeOllama) -> None:
     fake_ollama.embed_status = 500
 
     with pytest.raises(EmbeddingError):
         asyncio.run(embed(["tekst"]))
 
 
-def test_embed_meldt_kapotte_json(fake_ollama: FakeOllama) -> None:
+def test_embed_reports_broken_json(fake_ollama: FakeOllama) -> None:
     fake_ollama.embed_raw = b"geen json"
 
     with pytest.raises(EmbeddingError) as info:
@@ -119,7 +119,7 @@ def test_embed_meldt_kapotte_json(fake_ollama: FakeOllama) -> None:
     assert "geldige JSON" in str(info.value)
 
 
-def test_embed_meldt_verkeerd_aantal(fake_ollama: FakeOllama) -> None:
+def test_embed_reports_wrong_count(fake_ollama: FakeOllama) -> None:
     fake_ollama.embed_tekort = True
 
     with pytest.raises(EmbeddingError) as info:
@@ -128,7 +128,7 @@ def test_embed_meldt_verkeerd_aantal(fake_ollama: FakeOllama) -> None:
     assert "onverwacht aantal" in str(info.value)
 
 
-def test_embed_meldt_onbereikbare_ollama(monkeypatch) -> None:
+def test_embed_reports_unreachable_ollama(monkeypatch) -> None:
     use_settings(monkeypatch, ollama_base_url="http://127.0.0.1:9")
 
     with pytest.raises(EmbeddingError) as info:
@@ -144,7 +144,7 @@ def upload(client: TestClient, name: str, content: bytes) -> object:
     return client.post("/api/documents", files={"file": (name, content, "text/plain")})
 
 
-def test_document_uploaden_en_teruglezen(test_client: TestClient) -> None:
+def test_upload_and_read_document(test_client: TestClient) -> None:
     response = upload(test_client, "notitie.txt", TEKST.encode())
 
     assert response.status_code == 201
@@ -156,13 +156,13 @@ def test_document_uploaden_en_teruglezen(test_client: TestClient) -> None:
     assert [document["id"] for document in lijst] == [data["id"]]
 
 
-def test_leeg_document_wordt_geweigerd(test_client: TestClient) -> None:
+def test_empty_document_is_rejected(test_client: TestClient) -> None:
     response = upload(test_client, "leeg.txt", b"   ")
 
     assert response.status_code == 400
 
 
-def test_embeddingfout_bij_upload(test_client: TestClient, fake_ollama: FakeOllama) -> None:
+def test_embedding_error_on_upload(test_client: TestClient, fake_ollama: FakeOllama) -> None:
     fake_ollama.embed_status = 500
 
     response = upload(test_client, "x.txt", b"tekst")
@@ -170,7 +170,7 @@ def test_embeddingfout_bij_upload(test_client: TestClient, fake_ollama: FakeOlla
     assert response.status_code == 503
 
 
-def test_document_verwijderen(test_client: TestClient) -> None:
+def test_delete_document(test_client: TestClient) -> None:
     gemaakt = upload(test_client, "weg.txt", b"iets").json()
 
     assert test_client.delete(f"/api/documents/{gemaakt['id']}").status_code == 204
@@ -181,7 +181,7 @@ def test_document_verwijderen(test_client: TestClient) -> None:
 # ---------------------------------------------------------------- RAG in de chat
 
 
-def test_chat_gebruikt_documenten_en_bewaart_bronnen(
+def test_chat_uses_documents_and_saves_sources(
     test_client: TestClient, fake_ollama: FakeOllama
 ) -> None:
     upload(test_client, "notitie.txt", TEKST.encode())
@@ -209,7 +209,7 @@ def test_chat_gebruikt_documenten_en_bewaart_bronnen(
     assert "notitie.txt" in json.dumps(fake_ollama.last_payload)
 
 
-def test_chat_zonder_documenten_werkt_normaal(test_client: TestClient) -> None:
+def test_chat_without_documents_works(test_client: TestClient) -> None:
     with test_client.stream(
         "POST",
         "/api/chat",
@@ -222,7 +222,7 @@ def test_chat_zonder_documenten_werkt_normaal(test_client: TestClient) -> None:
         list(response.iter_lines())
 
 
-def test_chat_meldt_embeddingfout(test_client: TestClient, fake_ollama: FakeOllama) -> None:
+def test_chat_reports_embedding_error(test_client: TestClient, fake_ollama: FakeOllama) -> None:
     upload(test_client, "x.txt", TEKST.encode())
     fake_ollama.embed_status = 500
 
@@ -237,7 +237,7 @@ def test_chat_meldt_embeddingfout(test_client: TestClient, fake_ollama: FakeOlla
 # ---------------------------------------------------------------- opslag
 
 
-def test_documenten_in_de_repository(db_fabriek) -> None:
+def test_documents_in_repository(db_fabriek) -> None:
     async def scenario() -> None:
         async with db_fabriek() as session:
             document = await repository.add_document(
@@ -255,7 +255,7 @@ def test_documenten_in_de_repository(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_bronnen_validator_met_kapotte_json(test_client: TestClient, db_fabriek) -> None:
+def test_sources_validator_with_broken_json(test_client: TestClient, db_fabriek) -> None:
     """Ongeldige bronnen-JSON in de database mag de API niet laten vallen."""
 
     async def maak() -> str:
@@ -273,7 +273,7 @@ def test_bronnen_validator_met_kapotte_json(test_client: TestClient, db_fabriek)
     assert detail["messages"][-1]["sources"] == []
 
 
-def test_messageout_verwerkt_bronnen_in_alle_vormen() -> None:
+def test_message_out_handles_sources_in_all_forms() -> None:
     from app.schemas import MessageOut
 
     basis = {"id": "1", "role": "assistant", "content": "x", "created_at": "2026-12-04T00:00:00Z"}
@@ -285,14 +285,14 @@ def test_messageout_verwerkt_bronnen_in_alle_vormen() -> None:
     assert MessageOut(**basis, sources=[bron]).sources[0].document == "a.txt"
 
 
-def test_tekst_zonder_grenzen_wordt_hard_geknipt() -> None:
+def test_text_without_boundaries_is_cut_hard() -> None:
     chunks = split_into_chunks("x" * 500, size=200, overlap=10)
 
     assert len(chunks) >= 3
     assert all(set(chunk) == {"x"} for chunk in chunks)
 
 
-def test_witruimte_wordt_overgeslagen() -> None:
+def test_whitespace_is_skipped() -> None:
     text = "a" * 200 + " " * 300 + "b" * 200
     chunks = split_into_chunks(text, size=200, overlap=0)
 
@@ -302,7 +302,7 @@ def test_witruimte_wordt_overgeslagen() -> None:
     assert all(chunk and chunk == chunk.strip() for chunk in chunks)
 
 
-def test_embed_in_meerdere_porties(fake_ollama: FakeOllama) -> None:
+def test_embed_in_multiple_batches(fake_ollama: FakeOllama) -> None:
     teksten = [f"tekst {nummer}" for nummer in range(70)]
 
     vectoren = asyncio.run(embed(teksten))

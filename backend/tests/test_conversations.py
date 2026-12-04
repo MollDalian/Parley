@@ -13,7 +13,7 @@ def create_conversation_endpoint(client: TestClient, **payload: object) -> dict:
     return response.json()
 
 
-def test_gesprek_aanmaken(test_client: TestClient) -> None:
+def test_create_conversation(test_client: TestClient) -> None:
     data = create_conversation_endpoint(test_client, title="Mijn gesprek")
 
     assert data["title"] == "Mijn gesprek"
@@ -22,11 +22,11 @@ def test_gesprek_aanmaken(test_client: TestClient) -> None:
     assert data["id"]
 
 
-def test_gesprek_aanmaken_zonder_titel(test_client: TestClient) -> None:
+def test_create_conversation_without_title(test_client: TestClient) -> None:
     assert create_conversation_endpoint(test_client)["title"] == "Nieuw gesprek"
 
 
-def test_lijst_en_detail(test_client: TestClient) -> None:
+def test_list_and_detail(test_client: TestClient) -> None:
     gemaakt = create_conversation_endpoint(test_client, title="Eerste")
 
     lijst = test_client.get("/api/conversations").json()
@@ -37,7 +37,7 @@ def test_lijst_en_detail(test_client: TestClient) -> None:
     assert detail.json()["messages"] == []
 
 
-def test_lijst_zoekt_met_q(test_client: TestClient) -> None:
+def test_list_searches_with_q(test_client: TestClient) -> None:
     create_conversation_endpoint(test_client, title="Koffie")
     create_conversation_endpoint(test_client, title="Thee")
 
@@ -46,7 +46,7 @@ def test_lijst_zoekt_met_q(test_client: TestClient) -> None:
     assert [conversation["title"] for conversation in resultaat] == ["Koffie"]
 
 
-def test_wijzigen_van_titel_en_pin(test_client: TestClient) -> None:
+def test_update_title_and_pin(test_client: TestClient) -> None:
     gemaakt = create_conversation_endpoint(test_client)
 
     response = test_client.patch(
@@ -59,7 +59,7 @@ def test_wijzigen_van_titel_en_pin(test_client: TestClient) -> None:
     assert response.json()["pinned"] is True
 
 
-def test_wijzigen_zonder_velden_geeft_400(test_client: TestClient) -> None:
+def test_update_without_fields_returns_400(test_client: TestClient) -> None:
     gemaakt = create_conversation_endpoint(test_client)
 
     response = test_client.patch(f"/api/conversations/{gemaakt['id']}", json={})
@@ -67,21 +67,21 @@ def test_wijzigen_zonder_velden_geeft_400(test_client: TestClient) -> None:
     assert response.status_code == 400
 
 
-def test_onbekend_gesprek_geeft_404(test_client: TestClient) -> None:
+def test_unknown_conversation_returns_404(test_client: TestClient) -> None:
     assert test_client.get("/api/conversations/onbekend").status_code == 404
     assert test_client.patch("/api/conversations/onbekend", json={"title": "x"}).status_code == 404
     assert test_client.delete("/api/conversations/onbekend").status_code == 404
     assert test_client.get("/api/conversations/onbekend/export").status_code == 404
 
 
-def test_verwijderen(test_client: TestClient) -> None:
+def test_delete_conversation(test_client: TestClient) -> None:
     gemaakt = create_conversation_endpoint(test_client)
 
     assert test_client.delete(f"/api/conversations/{gemaakt['id']}").status_code == 204
     assert test_client.get(f"/api/conversations/{gemaakt['id']}").status_code == 404
 
 
-def test_export_als_markdown(test_client: TestClient) -> None:
+def test_export_as_markdown(test_client: TestClient) -> None:
     gemaakt = create_conversation_endpoint(test_client, title="Export")
 
     response = test_client.get(f"/api/conversations/{gemaakt['id']}/export")
@@ -92,7 +92,7 @@ def test_export_als_markdown(test_client: TestClient) -> None:
     assert response.text.startswith("# Export")
 
 
-def test_export_als_json(test_client: TestClient) -> None:
+def test_export_as_json(test_client: TestClient) -> None:
     gemaakt = create_conversation_endpoint(test_client, title="Export")
 
     response = test_client.get(
@@ -104,7 +104,7 @@ def test_export_als_json(test_client: TestClient) -> None:
     assert response.json()["title"] == "Export"
 
 
-def test_chat_slaat_berichten_op(test_client: TestClient) -> None:
+def test_chat_saves_messages(test_client: TestClient) -> None:
     conversation = create_conversation_endpoint(test_client)
 
     with test_client.stream(
@@ -126,7 +126,7 @@ def test_chat_slaat_berichten_op(test_client: TestClient) -> None:
     assert detail["model"] == MODEL
 
 
-def test_tweede_beurt_laat_de_titel_staan(test_client: TestClient) -> None:
+def test_second_turn_keeps_title(test_client: TestClient) -> None:
     conversation = create_conversation_endpoint(test_client)
 
     for text in ("Eerste vraag", "Tweede vraag"):
@@ -146,7 +146,7 @@ def test_tweede_beurt_laat_de_titel_staan(test_client: TestClient) -> None:
     assert len(detail["messages"]) == 4
 
 
-def test_chat_zonder_gesprek_slaat_niets_op(test_client: TestClient) -> None:
+def test_chat_without_conversation_saves_nothing(test_client: TestClient) -> None:
     with test_client.stream(
         "POST",
         "/api/chat",
@@ -157,7 +157,7 @@ def test_chat_zonder_gesprek_slaat_niets_op(test_client: TestClient) -> None:
     assert test_client.get("/api/conversations").json() == []
 
 
-def test_chat_met_onbekend_gesprek_geeft_404(test_client: TestClient) -> None:
+def test_chat_with_unknown_conversation_returns_404(test_client: TestClient) -> None:
     response = test_client.post(
         "/api/chat",
         json={
@@ -169,7 +169,7 @@ def test_chat_met_onbekend_gesprek_geeft_404(test_client: TestClient) -> None:
     assert response.status_code == 404
 
 
-def test_model_per_gesprek_wijzigen(test_client: TestClient) -> None:
+def test_update_model_per_conversation(test_client: TestClient) -> None:
     gemaakt = create_conversation_endpoint(test_client)
 
     response = test_client.patch(
@@ -180,7 +180,7 @@ def test_model_per_gesprek_wijzigen(test_client: TestClient) -> None:
     assert response.json()["model"] == "qwen2.5:7b"
 
 
-def test_regenerate_vervangt_het_antwoord(test_client: TestClient) -> None:
+def test_regenerate_replaces_answer(test_client: TestClient) -> None:
     conversation = create_conversation_endpoint(test_client)
     question = {"role": "user", "content": "Wat is FastAPI?"}
 
