@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Start de Chat AI-app lokaal: Python-backend + Vite-frontend.
 
@@ -14,7 +14,7 @@
     .\start.ps1 -BackendOnly
 
 .EXAMPLE
-    .\start.ps1 -Reload
+    .\start.ps1 -NoReload
 
 .EXAMPLE
     .\start.ps1 -FrontendPort 5174 -NoBrowser
@@ -23,7 +23,7 @@
 param(
     [switch]$BackendOnly,
     [switch]$NoBrowser,
-    [switch]$Reload,
+    [switch]$NoReload,
     [int]$BackendPort = 8000,
     [int]$FrontendPort = 5173
 )
@@ -230,8 +230,9 @@ $backendArgs = @(
     '--host', '127.0.0.1',
     '--port', "$BackendPort"
 )
-if ($Reload) {
-    $backendArgs += '--reload'
+if (-not $NoReload) {
+    # Alleen de app-map volgen: .venv en chat.db hoeven geen herstart te geven.
+    $backendArgs += '--reload', '--reload-dir', 'app'
 }
 
 $backendProcess = Start-Process -FilePath $venvPython -ArgumentList $backendArgs `
