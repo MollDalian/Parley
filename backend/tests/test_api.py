@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from app import repository
 from app.config import settings as real_settings
 from app.main import _event_stream, _sse, app, model_beschikbaar, mount_frontend
+from app.providers import ProviderError
 from conftest import FINAL_TEXT, MODEL, FakeOllama, use_settings
 
 USER = {"role": "user", "content": "Hoi"}
@@ -75,7 +76,7 @@ def test_health_meldt_ontbrekend_model(fake_ollama: FakeOllama, monkeypatch, db_
 
     assert data["ollama_reachable"] is True
     assert data["model_available"] is False
-    assert "ollama pull bestaat-niet" in data["detail"]
+    assert "bestaat-niet" in data["detail"]
 
 
 def test_health_herkent_model_met_latest_tag(
@@ -231,16 +232,25 @@ def test_sse_frame_escapet_newlines() -> None:
 # ---------------------------------------------------------------- SSE-generator
 
 
-def nep_stream(*chunks: dict, fout: BaseException | None = None):
-    """Vervangt app.main.stream_chat in tests."""
+class NepProvider:
+    """Provider die vaste chunks teruggeeft, zonder HTTP."""
 
-    async def generator(*args, **kwargs):
-        for chunk in chunks:
+    name = "test"
+    label = "Test"
+    default_model = MODEL
+
+    def __init__(self, *chunks: dict, fout: BaseException | None = None) -> None:
+        self._chunks = chunks
+        self._fout = fout
+
+    async def list_models(self) -> list[str]:
+        return [MODEL]
+
+    async def stream(self, model, messages, *, temperature, max_tokens, timeout):
+        for chunk in self._chunks:
             yield chunk
-        if fout is not None:
-            raise fout
-
-    return generator
+        if self._fout is not None:
+            raise self._fout
 
 
 async def _verzamel(gen) -> list[str]:
@@ -262,42 +272,145 @@ def parse_frames(frames: list[str]) -> list[tuple[str, dict]]:
     return events
 
 
-def draai_generator(model: str = MODEL) -> list[tuple[str, dict]]:
-    return parse_frames(asyncio.run(_verzamel(_event_stream(model, [USER], 0.7))))
+def draai_generator(provider) -> list[tuple[str, dict]]:
+    return parse_frames(asyncio.run(_verzamel(_event_stream(provider, MODEL, [USER], 0.7))))
 
 
-def test_event_stream_rondt_af_zonder_done_chunk(monkeypatch) -> None:
-    monkeypatch.setattr(
-        "app.main.stream_chat",
-        nep_stream({"message": {"content": "Hoi"}, "done": False}),
-    )
-
-    events = draai_generator()
+def test_event_stream_rondt_af_zonder_done_chunk() -> None:
+    events = draai_generator(NepProvider({"text": "Hoi"}))
 
     assert [soort for soort, _ in events] == ["start", "delta", "done"]
     assert events[-1][1]["chars"] == 3
 
 
-def test_event_stream_vangt_onverwachte_fout(monkeypatch) -> None:
-    monkeypatch.setattr("app.main.stream_chat", nep_stream(fout=RuntimeError("boem")))
-
-    events = draai_generator()
+def test_event_stream_vangt_onverwachte_fout() -> None:
+    events = draai_generator(NepProvider(fout=RuntimeError("boem")))
 
     assert [soort for soort, _ in events] == ["start", "error"]
     assert "boem" in events[-1][1]["message"]
 
 
-def test_event_stream_geeft_cancellatie_door(monkeypatch) -> None:
-    monkeypatch.setattr(
-        "app.main.stream_chat",
-        nep_stream(fout=asyncio.CancelledError()),
+def test_event_stream_vertaalt_providerfout() -> None:
+    events = draai_generator(NepProvider(fout=ProviderError("provider kapot")))
+
+    assert events[-1][0] == "error"
+    assert "provider kapot" in events[-1][1]["message"]
+
+
+def test_event_stream_geeft_cancellatie_door() -> None:
+    with pytest.raises(asyncio.CancelledError):
+        draai_generator(NepProvider(fout=asyncio.CancelledError()))
+
+
+# ---------------------------------------------------------------- antwoorden bewaren
+
+
+def test_event_stream_bewaart_gestopt_antwoord(db_fabriek) -> None:
+    async def scenario() -> None:
+        async with db_fabriek() as sessie:
+            gesprek = await repository.create_conversation(sessie)
+            provider = NepProvider({"text": "Half"}, fout=asyncio.CancelledError())
+
+            with pytest.raises(asyncio.CancelledError):
+                await _verzamel(
+                    _event_stream(
+                        provider,
+                        MODEL,
+                        [USER],
+                        0.7,
+                        sessie=sessie,
+                        conversation_id=gesprek.id,
+                    )
+                )
+
+            berichten = await repository.list_messages(sessie, gesprek.id)
+
+            assert [bericht.content for bericht in berichten] == ["Half"]
+            assert berichten[0].stopped is True
+
+    asyncio.run(scenario())
+
+
+def test_event_stream_zonder_gesprek_slaat_niets_op(db_fabriek) -> None:
+    async def scenario() -> None:
+        async with db_fabriek() as sessie:
+            frames = await _verzamel(
+                _event_stream(
+                    NepProvider({"text": "Hoi"}, {"done": True}),
+                    MODEL,
+                    [USER],
+                    0.7,
+                    sessie=sessie,
+                )
+            )
+
+            assert "event: done" in frames[-1]
+
+    asyncio.run(scenario())
+
+
+def test_event_stream_bewaart_geen_leeg_antwoord(db_fabriek) -> None:
+    async def scenario() -> None:
+        async with db_fabriek() as sessie:
+            gesprek = await repository.create_conversation(sessie)
+
+            frames = await _verzamel(
+                _event_stream(
+                    NepProvider(),
+                    MODEL,
+                    [USER],
+                    0.7,
+                    sessie=sessie,
+                    conversation_id=gesprek.id,
+                )
+            )
+
+            assert "event: done" in frames[-1]
+            assert await repository.list_messages(sessie, gesprek.id) == []
+
+    asyncio.run(scenario())
+
+
+def test_event_stream_overleeft_opslagfout(monkeypatch, db_fabriek) -> None:
+    async def scenario() -> None:
+        async with db_fabriek() as sessie:
+            gesprek = await repository.create_conversation(sessie)
+
+            async def kapot(*args: object, **kwargs: object) -> None:
+                raise RuntimeError("database stuk")
+
+            monkeypatch.setattr("app.repository.add_message", kapot)
+
+            frames = await _verzamel(
+                _event_stream(
+                    NepProvider({"text": "Hoi"}, {"done": True}),
+                    MODEL,
+                    [USER],
+                    0.7,
+                    sessie=sessie,
+                    conversation_id=gesprek.id,
+                )
+            )
+
+            assert "event: done" in frames[-1]
+
+    asyncio.run(scenario())
+
+
+# ---------------------------------------------------------------- providers en statische frontend
+
+
+def test_chat_met_onbekende_provider_geeft_400(test_client: TestClient) -> None:
+    response = test_client.post(
+        "/api/chat",
+        json={
+            "provider": "bestaat-niet",
+            "messages": [{"role": "user", "content": "Hoi"}],
+        },
     )
 
-    with pytest.raises(asyncio.CancelledError):
-        draai_generator()
-
-
-# ---------------------------------------------------------------- statische frontend
+    assert response.status_code == 400
+    assert "bestaat-niet" in response.json()["detail"]
 
 
 def test_root_zonder_build_verwijst_naar_de_api(test_client: TestClient) -> None:
@@ -332,85 +445,3 @@ def test_mount_frontend_alleen_als_map_bestaat(werkmap) -> None:
     (dist / "index.html").write_text("<html></html>", encoding="utf-8")
 
     assert mount_frontend(andere_app, dist) is True
-
-
-# ---------------------------------------------------------------- antwoorden bewaren
-
-
-def test_event_stream_bewaart_gestopt_antwoord(monkeypatch, db_fabriek) -> None:
-    async def scenario() -> None:
-        async with db_fabriek() as sessie:
-            gesprek = await repository.create_conversation(sessie)
-            monkeypatch.setattr(
-                "app.main.stream_chat",
-                nep_stream(
-                    {"message": {"content": "Half"}, "done": False},
-                    fout=asyncio.CancelledError(),
-                ),
-            )
-
-            with pytest.raises(asyncio.CancelledError):
-                await _verzamel(
-                    _event_stream(MODEL, [USER], 0.7, sessie=sessie, conversation_id=gesprek.id)
-                )
-
-            berichten = await repository.list_messages(sessie, gesprek.id)
-
-            assert [bericht.content for bericht in berichten] == ["Half"]
-            assert berichten[0].stopped is True
-
-    asyncio.run(scenario())
-
-
-def test_event_stream_zonder_gesprek_slaat_niets_op(monkeypatch, db_fabriek) -> None:
-    async def scenario() -> None:
-        async with db_fabriek() as sessie:
-            monkeypatch.setattr(
-                "app.main.stream_chat",
-                nep_stream({"message": {"content": "Hoi"}, "done": True}),
-            )
-
-            frames = await _verzamel(_event_stream(MODEL, [USER], 0.7, sessie=sessie))
-
-            assert "event: done" in frames[-1]
-
-    asyncio.run(scenario())
-
-
-def test_event_stream_bewaart_geen_leeg_antwoord(monkeypatch, db_fabriek) -> None:
-    async def scenario() -> None:
-        async with db_fabriek() as sessie:
-            gesprek = await repository.create_conversation(sessie)
-            monkeypatch.setattr("app.main.stream_chat", nep_stream())
-
-            frames = await _verzamel(
-                _event_stream(MODEL, [USER], 0.7, sessie=sessie, conversation_id=gesprek.id)
-            )
-
-            assert "event: done" in frames[-1]
-            assert await repository.list_messages(sessie, gesprek.id) == []
-
-    asyncio.run(scenario())
-
-
-def test_event_stream_overleeft_opslagfout(monkeypatch, db_fabriek) -> None:
-    async def scenario() -> None:
-        async with db_fabriek() as sessie:
-            gesprek = await repository.create_conversation(sessie)
-
-            async def kapot(*args: object, **kwargs: object) -> None:
-                raise RuntimeError("database stuk")
-
-            monkeypatch.setattr("app.repository.add_message", kapot)
-            monkeypatch.setattr(
-                "app.main.stream_chat",
-                nep_stream({"message": {"content": "Hoi"}, "done": True}),
-            )
-
-            frames = await _verzamel(
-                _event_stream(MODEL, [USER], 0.7, sessie=sessie, conversation_id=gesprek.id)
-            )
-
-            assert "event: done" in frames[-1]
-
-    asyncio.run(scenario())

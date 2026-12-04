@@ -17,11 +17,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from . import __version__, db, repository
+from . import __version__, db, providers, repository
 from .config import settings
 from .db import get_session
-from .llm import OllamaError, list_models, stream_chat
 from .models import Conversation
+from .providers import ProviderError
 from .schemas import ConversationCreate, ConversationDetail, ConversationOut, ConversationUpdate
 
 logger = logging.getLogger("chat.api")
@@ -53,6 +53,7 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1)
     model: str | None = None
+    provider: str | None = None
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     # Met een conversation_id wordt het gesprek in de database bijgehouden.
     conversation_id: str | None = None
@@ -63,56 +64,68 @@ def _sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-def model_beschikbaar(geconfigureerd: str, modellen: list[str]) -> bool:
-    """Ollama noemt het standaardlabel 'naam:latest'; vergelijk ook zonder tag."""
-    if geconfigureerd in modellen:
-        return True
-    zonder_tag = geconfigureerd.split(":", 1)[0]
-    return any(model.split(":", 1)[0] == zonder_tag for model in modellen)
+def model_beschikbaar(model: str, modellen: list[str]) -> bool:
+    return providers.model_beschikbaar(model, modellen)
+
+
+def _status_dicts(statuses: list[providers.ProviderStatus]) -> list[dict[str, Any]]:
+    return [
+        {
+            "name": status.name,
+            "label": status.label,
+            "reachable": status.reachable,
+            "models": status.models,
+            "default_model": status.default_model,
+            "detail": status.detail,
+        }
+        for status in statuses
+    ]
 
 
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
+    statuses = await providers.provider_status()
+    ollama = next(status for status in statuses if status.name == "ollama")
+    bereikbaar = [status for status in statuses if status.reachable]
+
     payload: dict[str, Any] = {
-        "status": "ok",
+        "status": "ok" if bereikbaar else "degraded",
         "version": __version__,
-        "model": settings.ollama_model,
+        "model": ollama.default_model,
         "base_url": settings.ollama_base_url,
-        "ollama_reachable": False,
-        "models": [],
-        "model_available": False,
+        "ollama_reachable": ollama.reachable,
+        "models": ollama.models,
+        "model_available": ollama.reachable and ollama.detail is None,
         "max_input_chars": settings.max_input_chars,
         "max_messages": settings.max_messages,
+        "providers": _status_dicts(statuses),
     }
-    try:
-        models = await list_models(settings.ollama_base_url)
-    except OllamaError as exc:
-        payload.update(status="degraded", detail=str(exc))
-        return payload
-
-    payload.update(
-        ollama_reachable=True,
-        models=models,
-        model_available=model_beschikbaar(settings.ollama_model, models),
-    )
-    if not payload["model_available"]:
+    if not bereikbaar:
         payload["detail"] = (
-            f"Model '{settings.ollama_model}' staat niet in de lijst. "
-            f"Voer uit: ollama pull {settings.ollama_model}"
+            "; ".join(status.detail for status in statuses if status.detail)
+            or "Geen enkele provider is bereikbaar."
         )
+    elif not payload["model_available"]:
+        payload["detail"] = ollama.detail
     return payload
 
 
 @app.get("/api/models")
 async def models() -> dict[str, Any]:
-    try:
-        available = await list_models(settings.ollama_base_url)
-    except OllamaError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    return {"models": available, "default": settings.ollama_model}
+    statuses = await providers.provider_status()
+    bereikbaar = [status for status in statuses if status.reachable]
+    if not bereikbaar:
+        detail = "; ".join(status.detail for status in statuses if status.detail)
+        raise HTTPException(status_code=503, detail=detail or "Geen provider bereikbaar.")
+    return {
+        "models": [model for status in bereikbaar for model in status.models],
+        "default": statuses[0].default_model,
+        "providers": _status_dicts(statuses),
+    }
 
 
 async def _event_stream(
+    provider: providers.LLMProvider,
     model: str,
     upstream: list[dict[str, str]],
     temperature: float,
@@ -120,7 +133,7 @@ async def _event_stream(
     sessie: AsyncSession | None = None,
     conversation_id: str | None = None,
 ) -> AsyncIterator[str]:
-    """Zet de NDJSON-stream van Ollama om naar SSE-events."""
+    """Zet de stream van de provider om naar SSE-events."""
     produced = 0
     antwoord = ""
 
@@ -136,16 +149,15 @@ async def _event_stream(
             logger.exception("Kon het antwoord niet opslaan")
 
     try:
-        yield _sse("start", {"model": model})
-        async for chunk in stream_chat(
-            settings.ollama_base_url,
+        yield _sse("start", {"model": model, "provider": provider.name})
+        async for chunk in provider.stream(
             model,
             upstream,
             temperature=temperature,
             max_tokens=settings.max_tokens,
             timeout=settings.request_timeout,
         ):
-            text = (chunk.get("message") or {}).get("content") or ""
+            text = chunk.get("text") or ""
             if text:
                 produced += len(text)
                 antwoord += text
@@ -156,23 +168,24 @@ async def _event_stream(
                     "done",
                     {
                         "model": model,
+                        "provider": provider.name,
                         "chars": produced,
                         "eval_count": chunk.get("eval_count"),
                         "prompt_eval_count": chunk.get("prompt_eval_count"),
-                        "total_duration_ms": round((chunk.get("total_duration") or 0) / 1_000_000),
+                        "total_duration_ms": chunk.get("total_duration_ms"),
                     },
                 )
                 return
         # Upstream sloot af zonder expliciete done-chunk.
         await bewaar()
-        yield _sse("done", {"model": model, "chars": produced})
+        yield _sse("done", {"model": model, "provider": provider.name, "chars": produced})
     except asyncio.CancelledError:
         # Client stopte met streamen of verbrak de verbinding.
         logger.info("Chat-stream geannuleerd door de client.")
         await bewaar(gestopt=True)
         raise
-    except OllamaError as exc:
-        logger.warning("Ollama-fout tijdens stream: %s", exc)
+    except ProviderError as exc:
+        logger.warning("Provider-fout tijdens stream: %s", exc)
         yield _sse("error", {"message": str(exc)})
     except Exception as exc:
         logger.exception("Onverwachte fout tijdens stream")
@@ -205,7 +218,14 @@ async def chat(
             ),
         )
 
-    model = (payload.model or settings.ollama_model).strip() or settings.ollama_model
+    alle_providers = providers.bouw_providers()
+    provider = alle_providers.get(payload.provider or "ollama")
+    if provider is None:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Onbekende provider '{payload.provider}'.",
+        )
+    model = (payload.model or provider.default_model).strip() or provider.default_model
     temperature = settings.temperature if payload.temperature is None else payload.temperature
 
     gesprek = None
@@ -226,6 +246,7 @@ async def chat(
 
     return StreamingResponse(
         _event_stream(
+            provider,
             model,
             upstream,
             temperature,

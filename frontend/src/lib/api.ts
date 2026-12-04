@@ -54,6 +54,7 @@ export async function streamChat(
   options: {
     signal: AbortSignal
     model?: string
+    provider?: string
     conversationId?: string
     callbacks: StreamCallbacks
   },
@@ -63,6 +64,7 @@ export async function streamChat(
       .filter((message) => !message.error && message.content.trim().length > 0)
       .map(({ role, content }) => ({ role, content })),
     ...(options.model ? { model: options.model } : {}),
+    ...(options.provider ? { provider: options.provider } : {}),
     ...(options.conversationId ? { conversation_id: options.conversationId } : {}),
   }
 

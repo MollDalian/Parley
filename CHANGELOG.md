@@ -8,6 +8,15 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ### Added
 
+- **Provider-abstractie**: `LLMProvider` met een Ollama- en een
+  OpenAI-compatibele implementatie (LM Studio, vLLM, OpenRouter, Groq), elk met
+  genormaliseerde stream-chunks.
+- **Modelselector** gegroepeerd per provider in de topbar, met "(offline)" voor
+  providers die niet bereikbaar zijn.
+- `/api/health` en `/api/models` melden per provider wat er bereikbaar is;
+  `/api/chat` accepteert een optionele `provider`.
+- Foutnormalisatie: ongeldige sleutel, rate limit, onbekend model en timeouts
+  worden begrijpelijke meldingen.
 - Gesprekken worden in SQLite bewaard (SQLAlchemy 2.0 async): aanmaken, een lijst
   met zoekterm, detail met berichten, hernoemen, vastpinnen, soft delete en export
   naar Markdown of JSON.
@@ -16,11 +25,14 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 - **Zijbalk** met gesprekken: zoeken, hernoemen, vastpinnen, verwijderen,
   exporteren als Markdown en een knop voor een nieuw gesprek.
 - Het laatst geopende gesprek opent automatisch; thema blijft lokaal bewaard.
-- 32 frontend-tests (was 23) en 83 backend-tests, nog steeds 100% backenddekking.
+- Tests: 107 backend-tests en 34 frontend-tests, 100% backenddekking.
 
 ### Changed
 
-- Nieuwe instelling `DATABASE_URL`; Docker bewaart de database in een volume.
+- De stream van een provider levert `{"text": ...}` en `{"done": ...}` in plaats
+  van Ollama's NDJSON; de conversielaag zit in de provider.
+- Nieuwe instellingen `DATABASE_URL` en `OPENAI_*`; Docker bewaart de database in
+  een volume.
 - Coverage meet nu ook code na een database-await (`concurrency = greenlet`).
 
 ## [0.2.0] - 2026-12-04
