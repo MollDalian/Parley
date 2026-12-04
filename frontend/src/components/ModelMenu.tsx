@@ -11,8 +11,8 @@ interface ModelMenuProps {
 }
 
 /**
- * Modelkeuze als popover, zoals in de Claude-app: een compacte trigger onder
- * het invoerveld en een menu dat naar boven opent.
+ * Model choice as a popover, like the Claude app: a compact trigger under
+ * the input, and a menu that opens upwards.
  */
 export function ModelMenu({ providers, provider, model, onModelChange }: ModelMenuProps) {
   const [open, setOpen] = useState(false)

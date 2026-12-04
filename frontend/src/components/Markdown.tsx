@@ -13,7 +13,7 @@ function languageOf(children: ReactNode): string {
   return match ? match[1] : ''
 }
 
-/** Codeblok met taallabel en kopieerknop; vervangt de standaard <pre>. */
+/** Code block with language label and copy button; replaces the default <pre>. */
 function CodeBlock({ children }: { children?: ReactNode }) {
   const ref = useRef<HTMLPreElement>(null)
   const [copied, setCopied] = useState(false)
@@ -26,7 +26,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)
     } catch {
-      /* klembord geweigerd */
+      /* clipboard refused */
     }
   }
 

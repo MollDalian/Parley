@@ -6,13 +6,13 @@ export interface ChatMessage {
   role: Role
   content: string
   createdAt: number
-  /** Foutmelding van de server; het bericht is dan geen geldig antwoord. */
+  /** Error message from the server; the message is not a valid answer then. */
   error?: string
-  /** Gebruiker stopte de generatie halverwege. */
+  /** The user stopped the generation halfway. */
   stopped?: boolean
-  /** Welk model dit antwoord gaf. */
+  /** Which model produced this answer. */
   model?: string
-  /** Documentfragmenten waarop het antwoord is gebaseerd. */
+  /** Document fragments the answer is based on. */
   sources?: Source[]
 }
 

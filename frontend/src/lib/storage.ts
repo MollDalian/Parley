@@ -16,7 +16,7 @@ export function saveTheme(theme: Theme): void {
   try {
     localStorage.setItem(THEME_KEY, theme)
   } catch {
-    /* opslag geblokkeerd */
+    /* storage blocked */
   }
 }
 
@@ -33,6 +33,6 @@ export function saveLastConversation(id: string | null): void {
     if (id) localStorage.setItem(LAATSTE_KEY, id)
     else localStorage.removeItem(LAATSTE_KEY)
   } catch {
-    /* opslag geblokkeerd */
+    /* storage blocked */
   }
 }

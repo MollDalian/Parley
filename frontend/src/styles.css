@@ -961,7 +961,7 @@ textarea {
   border-bottom: 0;
 }
 
-/* Codeblokken */
+/* Code blocks */
 
 .code-block {
   margin: 0 0 0.9em;
@@ -1024,7 +1024,7 @@ textarea {
   color: var(--text);
 }
 
-/* Syntaxkleuren (hljs) */
+/* Syntax colours (hljs) */
 
 .hljs-comment,
 .hljs-quote {
@@ -1372,7 +1372,7 @@ textarea {
   }
 }
 
-/* Modelnaam wanneer er maar één keuze is */
+/* Model name when there is only one choice */
 .model-pill {
   max-width: 180px;
   padding: 4px 10px;
@@ -1386,7 +1386,7 @@ textarea {
   text-overflow: ellipsis;
 }
 
-/* Modelkeuze onder het invoerveld: trigger + popover */
+/* Model choice under the input: trigger + popover */
 .model-menu-wrap {
   position: relative;
   flex: none;
