@@ -1,5 +1,7 @@
 # Chat AI
 
+[![CI](https://github.com/MollDalian/Chat-Websocket/actions/workflows/ci.yml/badge.svg)](https://github.com/MollDalian/Chat-Websocket/actions/workflows/ci.yml)
+
 Een nette chat-interface voor een lokaal LLM: streaming antwoorden, markdown,
 codeblokken en een licht/donker thema.
 
@@ -178,6 +180,12 @@ cd backend
 Daarna draaien bij elke commit automatisch ruff, mypy, ESLint, Prettier en tsc;
 **pytest draait bij `git push`** (te langzaam voor elke commit). De hooks gebruiken
 de tools uit dit project — geen aparte omgevingen of downloads.
+
+### Continuous integration
+
+Dezelfde checks draaien op GitHub in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+Python 3.12 én 3.13, Node 22, met de coverage-gate op 100%. De badge bovenaan
+laat de status zien.
 
 ## Configuratie
 

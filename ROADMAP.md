@@ -16,7 +16,7 @@ Huidige stand: streaming chat met Ollama, 49 backend-tests met 100% dekking
 
 | Fase | Status | Afgerond |
 | --- | --- | --- |
-| 0 — Kwaliteitsfundament | Loopt | linting en types; pre-commit |
+| 0 — Kwaliteitsfundament | Loopt | linting en types; pre-commit; CI |
 | 1 — Gesprekken en geschiedenis | Open | — |
 | 2 — Modelselector en providers | Open | — |
 | 3 — UX, toegankelijkheid en snelheid | Open | — |
@@ -33,8 +33,9 @@ Alles wat hierna komt lift mee, en het is het eerste wat een reviewer ziet.
   ESLint + Prettier voor de frontend. Beide groen op de bestaande code.
 - [x] **pre-commit** — hooks voor ruff, mypy, ESLint, Prettier en tsc bij elke commit;
   pytest bij `git push`. Alles lokaal, met de tools uit het project.
-- [ ] **GitHub Actions** — één workflow met lint → types → pytest (coverage-gate staat al op 100%)
-  → frontend tests → `vite build`.
+- [x] **GitHub Actions** — backend (Python 3.12 en 3.13) met ruff, mypy en pytest
+  inclusief coverage-gate; frontend met ESLint, Prettier, tsc, tests en build.
+  Eén samenvattende job "Alle checks" voor branch protection.
 - [ ] **Docker** — `Dockerfile` (multi-stage) + `docker-compose.yml` met gezondheidscheck.
   Maakt de app in één commando reproduceerbaar — sterk signaal.
 - [ ] **Documentatie** — README met architectuurdiagram, screenshot/GIF en een sectie
