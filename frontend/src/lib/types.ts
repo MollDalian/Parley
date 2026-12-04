@@ -12,6 +12,15 @@ export interface ChatMessage {
   stopped?: boolean
 }
 
+export interface ProviderInfo {
+  name: string
+  label: string
+  reachable: boolean
+  models: string[]
+  default_model: string
+  detail: string | null
+}
+
 export interface HealthInfo {
   status: string
   version?: string
@@ -20,6 +29,7 @@ export interface HealthInfo {
   ollama_reachable: boolean
   model_available: boolean
   models: string[]
+  providers?: ProviderInfo[]
   max_input_chars?: number
   max_messages?: number
   detail?: string

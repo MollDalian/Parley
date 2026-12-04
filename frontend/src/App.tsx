@@ -47,6 +47,7 @@ export default function App() {
   const [health, setHealth] = useState<HealthInfo | null>(null)
   const [healthError, setHealthError] = useState<string | null>(null)
   const [model, setModel] = useState('')
+  const [provider, setProvider] = useState('ollama')
   const [theme, setTheme] = useState<Theme>(() => loadTheme() ?? systemTheme())
   const [atBottom, setAtBottom] = useState(true)
 
@@ -88,9 +89,17 @@ export default function App() {
 
   useEffect(() => {
     if (!health) return
-    const gekozen = pickModel(health.models ?? [], model, health.model)
-    if (gekozen && gekozen !== model) setModel(gekozen)
-  }, [health, model])
+    const provs = health.providers ?? []
+    if (provs.length === 0) return
+
+    const actief = provs.find((item) => item.name === provider)
+    if (actief && actief.models.includes(model)) return
+
+    const doel = provs.find((item) => item.reachable && item.models.length > 0) ?? provs[0]
+    const gekozen = pickModel(doel.models, model, doel.default_model)
+    if (gekozen !== model) setModel(gekozen)
+    if (doel.name !== provider) setProvider(doel.name)
+  }, [health, model, provider])
 
   useEffect(() => {
     const element = scrollRef.current
@@ -216,6 +225,7 @@ export default function App() {
       try {
         await streamChat([...basis, userMessage], {
           signal: controller.signal,
+          provider: provider || undefined,
           model: model || undefined,
           conversationId: gesprekId,
           callbacks: {
@@ -264,7 +274,7 @@ export default function App() {
         void laadGesprekken(zoekterm)
       }
     },
-    [actiefId, messages, model, zoekterm, laadGesprekken],
+    [actiefId, messages, model, provider, zoekterm, laadGesprekken],
   )
 
   const handleSend = useCallback(() => {
@@ -379,8 +389,12 @@ export default function App() {
         <TopBar
           health={health}
           healthError={healthError}
+          provider={provider}
           model={model}
-          onModelChange={setModel}
+          onModelChange={(naam, gekozen) => {
+            setProvider(naam)
+            setModel(gekozen)
+          }}
           theme={theme}
           onToggleTheme={toggleTheme}
           onNewChat={nieuwGesprek}
