@@ -80,6 +80,16 @@ export function exportUrl(id: string, formaat: 'md' | 'json' = 'md'): string {
   return `/api/conversations/${id}/export?formaat=${formaat}`
 }
 
+/**
+ * Zelfde regel als de backend: titel uit het eerste bericht, ingekort.
+ * Zo staat de titel meteen in de zijbalk in plaats van pas na een verversing.
+ */
+export function titelVoorBericht(tekst: string, breedte = 60): string {
+  const schoon = tekst.replace(/\s+/g, ' ').trim()
+  if (!schoon) return 'Nieuw gesprek'
+  return schoon.length <= breedte ? schoon : `${schoon.slice(0, breedte).trimEnd()}…`
+}
+
 /** Zet een bericht van de server om naar de vorm die de UI gebruikt. */
 export function alsChatBericht(bericht: ServerMessage, index: number): ChatMessage {
   const tijd = Date.parse(bericht.created_at)
