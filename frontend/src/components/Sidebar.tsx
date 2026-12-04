@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { exportUrl } from '../lib/conversations'
 import type { ConversationSummary } from '../lib/conversations'
+import type { DocumentInfo } from '../lib/types'
 import {
   CloseIcon,
   DownloadIcon,
@@ -18,8 +19,16 @@ function datum(iso: string): string {
   return Number.isNaN(tijd) ? '' : datumFormatter.format(new Date(tijd))
 }
 
+function maat(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
 interface SidebarProps {
   gesprekken: ConversationSummary[]
+  documenten: DocumentInfo[]
+  onVerwijderDocument: (id: string) => void
   actiefId: string | null
   zoekterm: string
   laden: boolean
@@ -35,6 +44,8 @@ interface SidebarProps {
 
 export function Sidebar({
   gesprekken,
+  documenten,
+  onVerwijderDocument,
   actiefId,
   zoekterm,
   laden,
@@ -200,6 +211,31 @@ export function Sidebar({
             </li>
           ))}
         </ul>
+
+        {documenten.length > 0 && (
+          <section className="sidebar__docs" aria-label="Documenten">
+            <span className="sidebar__kop">Documenten</span>
+            <ul className="doc-lijst">
+              {documenten.map((document) => (
+                <li key={document.id} className="doc">
+                  <span className="doc__naam" title={document.name}>
+                    {document.name}
+                  </span>
+                  <span className="doc__maat">{maat(document.size)}</span>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn--klein"
+                    onClick={() => onVerwijderDocument(document.id)}
+                    title="Document verwijderen"
+                    aria-label={`Document ${document.name} verwijderen`}
+                  >
+                    <TrashIcon size={14} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </aside>
     </>
   )

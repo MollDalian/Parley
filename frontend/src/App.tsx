@@ -16,7 +16,7 @@ import {
   updateConversation,
 } from './lib/conversations'
 import type { ConversationSummary } from './lib/conversations'
-import { listDocuments, uploadDocument } from './lib/documents'
+import { deleteDocument, listDocuments, uploadDocument } from './lib/documents'
 import { pickModel, providerVoorModel } from './lib/models'
 import { loadLaatsteGesprek, loadTheme, saveLaatsteGesprek, saveTheme } from './lib/storage'
 import type { ChatMessage, DocumentInfo, HealthInfo, Theme } from './lib/types'
@@ -129,7 +129,7 @@ export default function App() {
   const uploadDocument_ = useCallback(
     async (bestand: File) => {
       try {
-        await uploadDocument(bestand.name, await bestand.text())
+        await uploadDocument(bestand)
         await laadDocumenten()
         setDocumentsOn(true)
       } catch (error) {
@@ -138,6 +138,18 @@ export default function App() {
           ...vorige,
           { id: newId(), role: 'assistant', content: '', createdAt: Date.now(), error: tekst },
         ])
+      }
+    },
+    [laadDocumenten],
+  )
+
+  const verwijderDocument_ = useCallback(
+    async (id: string) => {
+      try {
+        await deleteDocument(id)
+        await laadDocumenten()
+      } catch {
+        /* het document blijft dan staan */
       }
     },
     [laadDocumenten],
@@ -497,6 +509,8 @@ export default function App() {
     <div className="app">
       <Sidebar
         gesprekken={gesprekken}
+        documenten={documenten}
+        onVerwijderDocument={(id) => void verwijderDocument_(id)}
         actiefId={actiefId}
         zoekterm={zoekterm}
         laden={ladenLijst}
