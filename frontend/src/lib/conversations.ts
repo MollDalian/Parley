@@ -37,7 +37,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
       const data = (await response.json()) as { detail?: unknown }
       if (typeof data.detail === 'string') detail = data.detail
     } catch {
-      /* geen JSON-body */
+      /* no JSON body */
     }
     throw new ApiError(detail)
   }
@@ -84,8 +84,8 @@ export function exportUrl(id: string, formaat: 'md' | 'json' = 'md'): string {
 }
 
 /**
- * Zelfde regel als de backend: titel uit het eerste bericht, ingekort.
- * Zo staat de titel meteen in de zijbalk in plaats van pas na een verversing.
+ * Same rule as the backend: title from the first message, trimmed.
+ * So the title shows in the sidebar right away instead of after a refresh.
  */
 export function titleForMessage(tekst: string, breedte = 60): string {
   const schoon = tekst.replace(/\s+/g, ' ').trim()
@@ -93,7 +93,7 @@ export function titleForMessage(tekst: string, breedte = 60): string {
   return schoon.length <= breedte ? schoon : `${schoon.slice(0, breedte).trimEnd()}…`
 }
 
-/** Zet een bericht van de server om naar de vorm die de UI gebruikt. */
+/** Map a server message to the shape the UI uses. */
 export function asChatMessage(message: ServerMessage, index: number): ChatMessage {
   const tijd = Date.parse(message.created_at)
 

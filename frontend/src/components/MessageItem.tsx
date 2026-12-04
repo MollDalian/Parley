@@ -22,7 +22,7 @@ function CopyButton({ text }: { text: string }) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)
     } catch {
-      /* klembord geweigerd */
+      /* clipboard refused */
     }
   }
 

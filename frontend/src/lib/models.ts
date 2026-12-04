@@ -1,13 +1,13 @@
 /**
- * Kiest het model dat het beste past bij wat de gebruiker al had gekozen.
+ * Picks the model that best matches what the user had already chosen.
  *
- * Ollama levert namen met een tag ("llama3.2:latest"), terwijl de configuratie
+ * Ollama returns names with a tag ("llama3.2:latest"), while the configuration
  * vaak zonder tag staat ("llama3.2"). Vergelijk daarom ook zonder tag.
  */
 import type { ProviderInfo } from './types.ts'
 
-/** Welke provider levert dit model? Nodig om een gesprek te hervatten. */
-export function providerVoorModel(providers: ProviderInfo[], model: string): string | null {
+/** Which provider serves this model? Needed to resume a conversation. */
+export function providerForModel(providers: ProviderInfo[], model: string): string | null {
   const gevonden = providers.find((provider) => provider.models.includes(model))
   return gevonden ? gevonden.name : null
 }

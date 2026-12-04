@@ -17,7 +17,7 @@ import {
 } from './lib/conversations'
 import type { ConversationSummary } from './lib/conversations'
 import { deleteDocument, listDocuments, uploadDocument } from './lib/documents'
-import { pickModel, providerVoorModel } from './lib/models'
+import { pickModel, providerForModel } from './lib/models'
 import { loadLastConversation, loadTheme, saveLastConversation, saveTheme } from './lib/storage'
 import type { ChatMessage, DocumentInfo, HealthInfo, Theme } from './lib/types'
 
@@ -149,7 +149,7 @@ export default function App() {
         await deleteDocument(id)
         await loadDocuments()
       } catch {
-        /* het document blijft dan staan */
+        /* the document simply stays */
       }
     },
     [loadDocuments],
@@ -159,7 +159,7 @@ export default function App() {
     try {
       setConversations(sortConversations(await listConversations(search)))
     } catch {
-      /* lijst blijft staan; de melding bovenaan zegt genoeg */
+      /* the list stays; the banner at the top says enough */
     } finally {
       setLadenLijst(false)
     }
@@ -176,14 +176,14 @@ export default function App() {
   }, [searchTerm, loadConversations])
 
   const openConversation = useCallback(async (id: string) => {
-    // Wisselen van gesprek stopt een lopend antwoord; de backend bewaart het deel.
+    // Switching conversation stops a running answer; the backend keeps the partial one.
     abortRef.current?.abort()
     try {
       const detail = await getConversation(id)
       setActiveId(detail.id)
       setMessages(detail.messages.map(asChatMessage))
       if (detail.model) {
-        const naam = providerVoorModel(healthRef.current?.providers ?? [], detail.model)
+        const naam = providerForModel(healthRef.current?.providers ?? [], detail.model)
         if (naam) setProvider(naam)
         setModel(detail.model)
       }
@@ -231,7 +231,7 @@ export default function App() {
           conversationId = next.id
           setActiveId(next.id)
           saveLastConversation(next.id)
-          // Meteen de titel tonen; de server zet dezelfde titel bij het eerste bericht.
+          // Show the title right away; the server sets the same title on the first message.
           setConversations((huidig) =>
             sortConversations([{ ...next, title: titleForMessage(tekst) }, ...huidig]),
           )
@@ -363,7 +363,7 @@ export default function App() {
     async (assistantId: string) => {
       if (streamingRef.current || !activeId) return
       const index = messages.findIndex((message) => message.id === assistantId)
-      // Alleen het laatste antwoord kan opnieuw.
+      // Only the last answer can be regenerated.
       if (index !== messages.length - 1) return
       const gebruikerIndex = messages
         .slice(0, index)
@@ -450,7 +450,7 @@ export default function App() {
       setModel(gekozen)
       if (activeId) {
         void updateConversation(activeId, { model: gekozen }).catch(() => {
-          /* het gesprek houdt zijn oude model; de volgende beurt zet het opnieuw */
+          /* the conversation keeps its old model; the next turn sets it again */
         })
       }
     },
@@ -479,7 +479,7 @@ export default function App() {
         ),
       )
     } catch {
-      /* niets aan de hand; de lijst blijft */
+      /* nothing wrong; the list stays */
     }
   }, [])
 

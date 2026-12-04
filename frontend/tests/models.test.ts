@@ -1,32 +1,32 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { pickModel, providerVoorModel } from '../src/lib/models.ts'
+import { pickModel, providerForModel } from '../src/lib/models.ts'
 
-test('houdt een exact gekozen model', () => {
+test('keeps an exactly chosen model', () => {
   assert.equal(pickModel(['llama3.2:latest', 'qwen2.5:7b'], 'qwen2.5:7b', 'llama3.2'), 'qwen2.5:7b')
 })
 
-test('matcht een model zonder tag op de :latest-variant', () => {
+test('matches a model without a tag to the :latest variant', () => {
   assert.equal(pickModel(['llama3.2:latest'], 'llama3.2', 'llama3.2'), 'llama3.2:latest')
 })
 
-test('matcht ook een tag op dezelfde basisnaam', () => {
+test('also matches a tag on the same base name', () => {
   assert.equal(pickModel(['llama3.2:3b', 'llama3.2:latest'], 'llama3.2', 'llama3.2'), 'llama3.2:3b')
 })
 
-test('valt terug op het standaardmodel als de huidige keuze verdwenen is', () => {
+test('falls back to the default model when the current choice is gone', () => {
   assert.equal(pickModel(['qwen2.5:7b'], 'verdwenen', 'qwen2.5'), 'qwen2.5:7b')
 })
 
-test('valt terug op het eerste model als niets past', () => {
+test('falls back to the first model when nothing matches', () => {
   assert.equal(pickModel(['qwen2.5:7b', 'mistral:7b'], '', 'llama3.2'), 'qwen2.5:7b')
 })
 
-test('zonder modellen blijft de huidige keuze staan', () => {
+test('without models the current choice stays', () => {
   assert.equal(pickModel([], 'llama3.2', 'qwen2.5'), 'llama3.2')
 })
 
-test('zonder modellen en zonder keuze gebruikt het standaardmodel', () => {
+test('without models and without a choice uses the default model', () => {
   assert.equal(pickModel([], '', 'llama3.2'), 'llama3.2')
 })
 
@@ -49,10 +49,10 @@ const PROVIDERS = [
   },
 ]
 
-test('providerVoorModel vindt de provider bij een model', () => {
-  assert.equal(providerVoorModel(PROVIDERS, 'gpt-4o'), 'openai')
+test('providerForModel finds the provider for a model', () => {
+  assert.equal(providerForModel(PROVIDERS, 'gpt-4o'), 'openai')
 })
 
-test('providerVoorModel geeft null als het model nergens staat', () => {
-  assert.equal(providerVoorModel(PROVIDERS, 'onbekend'), null)
+test('providerForModel returns null when the model is nowhere', () => {
+  assert.equal(providerForModel(PROVIDERS, 'onbekend'), null)
 })
