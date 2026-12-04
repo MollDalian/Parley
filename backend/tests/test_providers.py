@@ -121,8 +121,8 @@ def nep_openai() -> NepOpenAI:
     server.stop()
 
 
-def _provider(server: NepOpenAI, *, sleutel: str | None = "geheim") -> OpenAIProvider:
-    return OpenAIProvider(server.base_url, sleutel, MODEL)
+def _provider(server: NepOpenAI, *, key: str | None = "geheim") -> OpenAIProvider:
+    return OpenAIProvider(server.base_url, key, MODEL)
 
 
 async def _verzamel(gen: Any) -> list[dict]:
@@ -154,7 +154,7 @@ def test_modellen_worden_gesorteerd_en_gefilterd(nep_openai: NepOpenAI) -> None:
 
 
 def test_modellen_zonder_sleutel_stuurt_geen_autorisatie(nep_openai: NepOpenAI) -> None:
-    asyncio.run(_provider(nep_openai, sleutel=None).list_models())
+    asyncio.run(_provider(nep_openai, key=None).list_models())
 
     assert nep_openai.autorisatie is None
 
@@ -193,8 +193,8 @@ def test_onbereikbare_provider() -> None:
 def test_stream_verzamelt_tekst_en_done(nep_openai: NepOpenAI) -> None:
     chunks = _stream_chunks(_provider(nep_openai))
 
-    tekst = "".join(chunk.get("text", "") for chunk in chunks)
-    assert tekst == "Hallo wereld"
+    text = "".join(chunk.get("text", "") for chunk in chunks)
+    assert text == "Hallo wereld"
     assert chunks[-1] == {"done": True}
 
 
@@ -300,8 +300,8 @@ def test_ollama_provider_streamt_genormaliseerd(fake_ollama) -> None:
         )
     )
 
-    tekst = "".join(chunk.get("text", "") for chunk in chunks)
-    assert tekst == "Hallo vanaf de testserver."
+    text = "".join(chunk.get("text", "") for chunk in chunks)
+    assert text == "Hallo vanaf de testserver."
     assert chunks[-1]["done"] is True
     assert chunks[-1]["eval_count"] == 12
 

@@ -19,10 +19,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import __version__, db, providers, repository
-from .chunking import hak_in_stukken
+from .chunking import split_into_chunks
 from .config import settings
 from .db import get_session
-from .documents import DocumentError, lees_document
+from .documents import DocumentError, read_document
 from .embeddings import EmbeddingError, embed
 from .models import Conversation, Document
 from .providers import ProviderError
@@ -43,7 +43,7 @@ logger = logging.getLogger("chat.api")
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await db.init_db()
     yield
-    await db.sluit_db()
+    await db.close_db()
 
 
 app = FastAPI(title="Chat AI API", version=__version__, lifespan=lifespan)
@@ -160,25 +160,25 @@ async def _event_stream(
     upstream: list[dict[str, str]],
     temperature: float,
     *,
-    sessie: AsyncSession | None = None,
+    session: AsyncSession | None = None,
     conversation_id: str | None = None,
     sources: list[dict[str, Any]] | None = None,
 ) -> AsyncIterator[str]:
     """Zet de stream van de provider om naar SSE-events."""
     produced = 0
-    antwoord = ""
+    answer = ""
 
-    async def bewaar(*, gestopt: bool = False) -> None:
+    async def save(*, stopped: bool = False) -> None:
         """Slaat het antwoord op; een fout hier mag de stream niet breken."""
-        if sessie is None or conversation_id is None or not antwoord.strip():
+        if session is None or conversation_id is None or not answer.strip():
             return
         try:
             await repository.add_message(
-                sessie,
+                session,
                 conversation_id,
                 "assistant",
-                antwoord,
-                stopped=gestopt,
+                answer,
+                stopped=stopped,
                 provider=provider.name,
                 model=model,
                 sources=json.dumps(sources, ensure_ascii=False) if sources else None,
@@ -198,10 +198,10 @@ async def _event_stream(
             text = chunk.get("text") or ""
             if text:
                 produced += len(text)
-                antwoord += text
+                answer += text
                 yield _sse("delta", {"text": text})
             if chunk.get("done"):
-                await bewaar()
+                await save()
                 yield _sse(
                     "done",
                     {
@@ -215,7 +215,7 @@ async def _event_stream(
                 )
                 return
         # Upstream sloot af zonder expliciete done-chunk.
-        await bewaar()
+        await save()
         yield _sse("done", {"model": model, "provider": provider.name, "chars": produced})
     except asyncio.CancelledError:
         # Client stopte met streamen of verbrak de verbinding. De taak is al
@@ -223,7 +223,7 @@ async def _event_stream(
         # anders gaat het deelantwoord verloren.
         logger.info("Chat-stream geannuleerd door de client.")
         with anyio.CancelScope(shield=True):
-            await bewaar(gestopt=True)
+            await save(stopped=True)
         raise
     except ProviderError as exc:
         logger.warning("Provider-fout tijdens stream: %s", exc)
@@ -236,7 +236,7 @@ async def _event_stream(
 @app.post("/api/chat")
 async def chat(
     payload: ChatRequest,
-    sessie: Annotated[AsyncSession, Depends(get_session)],
+    session: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[None, Depends(begrens)] = None,
 ) -> StreamingResponse:
     if payload.messages[-1].role != "user":
@@ -270,43 +270,45 @@ async def chat(
     model = (payload.model or provider.default_model).strip() or provider.default_model
     temperature = settings.temperature if payload.temperature is None else payload.temperature
 
-    gesprek = None
+    conversation = None
     if payload.conversation_id is not None:
-        gesprek = await repository.get_conversation(sessie, payload.conversation_id)
-        if gesprek is None:
+        conversation = await repository.get_conversation(session, payload.conversation_id)
+        if conversation is None:
             raise HTTPException(status_code=404, detail="Gesprek niet gevonden.")
 
         if payload.regenerate:
-            await repository.verwijder_laatste_antwoord(sessie, gesprek.id)
+            await repository.delete_last_answer(session, conversation.id)
         else:
-            is_nieuw = not await repository.heeft_berichten(sessie, gesprek.id)
-            await repository.add_message(sessie, gesprek.id, "user", payload.messages[-1].content)
-            if is_nieuw:
-                gesprek.title = repository.titel_uit_bericht(payload.messages[-1].content)
-            gesprek.model = model
-            await sessie.commit()
+            is_new = not await repository.has_messages(session, conversation.id)
+            await repository.add_message(
+                session, conversation.id, "user", payload.messages[-1].content
+            )
+            if is_new:
+                conversation.title = repository.title_from_message(payload.messages[-1].content)
+            conversation.model = model
+            await session.commit()
 
-    bronnen: list[dict[str, Any]] = []
+    sources: list[dict[str, Any]] = []
     documentcontext = ""
     if payload.use_documents:
-        stukken = await repository.alle_stukken(sessie)
-        if stukken:
+        chunks = await repository.all_chunks(session)
+        if chunks:
             try:
                 query_vector = (await embed([payload.messages[-1].content]))[0]
-            except EmbeddingError as fout:
-                raise HTTPException(status_code=503, detail=str(fout)) from fout
+            except EmbeddingError as error:
+                raise HTTPException(status_code=503, detail=str(error)) from error
 
-            beste = rangschik(query_vector, stukken, aantal=settings.rag_chunks)
+            beste = rangschik(query_vector, chunks, aantal=settings.rag_chunks)
             documentcontext = "\n\n".join(
-                f"[{stuk.document.name} #{stuk.positie}]\n{stuk.inhoud}" for stuk in beste
+                f"[{chunk.document.name} #{chunk.position}]\n{chunk.content}" for chunk in beste
             )
-            bronnen = [
+            sources = [
                 {
-                    "document": stuk.document.name,
-                    "positie": stuk.positie,
-                    "snippet": stuk.inhoud[:240],
+                    "document": chunk.document.name,
+                    "position": chunk.position,
+                    "snippet": chunk.content[:240],
                 }
-                for stuk in beste
+                for chunk in beste
             ]
 
     upstream: list[dict[str, str]] = [{"role": "system", "content": settings.system_prompt}]
@@ -328,9 +330,9 @@ async def chat(
             model,
             upstream,
             temperature,
-            sessie=sessie,
-            conversation_id=gesprek.id if gesprek is not None else None,
-            sources=bronnen,
+            session=session,
+            conversation_id=conversation.id if conversation is not None else None,
+            sources=sources,
         ),
         media_type="text/event-stream",
         headers={
@@ -341,87 +343,87 @@ async def chat(
 
 
 @app.post("/api/conversations", response_model=ConversationOut, status_code=201)
-async def maak_gesprek(
+async def create_conversation_endpoint(
     payload: ConversationCreate,
-    sessie: Annotated[AsyncSession, Depends(get_session)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Conversation:
-    return await repository.create_conversation(sessie, title=payload.title, model=payload.model)
+    return await repository.create_conversation(session, title=payload.title, model=payload.model)
 
 
 @app.get("/api/conversations", response_model=list[ConversationOut])
-async def lijst_gesprekken(
-    sessie: Annotated[AsyncSession, Depends(get_session)],
+async def fetch_conversations(
+    session: Annotated[AsyncSession, Depends(get_session)],
     q: str | None = Query(default=None, max_length=200),
     limiet: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> list[Conversation]:
-    return await repository.list_conversations(sessie, zoek=q, limiet=limiet, offset=offset)
+    return await repository.list_conversations(session, search=q, limiet=limiet, offset=offset)
 
 
 @app.get("/api/conversations/{conversation_id}", response_model=ConversationDetail)
-async def haal_gesprek(
+async def get_conversation_by_id(
     conversation_id: str,
-    sessie: Annotated[AsyncSession, Depends(get_session)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Conversation:
-    gesprek = await repository.get_conversation_met_berichten(sessie, conversation_id)
-    if gesprek is None:
+    conversation = await repository.get_conversation_with_messages(session, conversation_id)
+    if conversation is None:
         raise HTTPException(status_code=404, detail="Gesprek niet gevonden.")
-    return gesprek
+    return conversation
 
 
 @app.patch("/api/conversations/{conversation_id}", response_model=ConversationOut)
-async def wijzig_gesprek(
+async def update_conversation_endpoint(
     conversation_id: str,
     payload: ConversationUpdate,
-    sessie: Annotated[AsyncSession, Depends(get_session)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Conversation:
     if payload.title is None and payload.pinned is None and payload.model is None:
         raise HTTPException(
             status_code=400,
             detail="Geef minstens een titel, pin-status of model mee.",
         )
-    gesprek = await repository.update_conversation(
-        sessie,
+    conversation = await repository.update_conversation(
+        session,
         conversation_id,
         title=payload.title,
         pinned=payload.pinned,
         model=payload.model,
     )
-    if gesprek is None:
+    if conversation is None:
         raise HTTPException(status_code=404, detail="Gesprek niet gevonden.")
-    return gesprek
+    return conversation
 
 
 @app.delete("/api/conversations/{conversation_id}", status_code=204)
-async def verwijder_gesprek(
+async def delete_conversation_endpoint(
     conversation_id: str,
-    sessie: Annotated[AsyncSession, Depends(get_session)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Response:
-    verwijderd = await repository.delete_conversation(sessie, conversation_id)
+    verwijderd = await repository.delete_conversation(session, conversation_id)
     if not verwijderd:
         raise HTTPException(status_code=404, detail="Gesprek niet gevonden.")
     return Response(status_code=204)
 
 
 @app.get("/api/conversations/{conversation_id}/export")
-async def exporteer_gesprek(
+async def export_conversation(
     conversation_id: str,
-    sessie: Annotated[AsyncSession, Depends(get_session)],
+    session: Annotated[AsyncSession, Depends(get_session)],
     formaat: Literal["md", "json"] = "md",
 ) -> Response:
-    gesprek = await repository.get_conversation_met_berichten(sessie, conversation_id)
-    if gesprek is None:
+    conversation = await repository.get_conversation_with_messages(session, conversation_id)
+    if conversation is None:
         raise HTTPException(status_code=404, detail="Gesprek niet gevonden.")
 
-    bestandsnaam = f"gesprek-{gesprek.id}.{formaat}"
+    bestandsnaam = f"gesprek-{conversation.id}.{formaat}"
     headers = {"Content-Disposition": f'attachment; filename="{bestandsnaam}"'}
 
     if formaat == "json":
-        inhoud = json.dumps(repository.als_json(gesprek), ensure_ascii=False, indent=2)
-        return Response(inhoud, media_type="application/json", headers=headers)
+        content = json.dumps(repository.as_json(conversation), ensure_ascii=False, indent=2)
+        return Response(content, media_type="application/json", headers=headers)
 
     return Response(
-        repository.als_markdown(gesprek),
+        repository.as_markdown(conversation),
         media_type="text/markdown; charset=utf-8",
         headers=headers,
     )
@@ -430,56 +432,56 @@ async def exporteer_gesprek(
 @app.post("/api/documents", response_model=DocumentOut, status_code=201)
 async def upload_document(
     file: Annotated[UploadFile, File()],
-    sessie: Annotated[AsyncSession, Depends(get_session)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Document:
-    inhoud = await file.read()
-    if len(inhoud) > settings.max_upload_bytes:
+    content = await file.read()
+    if len(content) > settings.max_upload_bytes:
         raise HTTPException(
             status_code=413,
             detail=(
-                f"Dit bestand is {len(inhoud) / 1_000_000:.1f} MB; het maximum is "
+                f"Dit bestand is {len(content) / 1_000_000:.1f} MB; het maximum is "
                 f"{settings.max_upload_bytes / 1_000_000:.0f} MB."
             ),
         )
 
     try:
-        tekst = lees_document(file.filename or "document.txt", inhoud)
-    except DocumentError as fout:
-        raise HTTPException(status_code=400, detail=str(fout)) from fout
+        text = read_document(file.filename or "document.txt", content)
+    except DocumentError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
     # Te lange tekst knippen we af; dat is vriendelijker dan het hele bestand weigeren.
-    ingekort = len(tekst) > settings.max_document_chars
+    ingekort = len(text) > settings.max_document_chars
     if ingekort:
-        tekst = tekst[: settings.max_document_chars]
+        text = text[: settings.max_document_chars]
 
-    stukken = hak_in_stukken(tekst)
+    chunks = split_into_chunks(text)
     try:
-        vectoren = await embed(stukken)
-    except EmbeddingError as fout:
-        raise HTTPException(status_code=503, detail=str(fout)) from fout
+        vectoren = await embed(chunks)
+    except EmbeddingError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
 
     return await repository.add_document(
-        sessie,
+        session,
         file.filename or "document",
-        len(inhoud),
-        list(zip(stukken, vectoren, strict=True)),
+        len(content),
+        list(zip(chunks, vectoren, strict=True)),
         truncated=ingekort,
     )
 
 
 @app.get("/api/documents", response_model=list[DocumentOut])
-async def lijst_documenten(
-    sessie: Annotated[AsyncSession, Depends(get_session)],
+async def fetch_documents(
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> list[Document]:
-    return await repository.list_documents(sessie)
+    return await repository.list_documents(session)
 
 
 @app.delete("/api/documents/{document_id}", status_code=204)
-async def verwijder_document(
+async def delete_document_endpoint(
     document_id: str,
-    sessie: Annotated[AsyncSession, Depends(get_session)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Response:
-    if not await repository.delete_document(sessie, document_id):
+    if not await repository.delete_document(session, document_id):
         raise HTTPException(status_code=404, detail="Document niet gevonden.")
     return Response(status_code=204)
 

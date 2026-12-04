@@ -15,14 +15,14 @@ def nu() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def nieuw_id() -> str:
+def new_id() -> str:
     return str(uuid4())
 
 
 class Conversation(Base):
     __tablename__ = "conversations"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nieuw_id)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     title: Mapped[str] = mapped_column(String(200), default="Nieuw gesprek")
     model: Mapped[str | None] = mapped_column(String(100), nullable=True)
     pinned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -40,7 +40,7 @@ class Conversation(Base):
 class Message(Base):
     __tablename__ = "messages"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nieuw_id)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     conversation_id: Mapped[str] = mapped_column(
         ForeignKey("conversations.id", ondelete="CASCADE"), index=True
     )
@@ -59,7 +59,7 @@ class Message(Base):
 class Document(Base):
     __tablename__ = "documents"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nieuw_id)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     name: Mapped[str] = mapped_column(String(200))
     size: Mapped[int] = mapped_column(Integer, default=0)
     truncated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -68,19 +68,19 @@ class Document(Base):
     chunks: Mapped[list[DocumentChunk]] = relationship(
         back_populates="document",
         cascade="all, delete-orphan",
-        order_by="DocumentChunk.positie",
+        order_by="DocumentChunk.position",
     )
 
 
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nieuw_id)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     document_id: Mapped[str] = mapped_column(
         ForeignKey("documents.id", ondelete="CASCADE"), index=True
     )
-    positie: Mapped[int] = mapped_column(Integer)
-    inhoud: Mapped[str] = mapped_column(Text)
+    position: Mapped[int] = mapped_column(Integer)
+    content: Mapped[str] = mapped_column(Text)
     embedding: Mapped[str] = mapped_column(Text)
 
     document: Mapped[Document] = relationship(back_populates="chunks")

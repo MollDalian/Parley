@@ -56,8 +56,8 @@ class OllamaProvider:
     async def list_models(self) -> list[str]:
         try:
             return await llm.list_models(self.base_url)
-        except llm.OllamaError as fout:
-            raise ProviderError(str(fout)) from fout
+        except llm.OllamaError as error:
+            raise ProviderError(str(error)) from error
 
     async def stream(
         self,
@@ -78,9 +78,9 @@ class OllamaProvider:
                 max_tokens=max_tokens,
                 timeout=timeout,
             ):
-                tekst = (chunk.get("message") or {}).get("content") or ""
-                if tekst:
-                    yield {"text": tekst}
+                text = (chunk.get("message") or {}).get("content") or ""
+                if text:
+                    yield {"text": text}
                 if chunk.get("done"):
                     yield {
                         "done": True,
@@ -88,8 +88,8 @@ class OllamaProvider:
                         "prompt_eval_count": chunk.get("prompt_eval_count"),
                         "total_duration_ms": round((chunk.get("total_duration") or 0) / 1_000_000),
                     }
-        except llm.OllamaError as fout:
-            raise ProviderError(str(fout)) from fout
+        except llm.OllamaError as error:
+            raise ProviderError(str(error)) from error
 
 
 class OpenAIProvider:
@@ -124,8 +124,8 @@ class OpenAIProvider:
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 response = await client.get(f"{self.base_url}/models", headers=self._headers())
-        except httpx.HTTPError as fout:
-            raise ProviderError(f"{self.label} is niet bereikbaar op {self.base_url}.") from fout
+        except httpx.HTTPError as error:
+            raise ProviderError(f"{self.label} is niet bereikbaar op {self.base_url}.") from error
 
         self._controleer_status(response.status_code)
         data = response.json()
@@ -165,27 +165,27 @@ class OpenAIProvider:
                         regel = line.strip()
                         if not regel.startswith("data:"):
                             continue
-                        inhoud = regel[5:].strip()
-                        if inhoud == "[DONE]":
+                        content = regel[5:].strip()
+                        if content == "[DONE]":
                             yield {"done": True}
                             return
                         try:
-                            data = json.loads(inhoud)
+                            data = json.loads(content)
                         except json.JSONDecodeError:
                             continue
 
                         keuzes = data.get("choices") or [{}]
                         keuze = keuzes[0]
-                        tekst = (keuze.get("delta") or {}).get("content") or ""
-                        if tekst:
-                            yield {"text": tekst}
+                        text = (keuze.get("delta") or {}).get("content") or ""
+                        if text:
+                            yield {"text": text}
                         if keuze.get("finish_reason"):
                             yield {"done": True}
                             return
-            except httpx.TimeoutException as fout:
-                raise ProviderError("De provider reageerde niet op tijd.") from fout
-            except httpx.HTTPError as fout:
-                raise ProviderError(f"Verbinding met de provider mislukt: {fout}") from fout
+            except httpx.TimeoutException as error:
+                raise ProviderError("De provider reageerde niet op tijd.") from error
+            except httpx.HTTPError as error:
+                raise ProviderError(f"Verbinding met de provider mislukt: {error}") from error
 
 
 @dataclass(frozen=True)
@@ -213,19 +213,19 @@ def bouw_providers() -> dict[str, LLMProvider]:
 
 
 async def provider_status() -> list[ProviderStatus]:
-    uit: list[ProviderStatus] = []
+    result: list[ProviderStatus] = []
     for provider in bouw_providers().values():
         try:
             modellen = await provider.list_models()
-        except ProviderError as fout:
-            uit.append(
+        except ProviderError as error:
+            result.append(
                 ProviderStatus(
                     name=provider.name,
                     label=provider.label,
                     reachable=False,
                     models=[],
                     default_model=provider.default_model,
-                    detail=str(fout),
+                    detail=str(error),
                 )
             )
             continue
@@ -236,7 +236,7 @@ async def provider_status() -> list[ProviderStatus]:
                 f"Model '{provider.default_model}' staat niet in de lijst. "
                 f"Haal het op of kies een ander model."
             )
-        uit.append(
+        result.append(
             ProviderStatus(
                 name=provider.name,
                 label=provider.label,
@@ -246,4 +246,4 @@ async def provider_status() -> list[ProviderStatus]:
                 detail=detail,
             )
         )
-    return uit
+    return result

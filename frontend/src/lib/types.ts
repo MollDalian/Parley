@@ -41,7 +41,7 @@ export interface HealthInfo {
 
 export interface Source {
   document: string
-  positie: number
+  position: number
   snippet: string
 }
 

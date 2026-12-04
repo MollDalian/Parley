@@ -12,47 +12,47 @@ from sqlalchemy.orm import selectinload
 
 from .models import Conversation, Document, DocumentChunk, Message
 
-STANDAARD_TITEL = "Nieuw gesprek"
-TITEL_LENGTE = 60
+DEFAULT_TITLE = "Nieuw gesprek"
+TITLE_LENGTH = 60
 
 
 def nu() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def titel_uit_bericht(tekst: str) -> str:
+def title_from_message(text: str) -> str:
     """Eerste regel van het bericht, ingekort tot een nette titel."""
-    schoon = " ".join(tekst.split())
+    schoon = " ".join(text.split())
     if not schoon:
-        return STANDAARD_TITEL
-    if len(schoon) <= TITEL_LENGTE:
+        return DEFAULT_TITLE
+    if len(schoon) <= TITLE_LENGTH:
         return schoon
-    return schoon[:TITEL_LENGTE].rstrip() + "…"
+    return schoon[:TITLE_LENGTH].rstrip() + "…"
 
 
 async def create_conversation(
-    sessie: AsyncSession,
+    session: AsyncSession,
     *,
     title: str | None = None,
     model: str | None = None,
 ) -> Conversation:
-    gesprek = Conversation(title=title or STANDAARD_TITEL, model=model)
-    sessie.add(gesprek)
-    await sessie.commit()
-    await sessie.refresh(gesprek)
-    return gesprek
+    conversation = Conversation(title=title or DEFAULT_TITLE, model=model)
+    session.add(conversation)
+    await session.commit()
+    await session.refresh(conversation)
+    return conversation
 
 
 async def list_conversations(
-    sessie: AsyncSession,
+    session: AsyncSession,
     *,
-    zoek: str | None = None,
+    search: str | None = None,
     limiet: int = 50,
     offset: int = 0,
 ) -> list[Conversation]:
     stmt = select(Conversation).where(Conversation.deleted_at.is_(None))
-    if zoek:
-        patroon = f"%{zoek.strip()}%"
+    if search:
+        patroon = f"%{search.strip()}%"
         stmt = stmt.where(
             Conversation.title.ilike(patroon)
             | Conversation.messages.any(Message.content.ilike(patroon))
@@ -62,19 +62,19 @@ async def list_conversations(
         .limit(limiet)
         .offset(offset)
     )
-    return list((await sessie.scalars(stmt)).all())
+    return list((await session.scalars(stmt)).all())
 
 
-async def get_conversation(sessie: AsyncSession, conversation_id: str) -> Conversation | None:
+async def get_conversation(session: AsyncSession, conversation_id: str) -> Conversation | None:
     stmt = select(Conversation).where(
         Conversation.id == conversation_id,
         Conversation.deleted_at.is_(None),
     )
-    return await sessie.scalar(stmt)
+    return await session.scalar(stmt)
 
 
-async def get_conversation_met_berichten(
-    sessie: AsyncSession, conversation_id: str
+async def get_conversation_with_messages(
+    session: AsyncSession, conversation_id: str
 ) -> Conversation | None:
     stmt = (
         select(Conversation)
@@ -84,51 +84,51 @@ async def get_conversation_met_berichten(
             Conversation.deleted_at.is_(None),
         )
     )
-    return await sessie.scalar(stmt)
+    return await session.scalar(stmt)
 
 
 async def update_conversation(
-    sessie: AsyncSession,
+    session: AsyncSession,
     conversation_id: str,
     *,
     title: str | None = None,
     pinned: bool | None = None,
     model: str | None = None,
 ) -> Conversation | None:
-    gesprek = await get_conversation(sessie, conversation_id)
-    if gesprek is None:
+    conversation = await get_conversation(session, conversation_id)
+    if conversation is None:
         return None
     if title is not None:
-        gesprek.title = title
+        conversation.title = title
     if pinned is not None:
-        gesprek.pinned = pinned
+        conversation.pinned = pinned
     if model is not None:
-        gesprek.model = model
-    await sessie.commit()
-    await sessie.refresh(gesprek)
-    return gesprek
+        conversation.model = model
+    await session.commit()
+    await session.refresh(conversation)
+    return conversation
 
 
-async def delete_conversation(sessie: AsyncSession, conversation_id: str) -> bool:
+async def delete_conversation(session: AsyncSession, conversation_id: str) -> bool:
     """Soft delete: het gesprek verdwijnt uit de lijst, de rijen blijven staan."""
-    gesprek = await get_conversation(sessie, conversation_id)
-    if gesprek is None:
+    conversation = await get_conversation(session, conversation_id)
+    if conversation is None:
         return False
-    gesprek.deleted_at = nu()
-    await sessie.commit()
+    conversation.deleted_at = nu()
+    await session.commit()
     return True
 
 
-async def list_messages(sessie: AsyncSession, conversation_id: str) -> list[Message]:
+async def list_messages(session: AsyncSession, conversation_id: str) -> list[Message]:
     stmt = (
         select(Message)
         .where(Message.conversation_id == conversation_id)
         .order_by(Message.created_at)
     )
-    return list((await sessie.scalars(stmt)).all())
+    return list((await session.scalars(stmt)).all())
 
 
-async def verwijder_laatste_antwoord(sessie: AsyncSession, conversation_id: str) -> bool:
+async def delete_last_answer(session: AsyncSession, conversation_id: str) -> bool:
     """Haalt het laatste antwoord weg, zodat opnieuw genereren geen duplicaat geeft."""
     stmt = (
         select(Message)
@@ -136,21 +136,21 @@ async def verwijder_laatste_antwoord(sessie: AsyncSession, conversation_id: str)
         .order_by(Message.created_at.desc())
         .limit(1)
     )
-    laatste = await sessie.scalar(stmt)
+    laatste = await session.scalar(stmt)
     if laatste is None or laatste.role != "assistant":
         return False
-    await sessie.delete(laatste)
-    await sessie.commit()
+    await session.delete(laatste)
+    await session.commit()
     return True
 
 
-async def heeft_berichten(sessie: AsyncSession, conversation_id: str) -> bool:
+async def has_messages(session: AsyncSession, conversation_id: str) -> bool:
     stmt = select(Message.id).where(Message.conversation_id == conversation_id).limit(1)
-    return (await sessie.scalar(stmt)) is not None
+    return (await session.scalar(stmt)) is not None
 
 
 async def add_message(
-    sessie: AsyncSession,
+    session: AsyncSession,
     conversation_id: str,
     role: str,
     content: str,
@@ -161,7 +161,7 @@ async def add_message(
     model: str | None = None,
     sources: str | None = None,
 ) -> Message:
-    bericht = Message(
+    message = Message(
         conversation_id=conversation_id,
         role=role,
         content=content,
@@ -171,81 +171,81 @@ async def add_message(
         model=model,
         sources=sources,
     )
-    sessie.add(bericht)
-    gesprek = await sessie.get(Conversation, conversation_id)
-    if gesprek is not None:
-        gesprek.updated_at = nu()
-    await sessie.commit()
-    await sessie.refresh(bericht)
-    return bericht
+    session.add(message)
+    conversation = await session.get(Conversation, conversation_id)
+    if conversation is not None:
+        conversation.updated_at = nu()
+    await session.commit()
+    await session.refresh(message)
+    return message
 
 
-def als_markdown(gesprek: Conversation) -> str:
-    regels = [f"# {gesprek.title}", ""]
-    for bericht in gesprek.messages:
-        auteur = "Jij" if bericht.role == "user" else "AI"
+def as_markdown(conversation: Conversation) -> str:
+    regels = [f"# {conversation.title}", ""]
+    for message in conversation.messages:
+        auteur = "Jij" if message.role == "user" else "AI"
         regels.append(f"**{auteur}:**")
         regels.append("")
-        regels.append(bericht.content.strip())
+        regels.append(message.content.strip())
         regels.append("")
     return "\n".join(regels).rstrip() + "\n"
 
 
-def als_json(gesprek: Conversation) -> dict[str, Any]:
+def as_json(conversation: Conversation) -> dict[str, Any]:
     return {
-        "id": gesprek.id,
-        "title": gesprek.title,
-        "model": gesprek.model,
-        "pinned": gesprek.pinned,
-        "created_at": gesprek.created_at.isoformat(),
-        "updated_at": gesprek.updated_at.isoformat(),
+        "id": conversation.id,
+        "title": conversation.title,
+        "model": conversation.model,
+        "pinned": conversation.pinned,
+        "created_at": conversation.created_at.isoformat(),
+        "updated_at": conversation.updated_at.isoformat(),
         "messages": [
             {
-                "role": bericht.role,
-                "content": bericht.content,
-                "created_at": bericht.created_at.isoformat(),
-                "error": bericht.error,
-                "stopped": bericht.stopped,
+                "role": message.role,
+                "content": message.content,
+                "created_at": message.created_at.isoformat(),
+                "error": message.error,
+                "stopped": message.stopped,
             }
-            for bericht in gesprek.messages
+            for message in conversation.messages
         ],
     }
 
 
 async def add_document(
-    sessie: AsyncSession,
-    naam: str,
+    session: AsyncSession,
+    name: str,
     size: int,
-    stukken: list[tuple[str, list[float]]],
+    chunks: list[tuple[str, list[float]]],
     *,
     truncated: bool = False,
 ) -> Document:
-    document = Document(name=naam, size=size, truncated=truncated)
+    document = Document(name=name, size=size, truncated=truncated)
     document.chunks = [
-        DocumentChunk(positie=index, inhoud=tekst, embedding=json.dumps(vector))
-        for index, (tekst, vector) in enumerate(stukken)
+        DocumentChunk(position=index, content=text, embedding=json.dumps(vector))
+        for index, (text, vector) in enumerate(chunks)
     ]
-    sessie.add(document)
-    await sessie.commit()
+    session.add(document)
+    await session.commit()
     # De chunks zijn lazy; binnen een async sessie expliciet bijladen.
-    await sessie.refresh(document, attribute_names=["chunks"])
+    await session.refresh(document, attribute_names=["chunks"])
     return document
 
 
-async def list_documents(sessie: AsyncSession) -> list[Document]:
+async def list_documents(session: AsyncSession) -> list[Document]:
     stmt = select(Document).order_by(Document.created_at.desc())
-    return list((await sessie.scalars(stmt)).all())
+    return list((await session.scalars(stmt)).all())
 
 
-async def delete_document(sessie: AsyncSession, document_id: str) -> bool:
-    document = await sessie.get(Document, document_id)
+async def delete_document(session: AsyncSession, document_id: str) -> bool:
+    document = await session.get(Document, document_id)
     if document is None:
         return False
-    await sessie.delete(document)
-    await sessie.commit()
+    await session.delete(document)
+    await session.commit()
     return True
 
 
-async def alle_stukken(sessie: AsyncSession) -> list[DocumentChunk]:
+async def all_chunks(session: AsyncSession) -> list[DocumentChunk]:
     stmt = select(DocumentChunk).options(selectinload(DocumentChunk.document))
-    return list((await sessie.scalars(stmt)).all())
+    return list((await session.scalars(stmt)).all())
