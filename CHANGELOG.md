@@ -35,6 +35,15 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
   een volume.
 - Coverage meet nu ook code na een database-await (`concurrency = greenlet`).
 
+### Added
+
+- Rate limiting per IP op `/api/chat` (`RATE_LIMIT_PER_MINUTE`, standaard 20),
+  met `429` en `Retry-After`.
+- Beveiligingsheaders op elke respons (nosniff, geen referrer, geen framing,
+  beperkende `Permissions-Policy`).
+- `render.yaml` als deploy-blueprint voor een publieke demo met een
+  OpenAI-compatibele provider.
+
 ### Fixed
 
 - Een gestopt of afgebroken antwoord wordt nu bewaard met een `stopped`-markering;

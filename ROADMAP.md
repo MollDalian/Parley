@@ -21,7 +21,7 @@ Huidige stand: streaming chat met Ollama, 49 backend-tests met 100% dekking
 | 2 — Modelselector en providers | **Klaar** | provider-abstractie en gegroepeerde selector |
 | 3 — UX, toegankelijkheid en snelheid | Open | — |
 | 4 — Showcase-feature | Open | — |
-| 5 — Demo en productie | Open | — |
+| 5 — Demo en productie | Loopt | rate limiting, headers, deploy-blueprint |
 
 ---
 
@@ -124,15 +124,15 @@ B is een mooie opvulling als je tijd over hebt.
 
 ## Fase 5 — Demo en productie *(M · ±3 dagen)*
 
-- **Deploy**: Docker op Fly.io of Render; eventueel frontend op Vercel.
-- **Demo-modus**: strikte rate limit per IP, maximaal aantal tokens, kostenplafond,
-  en een knop "gebruik je eigen API-key" voor bezoekers.
-- **Optioneel auth**: magic link of GitHub OAuth, alleen als je de multi-user-kant
-  wilt laten zien.
-- **Beveiliging**: CSP en andere security headers, strikte CORS, secrets via env,
-  dependency scanning.
-- **Observability**: gestructureerde logs, uitgebreide `/api/health`, optioneel Sentry.
-- **Documentatie**: README bovenaan met live demo, screenshot en een 60-seconden video.
+- [x] **Deploy** — Docker-image en een `render.yaml`-blueprint; de live link volgt
+  zodra het account gekoppeld is.
+- [ ] **Demo-modus** — knop "gebruik je eigen API-key" voor bezoekers. Rate
+  limiting en de tokenlimiet staan al.
+- [ ] **Optioneel auth** — magic link of GitHub OAuth.
+- [x] **Beveiliging** — rate limiting per IP en security headers. Een volledige
+  CSP vraagt nog om een nonce voor het inline thema-script.
+- [ ] **Observability** — gestructureerde logs en optioneel Sentry.
+- [ ] **Documentatie** — screenshot en een 60-seconden video bij de live demo.
 
 ---
 
