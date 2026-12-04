@@ -9,6 +9,7 @@ import {
   exportUrl,
   getConversation,
   listConversations,
+  titelVoorBericht,
   updateConversation,
 } from '../src/lib/conversations.ts'
 
@@ -128,6 +129,13 @@ test('foutrespons met detail wordt een ApiError met die tekst', async (t) => {
 test('exportUrl bevat formaat en id', () => {
   assert.equal(exportUrl('abc'), '/api/conversations/abc/export?formaat=md')
   assert.equal(exportUrl('abc', 'json'), '/api/conversations/abc/export?formaat=json')
+})
+
+test('titelVoorBericht maakt de titel meteen zichtbaar', () => {
+  assert.equal(titelVoorBericht('  Wat   is FastAPI? '), 'Wat is FastAPI?')
+  assert.equal(titelVoorBericht('   '), 'Nieuw gesprek')
+  assert.equal(titelVoorBericht('x'.repeat(100)).length, 61)
+  assert.equal(titelVoorBericht('x'.repeat(100)).endsWith('…'), true)
 })
 
 test('alsChatBericht vertaalt servervelden', () => {
