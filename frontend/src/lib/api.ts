@@ -1,0 +1,114 @@
+import type { ChatMessage, HealthInfo } from './types'
+
+export class ApiError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+export interface DoneInfo {
+  model?: string
+  chars?: number
+  eval_count?: number
+  total_duration_ms?: number
+}
+
+export interface StreamCallbacks {
+  onStart?: (model: string) => void
+  onDelta: (text: string) => void
+  onDone?: (info: DoneInfo) => void
+}
+
+export async function fetchHealth(signal?: AbortSignal): Promise<HealthInfo> {
+  const response = await fetch('/api/health', { signal, headers: { Accept: 'application/json' } })
+  if (!response.ok) {
+    throw new ApiError(`Health check faalde (status ${response.status}).`)
+  }
+  return (await response.json()) as HealthInfo
+}
+
+function framePayload(raw: string): { event: string; data: Record<string, unknown> | null } {
+  let event = 'message'
+  const dataLines: string[] = []
+
+  for (const line of raw.split('\n')) {
+    if (line.startsWith('event:')) event = line.slice(6).trim()
+    else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim())
+  }
+
+  if (dataLines.length === 0) return { event, data: null }
+  try {
+    return { event, data: JSON.parse(dataLines.join('\n')) as Record<string, unknown> }
+  } catch {
+    return { event, data: null }
+  }
+}
+
+/**
+ * Stuurt het gesprek naar POST /api/chat en leest de SSE-stream uit.
+ * Gooit een ApiError bij een fout die de server niet als `error`-event stuurde.
+ */
+export async function streamChat(
+  messages: ChatMessage[],
+  options: { signal: AbortSignal; model?: string; callbacks: StreamCallbacks },
+): Promise<void> {
+  const body = {
+    messages: messages
+      .filter((message) => !message.error && message.content.trim().length > 0)
+      .map(({ role, content }) => ({ role, content })),
+    ...(options.model ? { model: options.model } : {}),
+  }
+
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    body: JSON.stringify(body),
+    signal: options.signal,
+  })
+
+  if (!response.ok || !response.body) {
+    let detail = `De server gaf status ${response.status}.`
+    try {
+      const payload = (await response.json()) as { detail?: unknown }
+      if (typeof payload.detail === 'string') detail = payload.detail
+    } catch {
+      /* geen JSON-body */
+    }
+    throw new ApiError(detail)
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let streamError: string | null = null
+
+  const handleFrame = (raw: string) => {
+    const { event, data } = framePayload(raw)
+    if (!data) return
+    if (event === 'delta' && typeof data.text === 'string') {
+      options.callbacks.onDelta(data.text)
+    } else if (event === 'start' && typeof data.model === 'string') {
+      options.callbacks.onStart?.(data.model)
+    } else if (event === 'done') {
+      options.callbacks.onDone?.(data as DoneInfo)
+    } else if (event === 'error') {
+      streamError = typeof data.message === 'string' ? data.message : 'Onbekende fout van de server.'
+    }
+  }
+
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, '\n')
+    let boundary = buffer.indexOf('\n\n')
+    while (boundary !== -1) {
+      handleFrame(buffer.slice(0, boundary))
+      buffer = buffer.slice(boundary + 2)
+      boundary = buffer.indexOf('\n\n')
+    }
+  }
+
+  if (buffer.trim()) handleFrame(buffer)
+  if (streamError) throw new ApiError(streamError)
+}

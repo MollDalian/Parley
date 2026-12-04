@@ -1,2 +1,31 @@
+# Node
 /node_modules
+/frontend/node_modules
+/frontend/dist
+/frontend/.vite
+/frontend/.ssr-build
+npm-debug.log*
+
+# Python
+/backend/.venv
+/backend/**/__pycache__/
+*.py[cod]
+.pytest_cache/
+pytest-cache-files-*/
+
+# Omgeving en secrets
+.env
+.env.local
+!**/.env.example
+
+# Tijdelijk gereedschap
+/.tmp/
+/.run/
+/.npm-cache/
+/.pip-cache/
+
+# Editors en OS
 .idea/
+.vscode/
+.DS_Store
+Thumbs.db
