@@ -3,15 +3,18 @@ import { SparkIcon } from './icons'
 const SUGGESTIONS = [
   {
     title: 'Leg WebSockets uit',
-    prompt: 'Leg in het kort uit hoe WebSockets werken en wanneer je ze gebruikt in plaats van gewone HTTP-requests.',
+    prompt:
+      'Leg in het kort uit hoe WebSockets werken en wanneer je ze gebruikt in plaats van gewone HTTP-requests.',
   },
   {
     title: 'Codeerhulp',
-    prompt: 'Schrijf een Python-functie die een lijst ontdubbelt met behoud van volgorde, met een korte uitleg.',
+    prompt:
+      'Schrijf een Python-functie die een lijst ontdubbelt met behoud van volgorde, met een korte uitleg.',
   },
   {
     title: 'Brainstorm',
-    prompt: 'Bedenk vijf originele namen voor een koffiebar in Utrecht, met per naam een korte onderbouwing.',
+    prompt:
+      'Bedenk vijf originele namen voor een koffiebar in Utrecht, met per naam een korte onderbouwing.',
   },
   {
     title: 'Fout opsporen',

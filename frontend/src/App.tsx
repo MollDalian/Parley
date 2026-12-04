@@ -112,7 +112,11 @@ export default function App() {
       setStreaming(true)
 
       const assistantId = newId()
-      setMessages([...base, userMessage, { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() }])
+      setMessages([
+        ...base,
+        userMessage,
+        { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() },
+      ])
 
       const controller = new AbortController()
       abortRef.current = controller
@@ -127,7 +131,9 @@ export default function App() {
               received += chunk
               setMessages((previous) =>
                 previous.map((message) =>
-                  message.id === assistantId ? { ...message, content: message.content + chunk } : message,
+                  message.id === assistantId
+                    ? { ...message, content: message.content + chunk }
+                    : message,
                 ),
               )
             },
@@ -146,12 +152,19 @@ export default function App() {
       } catch (error) {
         if (controller.signal.aborted) {
           setMessages((previous) =>
-            previous.map((message) => (message.id === assistantId ? { ...message, stopped: true } : message)),
+            previous.map((message) =>
+              message.id === assistantId ? { ...message, stopped: true } : message,
+            ),
           )
         } else {
-          const text = error instanceof ApiError ? error.message : 'Er ging iets mis bij het ophalen van het antwoord.'
+          const text =
+            error instanceof ApiError
+              ? error.message
+              : 'Er ging iets mis bij het ophalen van het antwoord.'
           setMessages((previous) =>
-            previous.map((message) => (message.id === assistantId ? { ...message, error: text } : message)),
+            previous.map((message) =>
+              message.id === assistantId ? { ...message, error: text } : message,
+            ),
           )
         }
       } finally {
@@ -187,7 +200,9 @@ export default function App() {
       if (streamingRef.current) return
       const failedIndex = messages.findIndex((message) => message.id === assistantId)
       if (failedIndex < 1) return
-      const userMessage = [...messages.slice(0, failedIndex)].reverse().find((message) => message.role === 'user')
+      const userMessage = [...messages.slice(0, failedIndex)]
+        .reverse()
+        .find((message) => message.role === 'user')
       if (!userMessage) return
       const userIndex = messages.findIndex((message) => message.id === userMessage.id)
       const base = messages.slice(0, userIndex).filter((message) => !message.error)
@@ -214,7 +229,9 @@ export default function App() {
     setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
   }, [])
 
-  const lastAssistantId = [...messages].reverse().find((message) => message.role === 'assistant')?.id
+  const lastAssistantId = [...messages]
+    .reverse()
+    .find((message) => message.role === 'assistant')?.id
   const maxChars = health?.max_input_chars ?? FALLBACK_MAX_INPUT_CHARS
 
   return (

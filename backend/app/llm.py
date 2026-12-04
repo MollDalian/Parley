@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from typing import Any
 
 import httpx
 
@@ -64,16 +65,13 @@ async def stream_chat(
 
     async with httpx.AsyncClient(timeout=limits) as client:
         try:
-            async with client.stream(
-                "POST", f"{base_url}/api/chat", json=payload
-            ) as response:
+            async with client.stream("POST", f"{base_url}/api/chat", json=payload) as response:
                 if response.status_code >= 400:
                     body = await response.aread()
                     detail = _error_detail(response.status_code, body)
                     if response.status_code == 404 and "not found" in detail.lower():
                         raise OllamaError(
-                            f"Model '{model}' is niet geïnstalleerd. "
-                            f"Voer uit: ollama pull {model}"
+                            f"Model '{model}' is niet geïnstalleerd. Voer uit: ollama pull {model}"
                         )
                     raise OllamaError(f"Ollama-fout: {detail}")
 

@@ -12,24 +12,35 @@ Uitgangspunten:
 Huidige stand: streaming chat met Ollama, 49 backend-tests met 100% dekking
 (regels én branches), 23 frontend-tests, start/stop-scripts, README.
 
+## Voortgang
+
+| Fase | Status | Afgerond |
+| --- | --- | --- |
+| 0 — Kwaliteitsfundament | Loopt | linting en types (backend + frontend) |
+| 1 — Gesprekken en geschiedenis | Open | — |
+| 2 — Modelselector en providers | Open | — |
+| 3 — UX, toegankelijkheid en snelheid | Open | — |
+| 4 — Showcase-feature | Open | — |
+| 5 — Demo en productie | Open | — |
+
 ---
 
 ## Fase 0 — Kwaliteitsfundament *(S/M · ±2 dagen)*
 
 Alles wat hierna komt lift mee, en het is het eerste wat een reviewer ziet.
 
-- **Linting en types**: `ruff` (lint + format) en `mypy --strict` voor de backend;
-  ESLint + Prettier voor de frontend.
-- **pre-commit**: ruff, mypy, tsc, tests — zodat een slechte commit niet doorkomt.
-- **GitHub Actions**: één workflow met lint → types → pytest (coverage-gate staat al op 100%)
+- [x] **Linting en types** — `ruff` (lint + format) en `mypy --strict` voor de backend;
+  ESLint + Prettier voor de frontend. Beide groen op de bestaande code.
+- [ ] **pre-commit** — ruff, mypy, tsc, tests — zodat een slechte commit niet doorkomt.
+- [ ] **GitHub Actions** — één workflow met lint → types → pytest (coverage-gate staat al op 100%)
   → frontend tests → `vite build`.
-- **Docker**: `Dockerfile` (multi-stage) + `docker-compose.yml` met gezondheidscheck.
+- [ ] **Docker** — `Dockerfile` (multi-stage) + `docker-compose.yml` met gezondheidscheck.
   Maakt de app in één commando reproduceerbaar — sterk signaal.
-- **Documentatie**: README met architectuurdiagram, screenshot/GIF en een sectie
+- [ ] **Documentatie** — README met architectuurdiagram, screenshot/GIF en een sectie
   "engineering decisions"; **ADR's** (Architecture Decision Records) voor de keuzes
   die je al hebt gemaakt: SSE vs WebSockets, Ollama-only vs provider-abstractie,
   SQLite vs Postgres.
-- `LICENSE`, `SECURITY.md`, `CHANGELOG.md` (Keep a Changelog), Dependabot.
+- [ ] `LICENSE`, `SECURITY.md`, `CHANGELOG.md` (Keep a Changelog), Dependabot.
 
 **Waarom eerst:** dit kost weinig, is direct zichtbaar op GitHub en voorkomt dat je
 later features zonder vangnet bouwt.
