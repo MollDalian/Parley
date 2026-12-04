@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ConversationCreate(BaseModel):
@@ -19,6 +20,26 @@ class ConversationUpdate(BaseModel):
     model: str | None = Field(default=None, max_length=100)
 
 
+class Source(BaseModel):
+    document: str
+    positie: int
+    snippet: str
+
+
+class DocumentIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    content: str = Field(min_length=1, max_length=200_000)
+
+
+class DocumentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    size: int
+    created_at: datetime
+
+
 class MessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -30,6 +51,19 @@ class MessageOut(BaseModel):
     stopped: bool = False
     provider: str | None = None
     model: str | None = None
+    sources: list[Source] = Field(default_factory=list)
+
+    @field_validator("sources", mode="before")
+    @classmethod
+    def _bronnen_uit_json(cls, waarde: object) -> object:
+        if waarde is None:
+            return []
+        if isinstance(waarde, str):
+            try:
+                return json.loads(waarde)
+            except ValueError:
+                return []
+        return waarde
 
 
 class ConversationOut(BaseModel):

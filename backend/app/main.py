@@ -19,12 +19,22 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import __version__, db, providers, repository
+from .chunking import hak_in_stukken
 from .config import settings
 from .db import get_session
-from .models import Conversation
+from .embeddings import EmbeddingError, embed
+from .models import Conversation, Document
 from .providers import ProviderError
 from .ratelimit import begrens
-from .schemas import ConversationCreate, ConversationDetail, ConversationOut, ConversationUpdate
+from .schemas import (
+    ConversationCreate,
+    ConversationDetail,
+    ConversationOut,
+    ConversationUpdate,
+    DocumentIn,
+    DocumentOut,
+)
+from .search import rangschik
 
 logger = logging.getLogger("chat.api")
 
@@ -73,6 +83,8 @@ class ChatRequest(BaseModel):
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     # Bij opnieuw genereren vervangt het antwoord het vorige in plaats van erbij te komen.
     regenerate: bool = False
+    # Gebruik de geüploade documenten als context (RAG).
+    use_documents: bool = False
     # Met een conversation_id wordt het gesprek in de database bijgehouden.
     conversation_id: str | None = None
 
@@ -150,6 +162,7 @@ async def _event_stream(
     *,
     sessie: AsyncSession | None = None,
     conversation_id: str | None = None,
+    sources: list[dict[str, Any]] | None = None,
 ) -> AsyncIterator[str]:
     """Zet de stream van de provider om naar SSE-events."""
     produced = 0
@@ -168,6 +181,7 @@ async def _event_stream(
                 stopped=gestopt,
                 provider=provider.name,
                 model=model,
+                sources=json.dumps(sources, ensure_ascii=False) if sources else None,
             )
         except Exception:
             logger.exception("Kon het antwoord niet opslaan")
@@ -272,7 +286,40 @@ async def chat(
             gesprek.model = model
             await sessie.commit()
 
+    bronnen: list[dict[str, Any]] = []
+    documentcontext = ""
+    if payload.use_documents:
+        stukken = await repository.alle_stukken(sessie)
+        if stukken:
+            try:
+                query_vector = (await embed([payload.messages[-1].content]))[0]
+            except EmbeddingError as fout:
+                raise HTTPException(status_code=503, detail=str(fout)) from fout
+
+            beste = rangschik(query_vector, stukken, aantal=settings.rag_chunks)
+            documentcontext = "\n\n".join(
+                f"[{stuk.document.name} #{stuk.positie}]\n{stuk.inhoud}" for stuk in beste
+            )
+            bronnen = [
+                {
+                    "document": stuk.document.name,
+                    "positie": stuk.positie,
+                    "snippet": stuk.inhoud[:240],
+                }
+                for stuk in beste
+            ]
+
     upstream: list[dict[str, str]] = [{"role": "system", "content": settings.system_prompt}]
+    if documentcontext:
+        upstream.append(
+            {
+                "role": "system",
+                "content": (
+                    "Gebruik de volgende fragmenten uit de documenten waar dat relevant is "
+                    "en verwijs naar de bron tussen blokhaken.\n\n" + documentcontext
+                ),
+            }
+        )
     upstream.extend({"role": m.role, "content": m.content} for m in payload.messages)
 
     return StreamingResponse(
@@ -283,6 +330,7 @@ async def chat(
             temperature,
             sessie=sessie,
             conversation_id=gesprek.id if gesprek is not None else None,
+            sources=bronnen,
         ),
         media_type="text/event-stream",
         headers={
@@ -377,6 +425,45 @@ async def exporteer_gesprek(
         media_type="text/markdown; charset=utf-8",
         headers=headers,
     )
+
+
+@app.post("/api/documents", response_model=DocumentOut, status_code=201)
+async def upload_document(
+    payload: DocumentIn,
+    sessie: Annotated[AsyncSession, Depends(get_session)],
+) -> Document:
+    stukken = hak_in_stukken(payload.content)
+    if not stukken:
+        raise HTTPException(status_code=400, detail="Het document bevat geen tekst.")
+
+    try:
+        vectoren = await embed(stukken)
+    except EmbeddingError as fout:
+        raise HTTPException(status_code=503, detail=str(fout)) from fout
+
+    return await repository.add_document(
+        sessie,
+        payload.name,
+        len(payload.content.encode("utf-8")),
+        list(zip(stukken, vectoren, strict=True)),
+    )
+
+
+@app.get("/api/documents", response_model=list[DocumentOut])
+async def lijst_documenten(
+    sessie: Annotated[AsyncSession, Depends(get_session)],
+) -> list[Document]:
+    return await repository.list_documents(sessie)
+
+
+@app.delete("/api/documents/{document_id}", status_code=204)
+async def verwijder_document(
+    document_id: str,
+    sessie: Annotated[AsyncSession, Depends(get_session)],
+) -> Response:
+    if not await repository.delete_document(sessie, document_id):
+        raise HTTPException(status_code=404, detail="Document niet gevonden.")
+    return Response(status_code=204)
 
 
 @app.get("/")

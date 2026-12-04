@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from typing import Any
 
@@ -9,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from .models import Conversation, Message
+from .models import Conversation, Document, DocumentChunk, Message
 
 STANDAARD_TITEL = "Nieuw gesprek"
 TITEL_LENGTE = 60
@@ -158,6 +159,7 @@ async def add_message(
     stopped: bool = False,
     provider: str | None = None,
     model: str | None = None,
+    sources: str | None = None,
 ) -> Message:
     bericht = Message(
         conversation_id=conversation_id,
@@ -167,6 +169,7 @@ async def add_message(
         stopped=stopped,
         provider=provider,
         model=model,
+        sources=sources,
     )
     sessie.add(bericht)
     gesprek = await sessie.get(Conversation, conversation_id)
@@ -207,3 +210,40 @@ def als_json(gesprek: Conversation) -> dict[str, Any]:
             for bericht in gesprek.messages
         ],
     }
+
+
+async def add_document(
+    sessie: AsyncSession,
+    naam: str,
+    size: int,
+    stukken: list[tuple[str, list[float]]],
+) -> Document:
+    document = Document(name=naam, size=size)
+    document.chunks = [
+        DocumentChunk(positie=index, inhoud=tekst, embedding=json.dumps(vector))
+        for index, (tekst, vector) in enumerate(stukken)
+    ]
+    sessie.add(document)
+    await sessie.commit()
+    # De chunks zijn lazy; binnen een async sessie expliciet bijladen.
+    await sessie.refresh(document, attribute_names=["chunks"])
+    return document
+
+
+async def list_documents(sessie: AsyncSession) -> list[Document]:
+    stmt = select(Document).order_by(Document.created_at.desc())
+    return list((await sessie.scalars(stmt)).all())
+
+
+async def delete_document(sessie: AsyncSession, document_id: str) -> bool:
+    document = await sessie.get(Document, document_id)
+    if document is None:
+        return False
+    await sessie.delete(document)
+    await sessie.commit()
+    return True
+
+
+async def alle_stukken(sessie: AsyncSession) -> list[DocumentChunk]:
+    stmt = select(DocumentChunk).options(selectinload(DocumentChunk.document))
+    return list((await sessie.scalars(stmt)).all())
