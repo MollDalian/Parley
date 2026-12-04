@@ -1,50 +1,7 @@
-import type { ChatMessage, Theme } from './types'
+import type { Theme } from './types'
 
-const CONVERSATION_KEY = 'chatai.conversation.v1'
 const THEME_KEY = 'chatai.theme'
-const MAX_STORED_MESSAGES = 60
-
-function isMessage(value: unknown): value is ChatMessage {
-  if (typeof value !== 'object' || value === null) return false
-  const candidate = value as Record<string, unknown>
-  return (
-    typeof candidate.id === 'string' &&
-    (candidate.role === 'user' || candidate.role === 'assistant') &&
-    typeof candidate.content === 'string' &&
-    typeof candidate.createdAt === 'number'
-  )
-}
-
-export function loadConversation(): ChatMessage[] {
-  try {
-    const raw = localStorage.getItem(CONVERSATION_KEY)
-    if (!raw) return []
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter(isMessage).slice(-MAX_STORED_MESSAGES)
-  } catch {
-    return []
-  }
-}
-
-export function saveConversation(messages: ChatMessage[]): void {
-  try {
-    const persistable = messages
-      .filter((message) => !message.error && message.content.trim().length > 0)
-      .slice(-MAX_STORED_MESSAGES)
-    localStorage.setItem(CONVERSATION_KEY, JSON.stringify(persistable))
-  } catch {
-    /* opslag vol of geblokkeerd: niet fataal */
-  }
-}
-
-export function clearConversation(): void {
-  try {
-    localStorage.removeItem(CONVERSATION_KEY)
-  } catch {
-    /* niets aan te doen */
-  }
-}
+const LAATSTE_KEY = 'chatai.laatste-gesprek'
 
 export function loadTheme(): Theme | null {
   try {
@@ -59,6 +16,23 @@ export function saveTheme(theme: Theme): void {
   try {
     localStorage.setItem(THEME_KEY, theme)
   } catch {
-    /* niets aan te doen */
+    /* opslag geblokkeerd */
+  }
+}
+
+export function loadLaatsteGesprek(): string | null {
+  try {
+    return localStorage.getItem(LAATSTE_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function saveLaatsteGesprek(id: string | null): void {
+  try {
+    if (id) localStorage.setItem(LAATSTE_KEY, id)
+    else localStorage.removeItem(LAATSTE_KEY)
+  } catch {
+    /* opslag geblokkeerd */
   }
 }

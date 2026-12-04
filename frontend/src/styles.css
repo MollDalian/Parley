@@ -157,9 +157,185 @@ textarea {
   position: relative;
   z-index: 1;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   height: 100dvh;
   overflow: hidden;
+}
+
+.app__hoofd {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+/* ============================================
+   Zijbalk met gesprekken
+   ============================================ */
+
+.sidebar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 288px;
+  border-right: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+
+.sidebar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 10px;
+}
+
+.sidebar__kop {
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.sidebar__knoppen {
+  display: flex;
+  gap: 2px;
+}
+
+.sidebar__sluit {
+  display: none;
+}
+
+.sidebar__zoek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-faint);
+}
+
+.sidebar__zoek:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.sidebar__zoek input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.sidebar__lijst {
+  flex: 1;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 16px;
+}
+
+.sidebar__leeg {
+  padding: 20px 10px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.gesprek {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  margin-bottom: 2px;
+}
+
+.gesprek:hover,
+.gesprek:focus-within {
+  background: var(--surface-2);
+}
+
+.gesprek.is-actief {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.gesprek__knop {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gesprek__titel {
+  font-size: 13.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gesprek__meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+
+.gesprek__acties {
+  display: flex;
+  gap: 1px;
+  padding-right: 4px;
+  opacity: 0;
+  transition: opacity var(--speed);
+}
+
+.gesprek:hover .gesprek__acties,
+.gesprek:focus-within .gesprek__acties,
+.gesprek.is-actief .gesprek__acties {
+  opacity: 1;
+}
+
+.icon-btn--klein {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.gesprek__invoer {
+  flex: 1;
+  min-width: 0;
+  margin: 4px 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.sidebar__overlay {
+  display: none;
 }
 
 /* ============================================
@@ -1140,6 +1316,41 @@ textarea {
 
   .scroll-btn {
     bottom: 108px;
+  }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 20;
+    transform: translateX(-100%);
+    transition: transform var(--speed) ease;
+    box-shadow: var(--shadow);
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .sidebar__sluit {
+    display: grid;
+  }
+
+  .sidebar__overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    border: 0;
+    background: rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+}
+
+@media (min-width: 901px) {
+  .topbar__menu {
+    display: none;
   }
 }
 

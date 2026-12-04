@@ -1,5 +1,5 @@
 import type { HealthInfo, Theme } from '../lib/types'
-import { MoonIcon, PlusIcon, SparkIcon, SunIcon } from './icons'
+import { MenuIcon, MoonIcon, PlusIcon, SparkIcon, SunIcon } from './icons'
 
 type Status = {
   tone: 'ok' | 'warn' | 'off' | 'idle'
@@ -39,6 +39,7 @@ interface TopBarProps {
   theme: Theme
   onToggleTheme: () => void
   onNewChat: () => void
+  onToggleSidebar: () => void
   hasMessages: boolean
 }
 
@@ -50,6 +51,7 @@ export function TopBar({
   theme,
   onToggleTheme,
   onNewChat,
+  onToggleSidebar,
   hasMessages,
 }: TopBarProps) {
   const status = statusOf(health, healthError, model)
@@ -59,6 +61,16 @@ export function TopBar({
   return (
     <header className="topbar">
       <div className="topbar__inner">
+        <button
+          type="button"
+          className="icon-btn topbar__menu"
+          onClick={onToggleSidebar}
+          title="Gesprekken"
+          aria-label="Gesprekken openen"
+        >
+          <MenuIcon size={17} />
+        </button>
+
         <div className="brand">
           <span className="brand__mark" aria-hidden="true">
             <SparkIcon size={15} />

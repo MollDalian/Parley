@@ -51,13 +51,19 @@ function framePayload(raw: string): { event: string; data: Record<string, unknow
  */
 export async function streamChat(
   messages: ChatMessage[],
-  options: { signal: AbortSignal; model?: string; callbacks: StreamCallbacks },
+  options: {
+    signal: AbortSignal
+    model?: string
+    conversationId?: string
+    callbacks: StreamCallbacks
+  },
 ): Promise<void> {
   const body = {
     messages: messages
       .filter((message) => !message.error && message.content.trim().length > 0)
       .map(({ role, content }) => ({ role, content })),
     ...(options.model ? { model: options.model } : {}),
+    ...(options.conversationId ? { conversation_id: options.conversationId } : {}),
   }
 
   const response = await fetch('/api/chat', {

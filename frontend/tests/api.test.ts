@@ -7,7 +7,7 @@ import type { ChatMessage, HealthInfo } from '../src/lib/types.ts'
 
 const USER: ChatMessage = { id: 'u1', role: 'user', content: 'Hoi', createdAt: 0 }
 
-type SentBody = { messages: ChatMessage[]; model?: string }
+type SentBody = { messages: ChatMessage[]; model?: string; conversation_id?: string }
 
 type FetchHandler = (url: string, init?: RequestInit) => Response | Promise<Response>
 
@@ -164,6 +164,22 @@ test('streamChat laat model weg als er geen is gekozen', async (t) => {
 
   assert.equal(bodies.length, 1)
   assert.equal('model' in bodies[0], false)
+})
+
+test('streamChat stuurt conversation_id mee', async (t) => {
+  const bodies: SentBody[] = []
+  stubFetch(t, (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body)) as SentBody)
+    return streamResponse(FRAMES)
+  })
+
+  await streamChat([USER], {
+    signal: new AbortController().signal,
+    conversationId: 'abc-123',
+    callbacks: { onDelta: () => {} },
+  })
+
+  assert.equal(bodies[0].conversation_id, 'abc-123')
 })
 
 test('streamChat vertaalt een error-event naar ApiError', async (t) => {
