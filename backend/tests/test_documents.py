@@ -1,0 +1,85 @@
+"""Tests voor het lezen van uploads: tekst, Markdown en PDF."""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.documents import DocumentError, lees_document, tekst_uit_pdf
+from conftest import use_settings
+from tests.pdf import maak_pdf
+
+
+def test_pdf_wordt_uitgelezen() -> None:
+    tekst = tekst_uit_pdf(maak_pdf("Hallo PDF wereld"))
+
+    assert "Hallo PDF wereld" in tekst
+
+
+def test_pdf_zonder_tekst_is_een_fout() -> None:
+    with pytest.raises(DocumentError) as info:
+        lees_document("leeg.pdf", maak_pdf(""))
+
+    assert "geen leesbare tekst" in str(info.value)
+
+
+def test_kapotte_pdf_is_een_fout() -> None:
+    with pytest.raises(DocumentError) as info:
+        lees_document("stuk.pdf", b"dit is geen pdf")
+
+    assert "kon niet worden gelezen" in str(info.value)
+
+
+def test_onbekende_extensie() -> None:
+    with pytest.raises(DocumentError) as info:
+        lees_document("verslag.docx", b"tekst")
+
+    assert "Alleen .txt, .md en .pdf" in str(info.value)
+
+
+def test_markdown_wordt_als_tekst_gelezen() -> None:
+    assert lees_document("notitie.md", "# Kop\n\nInhoud".encode()) == "# Kop\n\nInhoud"
+
+
+def test_upload_van_een_pdf(test_client: TestClient) -> None:
+    response = test_client.post(
+        "/api/documents",
+        files={"file": ("rapport.pdf", maak_pdf("De Zephyr heeft 300 watt"), "application/pdf")},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["name"] == "rapport.pdf"
+
+
+def test_upload_weigert_onbekende_extensie(test_client: TestClient) -> None:
+    response = test_client.post("/api/documents", files={"file": ("x.docx", b"tekst", "text/plain")})
+
+    assert response.status_code == 400
+
+
+def test_upload_weigert_kapotte_pdf(test_client: TestClient) -> None:
+    response = test_client.post(
+        "/api/documents", files={"file": ("stuk.pdf", b"geen pdf", "application/pdf")}
+    )
+
+    assert response.status_code == 400
+
+
+def test_upload_weigert_te_groot_bestand(test_client: TestClient, monkeypatch) -> None:
+    use_settings(monkeypatch, max_upload_bytes=5)
+
+    response = test_client.post(
+        "/api/documents", files={"file": ("groot.txt", b"veel te veel tekst", "text/plain")}
+    )
+
+    assert response.status_code == 413
+
+
+def test_upload_weigert_te_lange_tekst(test_client: TestClient, monkeypatch) -> None:
+    use_settings(monkeypatch, max_document_chars=5)
+
+    response = test_client.post(
+        "/api/documents", files={"file": ("lang.txt", b"veel meer dan vijf tekens", "text/plain")}
+    )
+
+    assert response.status_code == 413
