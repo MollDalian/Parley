@@ -215,6 +215,22 @@ Dezelfde checks draaien op GitHub in [`.github/workflows/ci.yml`](.github/workfl
 Python 3.12 én 3.13, Node 22, met de coverage-gate op 100%. De badge bovenaan
 laat de status zien.
 
+## Providers
+
+Standaard draait alles op Ollama. Een tweede provider toevoegen kan met elke
+OpenAI-compatibele API (LM Studio, vLLM, OpenRouter, Groq) — zet in
+`backend/.env`:
+
+```sh
+OPENAI_BASE_URL=http://127.0.0.1:1234/v1
+OPENAI_API_KEY=je-sleutel
+OPENAI_MODEL=qwen2.5-7b-instruct
+```
+
+De selector in de topbar groepeert de modellen per provider; een provider die
+niet bereikbaar is staat er met "(offline)" bij, en fouten als een ongeldige
+sleutel of een te lange context worden als leesbare melding getoond.
+
 ## Docker
 
 De hele app in één container: de API serveert ook de gebouwde frontend.
@@ -256,6 +272,9 @@ Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).
 | `OLLAMA_BASE_URL`   | `http://127.0.0.1:11434`  | Adres van de Ollama-server                 |
 | `OLLAMA_MODEL`      | `llama3.2`                | Standaardmodel                             |
 | `DATABASE_URL`      | `sqlite+aiosqlite:///./chat.db` | Database met gesprekken (SQLite)     |
+| `OPENAI_BASE_URL`   | leeg (uit)                | OpenAI-compatibele provider toevoegen      |
+| `OPENAI_API_KEY`    | leeg                      | Sleutel voor die provider                  |
+| `OPENAI_MODEL`      | `gpt-4o-mini`             | Standaardmodel van die provider            |
 | `LLM_TEMPERATURE`   | `0.7`                     | Creativiteit (0–2)                         |
 | `LLM_MAX_TOKENS`    | `1024`                    | Maximaal aantal tokens per antwoord        |
 | `REQUEST_TIMEOUT`   | `180`                     | Timeout in seconden voor de upstream       |

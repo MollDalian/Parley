@@ -18,7 +18,7 @@ Huidige stand: streaming chat met Ollama, 49 backend-tests met 100% dekking
 | --- | --- | --- |
 | 0 — Kwaliteitsfundament | **Klaar** | linting en types; pre-commit; CI; Docker; documentatie |
 | 1 — Gesprekken en geschiedenis | **Klaar** | database, API, opslag en zijbalk |
-| 2 — Modelselector en providers | Open | — |
+| 2 — Modelselector en providers | **Klaar** | provider-abstractie en gegroepeerde selector |
 | 3 — UX, toegankelijkheid en snelheid | Open | — |
 | 4 — Showcase-feature | Open | — |
 | 5 — Demo en productie | Open | — |
@@ -75,14 +75,18 @@ noem het bewust "local-first" in de README in plaats van te doen alsof het multi
 
 Jouw tweede idee, maar ik zou het breder trekken dan alleen "welk Ollama-model".
 
-- **`LLMProvider`-protocol**: `stream(messages, model, params) -> AsyncIterator[Chunk]`.
-- **Twee implementaties**: `OllamaProvider` en `OpenAICompatibleProvider`
-  (werkt met LM Studio, vLLM, OpenRouter, Groq — één interface, veel modellen).
-- **`/api/models`** aggregeert per provider; de UI groepeert en toont gezondheid per provider.
-- **Foutnormalisatie**: auth-fout, rate limit, context te lang → begrijpelijke melding
-  in de UI in plaats van een ruwe provider-fout.
-- **Instellingen**: per provider een allowlist en defaults via `.env`.
-- **Tests** met een nep-HTTP-transport per provider.
+- [x] **`LLMProvider`-protocol** met `list_models()` en `stream()` in
+  genormaliseerde chunks (`text`, `done`).
+- [x] **Twee implementaties** — `OllamaProvider` en `OpenAIProvider`
+  (LM Studio, vLLM, OpenRouter, Groq) — zie
+  [ADR-0006](docs/adr/0006-provider-abstractie.md).
+- [x] **`/api/models` en `/api/health`** melden per provider wat er bereikbaar is;
+  de UI groepeert de modellen en toont "(offline)".
+- [x] **Foutnormalisatie** — ongeldige sleutel, rate limit, onbekend model en
+  timeouts worden leesbare meldingen.
+- [x] **Instellingen** via `.env`: `OPENAI_BASE_URL`, `OPENAI_API_KEY`,
+  `OPENAI_MODEL`; zonder URL doet de tweede provider niet mee.
+- [x] **Tests** — nep-OpenAI-server, 107 backend-tests met 100% dekking.
 
 **Portfolio-waarde:** hoog. "Ik heb een provider-abstractie gemaakt" is een
 architectuurverhaal, niet alleen een dropdown.

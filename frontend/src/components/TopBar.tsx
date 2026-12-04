@@ -1,4 +1,4 @@
-import type { HealthInfo, Theme } from '../lib/types'
+import type { HealthInfo, ProviderInfo, Theme } from '../lib/types'
 import { MenuIcon, MoonIcon, PlusIcon, SparkIcon, SunIcon } from './icons'
 
 type Status = {
@@ -7,35 +7,48 @@ type Status = {
   title?: string
 }
 
-function statusOf(health: HealthInfo | null, healthError: string | null, model: string): Status {
+function actieveProvider(health: HealthInfo | null, provider: string): ProviderInfo | undefined {
+  return health?.providers?.find((item) => item.name === provider)
+}
+
+function statusOf(health: HealthInfo | null, healthError: string | null, provider: string): Status {
   if (healthError) {
     return { tone: 'off', label: 'Backend offline', title: healthError }
   }
   if (!health) {
     return { tone: 'idle', label: 'Verbinden…' }
   }
-  if (!health.ollama_reachable) {
-    return {
-      tone: 'off',
-      label: 'Ollama offline',
-      title: health.detail ?? `Geen verbinding met ${health.base_url}`,
+
+  const actief = actieveProvider(health, provider)
+  if (actief) {
+    if (!actief.reachable) {
+      return {
+        tone: 'off',
+        label: `${actief.label} offline`,
+        title: actief.detail ?? undefined,
+      }
     }
+    if (actief.detail) {
+      return { tone: 'warn', label: 'Model ontbreekt', title: actief.detail }
+    }
+    return { tone: 'ok', label: 'Verbonden', title: `${actief.label}: ${actief.default_model}` }
+  }
+
+  if (!health.ollama_reachable) {
+    return { tone: 'off', label: 'Ollama offline', title: health.detail }
   }
   if (!health.model_available) {
-    return {
-      tone: 'warn',
-      label: 'Model ontbreekt',
-      title: health.detail ?? `Model '${model}' is niet gevonden`,
-    }
+    return { tone: 'warn', label: 'Model ontbreekt', title: health.detail }
   }
-  return { tone: 'ok', label: 'Verbonden', title: `${model} via ${health.base_url}` }
+  return { tone: 'ok', label: 'Verbonden', title: health.model }
 }
 
 interface TopBarProps {
   health: HealthInfo | null
   healthError: string | null
+  provider: string
   model: string
-  onModelChange: (model: string) => void
+  onModelChange: (provider: string, model: string) => void
   theme: Theme
   onToggleTheme: () => void
   onNewChat: () => void
@@ -46,6 +59,7 @@ interface TopBarProps {
 export function TopBar({
   health,
   healthError,
+  provider,
   model,
   onModelChange,
   theme,
@@ -54,9 +68,10 @@ export function TopBar({
   onToggleSidebar,
   hasMessages,
 }: TopBarProps) {
-  const status = statusOf(health, healthError, model)
-  const models = health?.models ?? []
-  const showPicker = models.length > 1
+  const status = statusOf(health, healthError, provider)
+  const providers = health?.providers ?? []
+  const opties = providers.flatMap((item) => item.models.map((naam) => ({ item, naam })))
+  const waarde = `${provider}::${model}`
 
   return (
     <header className="topbar">
@@ -84,14 +99,27 @@ export function TopBar({
             <span className="status__label">{status.label}</span>
           </span>
 
-          {showPicker && (
+          {opties.length > 1 && (
             <label className="model-picker">
               <span className="sr-only">Model</span>
-              <select value={model} onChange={(event) => onModelChange(event.target.value)}>
-                {models.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
+              <select
+                value={waarde}
+                onChange={(event) => {
+                  const [gekozenProvider, ...rest] = event.target.value.split('::')
+                  onModelChange(gekozenProvider, rest.join('::'))
+                }}
+              >
+                {providers.map((item) => (
+                  <optgroup
+                    key={item.name}
+                    label={item.reachable ? item.label : `${item.label} (offline)`}
+                  >
+                    {item.models.map((naam) => (
+                      <option key={`${item.name}::${naam}`} value={`${item.name}::${naam}`}>
+                        {naam}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </label>
