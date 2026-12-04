@@ -16,7 +16,7 @@ Huidige stand: streaming chat met Ollama, 49 backend-tests met 100% dekking
 
 | Fase | Status | Afgerond |
 | --- | --- | --- |
-| 0 — Kwaliteitsfundament | Loopt | linting en types; pre-commit; CI; Docker |
+| 0 — Kwaliteitsfundament | **Klaar** | linting en types; pre-commit; CI; Docker; documentatie |
 | 1 — Gesprekken en geschiedenis | Open | — |
 | 2 — Modelselector en providers | Open | — |
 | 3 — UX, toegankelijkheid en snelheid | Open | — |
@@ -39,11 +39,11 @@ Alles wat hierna komt lift mee, en het is het eerste wat een reviewer ziet.
 - [x] **Docker** — multi-stage `Dockerfile` (Node bouwt de frontend, Python serveert),
   niet-rootgebruiker, healthcheck, `docker-compose.yml` met `host.docker.internal`
   naar Ollama. CI bouwt de image en doet een smoke test op `/api/health` en `/`.
-- [ ] **Documentatie** — README met architectuurdiagram, screenshot/GIF en een sectie
-  "engineering decisions"; **ADR's** (Architecture Decision Records) voor de keuzes
-  die je al hebt gemaakt: SSE vs WebSockets, Ollama-only vs provider-abstractie,
-  SQLite vs Postgres.
-- [ ] `LICENSE`, `SECURITY.md`, `CHANGELOG.md` (Keep a Changelog), Dependabot.
+- [x] **Documentatie** — architectuurdiagram in de README en vier ADR's: SSE in
+  plaats van WebSockets, lokaal-eerst met Ollama, React zonder UI-framework en
+  lokale pre-commit hooks.
+- [x] `LICENSE` (MIT), `SECURITY.md`, `CHANGELOG.md` (Keep a Changelog) en
+  Dependabot voor pip, npm en GitHub Actions.
 
 **Waarom eerst:** dit kost weinig, is direct zichtbaar op GitHub en voorkomt dat je
 later features zonder vangnet bouwt.
@@ -171,9 +171,9 @@ Een feature is pas af als:
 
 ## Portfolio-checklist (los van features)
 
-- [ ] README opent met één zin, een screenshot en de live demo-link;
-- [ ] CI-badge en coverage-badge bovenaan;
-- [ ] drie tot vier ADR's over echte afwegingen;
+- [ ] README opent met een screenshot en de live demo-link (volgt na de deploy);
+- [x] CI-badge bovenaan (coverage-badge kan later via Codecov);
+- [x] vier ADR's over echte afwegingen;
 - [ ] een demo-video van 60 seconden;
-- [ ] `CHANGELOG.md` en nette commit-historie;
-- [ ] `LICENSE` en `SECURITY.md`.
+- [x] `CHANGELOG.md` en nette commit-historie;
+- [x] `LICENSE` en `SECURITY.md`.
