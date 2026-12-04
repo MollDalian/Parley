@@ -146,14 +146,14 @@ def _stream_chunks(provider: OpenAIProvider) -> list[dict]:
 # ---------------------------------------------------------------- modellen
 
 
-def test_modellen_worden_gesorteerd_en_gefilterd(nep_openai: NepOpenAI) -> None:
+def test_models_are_sorted_and_filtered(nep_openai: NepOpenAI) -> None:
     modellen = asyncio.run(_provider(nep_openai).list_models())
 
     assert modellen == ["alfa", "zeta"]
     assert nep_openai.autorisatie == "Bearer geheim"
 
 
-def test_modellen_zonder_sleutel_stuurt_geen_autorisatie(nep_openai: NepOpenAI) -> None:
+def test_models_without_key_sends_no_authorisation(nep_openai: NepOpenAI) -> None:
     asyncio.run(_provider(nep_openai, key=None).list_models())
 
     assert nep_openai.autorisatie is None
@@ -169,9 +169,7 @@ def test_modellen_zonder_sleutel_stuurt_geen_autorisatie(nep_openai: NepOpenAI) 
         (500, "status 500"),
     ],
 )
-def test_statusfouten_worden_begrijpelijk(
-    nep_openai: NepOpenAI, status: int, verwacht: str
-) -> None:
+def test_status_errors_become_readable(nep_openai: NepOpenAI, status: int, verwacht: str) -> None:
     nep_openai.models_status = status
 
     with pytest.raises(ProviderError) as info:
@@ -180,7 +178,7 @@ def test_statusfouten_worden_begrijpelijk(
     assert verwacht.lower() in str(info.value).lower()
 
 
-def test_onbereikbare_provider() -> None:
+def test_unreachable_provider() -> None:
     with pytest.raises(ProviderError) as info:
         asyncio.run(OpenAIProvider("http://127.0.0.1:9", None, MODEL).list_models())
 
@@ -190,7 +188,7 @@ def test_onbereikbare_provider() -> None:
 # ---------------------------------------------------------------- streamen
 
 
-def test_stream_verzamelt_tekst_en_done(nep_openai: NepOpenAI) -> None:
+def test_stream_collects_text_and_done(nep_openai: NepOpenAI) -> None:
     chunks = _stream_chunks(_provider(nep_openai))
 
     text = "".join(chunk.get("text", "") for chunk in chunks)
@@ -198,7 +196,7 @@ def test_stream_verzamelt_tekst_en_done(nep_openai: NepOpenAI) -> None:
     assert chunks[-1] == {"done": True}
 
 
-def test_stream_stopt_bij_done_marker(nep_openai: NepOpenAI) -> None:
+def test_stream_stops_at_done_marker(nep_openai: NepOpenAI) -> None:
     nep_openai.chat_lines = [
         b'data: {"choices":[{"delta":{"content":"Hoi"}}]}',
         b"data: [DONE]",
@@ -210,7 +208,7 @@ def test_stream_stopt_bij_done_marker(nep_openai: NepOpenAI) -> None:
     assert chunks[-1] == {"done": True}
 
 
-def test_stream_slaat_kapotte_regels_over(nep_openai: NepOpenAI) -> None:
+def test_stream_skips_broken_lines(nep_openai: NepOpenAI) -> None:
     nep_openai.chat_lines = [
         b": keep-alive",
         b"data: geen json",
@@ -227,7 +225,7 @@ def test_stream_slaat_kapotte_regels_over(nep_openai: NepOpenAI) -> None:
     ("status", "verwacht"),
     [(401, "API-sleutel"), (429, "te veel verzoeken"), (500, "status 500")],
 )
-def test_stream_statusfouten(nep_openai: NepOpenAI, status: int, verwacht: str) -> None:
+def test_stream_status_errors(nep_openai: NepOpenAI, status: int, verwacht: str) -> None:
     nep_openai.chat_status = status
 
     with pytest.raises(ProviderError) as info:
@@ -255,7 +253,7 @@ def test_stream_timeout(nep_openai: NepOpenAI) -> None:
     assert "niet op tijd" in str(info.value)
 
 
-def test_stream_verbindingsfout() -> None:
+def test_stream_connection_error() -> None:
     with pytest.raises(ProviderError) as info:
         _stream_chunks(OpenAIProvider("http://127.0.0.1:9", None, MODEL))
 
@@ -265,7 +263,7 @@ def test_stream_verbindingsfout() -> None:
 # ---------------------------------------------------------------- Ollama-provider
 
 
-def test_ollama_provider_wikkelt_fouten(fake_ollama, monkeypatch) -> None:
+def test_ollama_provider_wraps_errors(fake_ollama, monkeypatch) -> None:
     provider = providers.OllamaProvider("http://127.0.0.1:9", MODEL)
 
     with pytest.raises(ProviderError):
@@ -285,7 +283,7 @@ def test_ollama_provider_wikkelt_fouten(fake_ollama, monkeypatch) -> None:
         )
 
 
-def test_ollama_provider_streamt_genormaliseerd(fake_ollama) -> None:
+def test_ollama_provider_streams_normalised(fake_ollama) -> None:
     provider = providers.OllamaProvider(fake_ollama.base_url, "llama3.2")
 
     chunks = asyncio.run(
@@ -309,14 +307,14 @@ def test_ollama_provider_streamt_genormaliseerd(fake_ollama) -> None:
 # ---------------------------------------------------------------- registry
 
 
-def test_registry_bevat_alleen_ollama_zonder_openai(monkeypatch) -> None:
+def test_registry_contains_only_ollama_without_openai(monkeypatch) -> None:
     patch = dataclasses.replace(real_settings, openai_base_url="")
     monkeypatch.setattr("app.providers.settings", patch)
 
     assert list(bouw_providers()) == ["ollama"]
 
 
-def test_registry_voegt_openai_toe(monkeypatch) -> None:
+def test_registry_adds_openai(monkeypatch) -> None:
     patch = dataclasses.replace(
         real_settings,
         openai_base_url="http://127.0.0.1:9",
@@ -328,7 +326,7 @@ def test_registry_voegt_openai_toe(monkeypatch) -> None:
     assert set(bouw_providers()) == {"ollama", "openai"}
 
 
-def test_status_meldt_ontbrekend_model(fake_ollama, monkeypatch) -> None:
+def test_status_reports_missing_model(fake_ollama, monkeypatch) -> None:
     patch = dataclasses.replace(
         real_settings,
         ollama_base_url=fake_ollama.base_url,
@@ -344,7 +342,7 @@ def test_status_meldt_ontbrekend_model(fake_ollama, monkeypatch) -> None:
     assert "bestaat-niet" in statuses[0].detail
 
 
-def test_status_meldt_onbereikbare_provider(monkeypatch) -> None:
+def test_status_reports_unreachable_provider(monkeypatch) -> None:
     patch = dataclasses.replace(
         real_settings,
         ollama_base_url="http://127.0.0.1:9",

@@ -27,6 +27,13 @@ const gesprekTitel = titelVoorBericht(inhoud)
 .\stop.cmd
 ```
 
+## CI
+
+De workflow draait **alleen op pull requests** en op handmatige start
+(Actions → CI → Run workflow). Een push naar `main` kost dus geen
+CI-minuten. Zolang een PR open staat, draait CI wel bij elke nieuwe push
+naar die branch — dat is het `synchronize`-event van de PR.
+
 ## Kwaliteit
 
 Alles wat CI doet, kan lokaal met één commando:

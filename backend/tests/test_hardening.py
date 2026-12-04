@@ -41,7 +41,7 @@ def _chat(client: TestClient, **extra: object):
 # ---------------------------------------------------------------- rate limiting
 
 
-def test_limiet_geeft_429_met_retry_after(test_client: TestClient, monkeypatch) -> None:
+def test_limit_returns_429_with_retry_after(test_client: TestClient, monkeypatch) -> None:
     use_settings(monkeypatch, rate_limit_per_minute=2)
 
     assert _chat(test_client).status_code == 200
@@ -54,14 +54,14 @@ def test_limiet_geeft_429_met_retry_after(test_client: TestClient, monkeypatch) 
     assert "Te veel verzoeken" in derde.json()["detail"]
 
 
-def test_limiet_nul_schakelt_de_teller_uit(test_client: TestClient, monkeypatch) -> None:
+def test_zero_limit_disables_counter(test_client: TestClient, monkeypatch) -> None:
     use_settings(monkeypatch, rate_limit_per_minute=0)
 
     for _ in range(4):
         assert _chat(test_client).status_code == 200
 
 
-def test_elke_client_heeft_een_eigen_teller(test_client: TestClient, monkeypatch) -> None:
+def test_each_client_has_own_counter(test_client: TestClient, monkeypatch) -> None:
     use_settings(monkeypatch, rate_limit_per_minute=1)
 
     eerste = {"X-Forwarded-For": "1.1.1.1"}
@@ -72,22 +72,22 @@ def test_elke_client_heeft_een_eigen_teller(test_client: TestClient, monkeypatch
     assert _chat(test_client, headers=tweede).status_code == 200
 
 
-def test_sleutel_gebruikt_eerste_forwarded_adres() -> None:
+def test_key_uses_first_forwarded_address() -> None:
     request = _request({"x-forwarded-for": " 9.9.9.9 , 10.0.0.1"})
     assert ratelimit.client_key(request) == "9.9.9.9"
 
 
-def test_sleutel_valt_terug_op_client_bij_lege_header() -> None:
+def test_key_falls_back_to_client_on_empty_header() -> None:
     request = _request({"x-forwarded-for": "   "}, client=("7.7.7.7", 1234))
     assert ratelimit.client_key(request) == "7.7.7.7"
 
 
-def test_sleutel_zonder_client() -> None:
+def test_key_without_client() -> None:
     request = _request(client=None)
     assert ratelimit.client_key(request) == "onbekend"
 
 
-def test_reset_maakt_de_teller_leeg() -> None:
+def test_reset_clears_counter() -> None:
     ratelimit.reset()
     assert ratelimit._history == {}
 
@@ -95,7 +95,7 @@ def test_reset_maakt_de_teller_leeg() -> None:
 # ---------------------------------------------------------------- headers
 
 
-def test_beveiligingsheaders_staan_op_elke_respons(test_client: TestClient) -> None:
+def test_security_headers_on_every_response(test_client: TestClient) -> None:
     response = test_client.get("/api/health")
 
     assert response.status_code == 200
@@ -105,7 +105,7 @@ def test_beveiligingsheaders_staan_op_elke_respons(test_client: TestClient) -> N
     assert "microphone=()" in response.headers["Permissions-Policy"]
 
 
-def test_teller_vervalt_na_een_minuut(test_client: TestClient, monkeypatch) -> None:
+def test_counter_expires_after_a_minute(test_client: TestClient, monkeypatch) -> None:
     use_settings(monkeypatch, rate_limit_per_minute=1)
     monkeypatch.setattr("app.ratelimit.time.monotonic", lambda: 1000.0)
 
