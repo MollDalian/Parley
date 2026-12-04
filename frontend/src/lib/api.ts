@@ -46,8 +46,8 @@ function framePayload(raw: string): { event: string; data: Record<string, unknow
 }
 
 /**
- * Stuurt het gesprek naar POST /api/chat en leest de SSE-stream uit.
- * Gooit een ApiError bij een fout die de server niet als `error`-event stuurde.
+ * Sends the conversation to POST /api/chat and reads the SSE stream.
+ * Throws ApiError for a failure the server did not send as an `error` event.
  */
 export async function streamChat(
   messages: ChatMessage[],
@@ -85,7 +85,7 @@ export async function streamChat(
       const payload = (await response.json()) as { detail?: unknown }
       if (typeof payload.detail === 'string') detail = payload.detail
     } catch {
-      /* geen JSON-body */
+      /* no JSON body */
     }
     throw new ApiError(detail)
   }

@@ -39,3 +39,6 @@ htmlcov/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# tijdelijke bestanden van bewerkgereedschap
+backend/tmp*

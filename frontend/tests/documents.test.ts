@@ -16,7 +16,7 @@ function stub(response: Response) {
   return async () => response
 }
 
-test('listDocuments haalt de documenten op', async (t) => {
+test('listDocuments fetches the documents', async (t) => {
   t.mock.method(globalThis, 'fetch', stub(Response.json([DOCUMENT])))
 
   const documenten = await listDocuments()
@@ -25,7 +25,7 @@ test('listDocuments haalt de documenten op', async (t) => {
   assert.equal(documenten[0].name, 'notitie.txt')
 })
 
-test('uploadDocument verstuurt het bestand als FormData', async (t) => {
+test('uploadDocument sends the file as FormData', async (t) => {
   let verstuurd: RequestInit | undefined
   t.mock.method(globalThis, 'fetch', async (_url: string, init?: RequestInit) => {
     verstuurd = init
@@ -40,13 +40,13 @@ test('uploadDocument verstuurt het bestand als FormData', async (t) => {
   assert.equal((verstuurd?.body as FormData).get('file'), bestand)
 })
 
-test('deleteDocument accepteert een lege 204', async (t) => {
+test('deleteDocument accepts an empty 204', async (t) => {
   t.mock.method(globalThis, 'fetch', stub(new Response(null, { status: 204 })))
 
   assert.equal(await deleteDocument('d1'), undefined)
 })
 
-test('fouten worden een ApiError met de servermelding', async (t) => {
+test('errors become an ApiError with the server message', async (t) => {
   t.mock.method(
     globalThis,
     'fetch',

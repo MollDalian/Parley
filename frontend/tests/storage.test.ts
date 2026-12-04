@@ -40,7 +40,7 @@ function installStorage(storage: Storage = new MemoryStorage()): Storage {
   return storage
 }
 
-test('thema wordt bewaard en gevalideerd', () => {
+test('theme is stored and validated', () => {
   const storage = installStorage()
 
   assert.equal(loadTheme(), null)
@@ -51,7 +51,7 @@ test('thema wordt bewaard en gevalideerd', () => {
   assert.equal(loadTheme(), null)
 })
 
-test('laatste gesprek wordt bewaard en gewist', () => {
+test('last conversation is stored and cleared', () => {
   installStorage()
 
   assert.equal(loadLastConversation(), null)
@@ -62,7 +62,7 @@ test('laatste gesprek wordt bewaard en gewist', () => {
   assert.equal(loadLastConversation(), null)
 })
 
-test('kapotte opslag levert null op in plaats van een crash', () => {
+test('broken storage returns null instead of crashing', () => {
   installStorage({
     getItem(): string | null {
       throw new Error('geblokkeerd')

@@ -55,7 +55,7 @@ const FRAMES = [
   'event: done\ndata: {"model":"llama3.2","chars":12,"eval_count":7}\n\n',
 ]
 
-test('fetchHealth geeft de JSON-status terug', async (t) => {
+test('fetchHealth returns the JSON status', async (t) => {
   const health: HealthInfo = {
     status: 'ok',
     model: 'llama3.2',
@@ -76,7 +76,7 @@ test('fetchHealth geeft de JSON-status terug', async (t) => {
   assert.deepEqual(result.models, ['llama3.2'])
 })
 
-test('fetchHealth gooit ApiError bij een foutstatus', async (t) => {
+test('fetchHealth throws ApiError on an error status', async (t) => {
   stubFetch(t, () => new Response('kapot', { status: 500 }))
   await assert.rejects(fetchHealth(), (error: unknown) => {
     assert.ok(error instanceof ApiError)
@@ -85,7 +85,7 @@ test('fetchHealth gooit ApiError bij een foutstatus', async (t) => {
   })
 })
 
-test('streamChat leest frames die over chunk-grenzen heen vallen', async (t) => {
+test('streamChat reads frames split across chunk boundaries', async (t) => {
   stubFetch(t, () => streamResponse(splitEvery(FRAMES.join(''), 7)))
 
   let model = ''
@@ -114,7 +114,7 @@ test('streamChat leest frames die over chunk-grenzen heen vallen', async (t) => 
   assert.equal(doneCalls[0].eval_count, 7)
 })
 
-test('streamChat accepteert CRLF-frames', async (t) => {
+test('streamChat accepts CRLF frames', async (t) => {
   const withCrlf = FRAMES.join('').replace(/\n/g, '\r\n')
   stubFetch(t, () => streamResponse([withCrlf]))
 
@@ -127,7 +127,7 @@ test('streamChat accepteert CRLF-frames', async (t) => {
   assert.equal(text, 'Hallo wereld')
 })
 
-test('streamChat stuurt alleen geldige berichten en het gekozen model', async (t) => {
+test('streamChat sends only valid messages and the chosen model', async (t) => {
   const bodies: SentBody[] = []
   stubFetch(t, (_url, init) => {
     bodies.push(JSON.parse(String(init?.body)) as SentBody)
@@ -156,7 +156,7 @@ test('streamChat stuurt alleen geldige berichten en het gekozen model', async (t
   )
 })
 
-test('streamChat laat model weg als er geen is gekozen', async (t) => {
+test('streamChat omits the model when none is chosen', async (t) => {
   const bodies: SentBody[] = []
   stubFetch(t, (_url, init) => {
     bodies.push(JSON.parse(String(init?.body)) as SentBody)
@@ -172,7 +172,7 @@ test('streamChat laat model weg als er geen is gekozen', async (t) => {
   assert.equal('model' in bodies[0], false)
 })
 
-test('streamChat stuurt conversation_id mee', async (t) => {
+test('streamChat sends conversation_id', async (t) => {
   const bodies: SentBody[] = []
   stubFetch(t, (_url, init) => {
     bodies.push(JSON.parse(String(init?.body)) as SentBody)
@@ -188,7 +188,7 @@ test('streamChat stuurt conversation_id mee', async (t) => {
   assert.equal(bodies[0].conversation_id, 'abc-123')
 })
 
-test('streamChat stuurt de provider mee', async (t) => {
+test('streamChat sends the provider', async (t) => {
   const bodies: SentBody[] = []
   stubFetch(t, (_url, init) => {
     bodies.push(JSON.parse(String(init?.body)) as SentBody)
@@ -203,7 +203,7 @@ test('streamChat stuurt de provider mee', async (t) => {
 
   assert.equal(bodies[0].provider, 'openai')
 })
-test('streamChat stuurt regenerate mee', async (t) => {
+test('streamChat sends regenerate', async (t) => {
   const bodies: SentBody[] = []
   stubFetch(t, (_url, init) => {
     bodies.push(JSON.parse(String(init?.body)) as SentBody)
@@ -220,7 +220,7 @@ test('streamChat stuurt regenerate mee', async (t) => {
   assert.equal(bodies[0].regenerate, true)
 })
 
-test('streamChat vertaalt een error-event naar ApiError', async (t) => {
+test('streamChat turns an error event into ApiError', async (t) => {
   stubFetch(t, () =>
     streamResponse(['event: error\ndata: {"message":"Model is niet geïnstalleerd."}\n\n']),
   )
@@ -235,7 +235,7 @@ test('streamChat vertaalt een error-event naar ApiError', async (t) => {
   )
 })
 
-test('streamChat gebruikt de detail-tekst uit een JSON-foutrespons', async (t) => {
+test('streamChat uses the detail text from a JSON error response', async (t) => {
   stubFetch(
     t,
     () => new Response(JSON.stringify({ detail: 'Het gesprek is te lang.' }), { status: 413 }),
@@ -251,7 +251,7 @@ test('streamChat gebruikt de detail-tekst uit een JSON-foutrespons', async (t) =
   )
 })
 
-test('streamChat valt terug op de statuscode zonder JSON-body', async (t) => {
+test('streamChat falls back to the status code without a JSON body', async (t) => {
   stubFetch(t, () => new Response('geen json', { status: 502 }))
 
   await assert.rejects(

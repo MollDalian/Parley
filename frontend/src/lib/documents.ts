@@ -14,7 +14,7 @@ async function verzoek<T>(pad: string, opties: RequestInit = {}): Promise<T> {
       const data = (await response.json()) as { detail?: string }
       if (typeof data.detail === 'string') detail = data.detail
     } catch {
-      /* geen JSON-body */
+      /* no JSON body */
     }
     throw new ApiError(detail)
   }

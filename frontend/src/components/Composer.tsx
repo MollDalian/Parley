@@ -40,7 +40,7 @@ export function Composer({
   onUpload,
 }: ComposerProps) {
   const bestandRef = useRef<HTMLInputElement>(null)
-  // Tekstveld groeit mee met de inhoud, tot een maximum.
+  // The text field grows with the content, up to a maximum.
   useEffect(() => {
     const element = textareaRef.current
     if (!element) return
