@@ -415,8 +415,6 @@ export default function App() {
           health={health}
           healthError={healthError}
           provider={provider}
-          model={model}
-          onModelChange={kiesModel}
           theme={theme}
           onToggleTheme={toggleTheme}
           onNewChat={nieuwGesprek}
@@ -509,6 +507,10 @@ export default function App() {
           streaming={streaming}
           maxChars={maxChars}
           textareaRef={textareaRef}
+          providers={health?.providers ?? []}
+          provider={provider}
+          model={model}
+          onModelChange={kiesModel}
         />
       </div>
     </div>
