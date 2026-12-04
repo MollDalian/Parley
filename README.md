@@ -113,9 +113,14 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
+Pytest draait standaard met coverage (regels én branches) en **faalt onder 100%**.
+Even snel zonder coverage: `pytest --no-cov`.
+
 Dekt: health (bereikbaar, onbereikbaar, ontbrekend model), modellen-endpoint,
 volledige SSE-stream, systeemprompt en generatie-opties, foutpad bij onbekend
-model, invoervalidatie (400/413/422) en SSE-framing.
+model, invoervalidatie (400/413/422), alle foutpaden van de Ollama-client
+(timeout, verbinding, serverfout, kapotte regels), de SSE-generator en het
+serveren van de gebouwde frontend.
 
 ### Frontend (Node-testrunner)
 

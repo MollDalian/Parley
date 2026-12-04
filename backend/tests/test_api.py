@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.config import settings as real_settings
-from app.main import _sse, app, model_beschikbaar
+from app.main import _event_stream, _sse, app, model_beschikbaar, mount_frontend
 from conftest import FINAL_TEXT, MODEL, FakeOllama, use_settings
 
 USER = {"role": "user", "content": "Hoi"}
@@ -221,3 +223,109 @@ def test_sse_frame_escapet_newlines() -> None:
     assert "\n\n" not in frame[:-2]
     payload = json.loads(frame.split("data:", 1)[1].strip())
     assert payload["text"] == "regel 1\nregel 2"
+
+
+# ---------------------------------------------------------------- SSE-generator
+
+
+def nep_stream(*chunks: dict, fout: BaseException | None = None):
+    """Vervangt app.main.stream_chat in tests."""
+
+    async def generator(*args, **kwargs):
+        for chunk in chunks:
+            yield chunk
+        if fout is not None:
+            raise fout
+
+    return generator
+
+
+async def _verzamel(gen) -> list[str]:
+    return [frame async for frame in gen]
+
+
+def parse_frames(frames: list[str]) -> list[tuple[str, dict]]:
+    events: list[tuple[str, dict]] = []
+    for frame in frames:
+        event = "message"
+        data: list[str] = []
+        for line in frame.split("\n"):
+            if line.startswith("event:"):
+                event = line[6:].strip()
+            elif line.startswith("data:"):
+                data.append(line[5:].strip())
+        if data:
+            events.append((event, json.loads("\n".join(data))))
+    return events
+
+
+def draai_generator(model: str = MODEL) -> list[tuple[str, dict]]:
+    return parse_frames(asyncio.run(_verzamel(_event_stream(model, [USER], 0.7))))
+
+
+def test_event_stream_rondt_af_zonder_done_chunk(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.main.stream_chat",
+        nep_stream({"message": {"content": "Hoi"}, "done": False}),
+    )
+
+    events = draai_generator()
+
+    assert [soort for soort, _ in events] == ["start", "delta", "done"]
+    assert events[-1][1]["chars"] == 3
+
+
+def test_event_stream_vangt_onverwachte_fout(monkeypatch) -> None:
+    monkeypatch.setattr("app.main.stream_chat", nep_stream(fout=RuntimeError("boem")))
+
+    events = draai_generator()
+
+    assert [soort for soort, _ in events] == ["start", "error"]
+    assert "boem" in events[-1][1]["message"]
+
+
+def test_event_stream_geeft_cancellatie_door(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.main.stream_chat",
+        nep_stream(fout=asyncio.CancelledError()),
+    )
+
+    with pytest.raises(asyncio.CancelledError):
+        draai_generator()
+
+
+# ---------------------------------------------------------------- statische frontend
+
+
+def test_root_zonder_build_verwijst_naar_de_api(test_client: TestClient) -> None:
+    response = test_client.get("/")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["docs"] == "/docs"
+    assert "npm run dev" in data["frontend"]
+
+
+def test_root_serveert_gebouwde_frontend(test_client: TestClient, monkeypatch, werkmap) -> None:
+    dist = werkmap / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<h1>hoi</h1>", encoding="utf-8")
+    use_settings(monkeypatch, frontend_dist=dist)
+
+    response = test_client.get("/")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert "hoi" in response.text
+
+
+def test_mount_frontend_alleen_als_map_bestaat(werkmap) -> None:
+    andere_app = FastAPI()
+    dist = werkmap / "dist"
+
+    assert mount_frontend(andere_app, dist) is False
+
+    dist.mkdir()
+    (dist / "index.html").write_text("<html></html>", encoding="utf-8")
+
+    assert mount_frontend(andere_app, dist) is True
