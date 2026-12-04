@@ -1,0 +1,21 @@
+# Blueprint voor Render: leest deze repo en bouwt de Dockerfile.
+# Zet OPENAI_API_KEY in het Render-dashboard; de rest staat hieronder.
+services:
+  - type: web
+    name: chat-ai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: OPENAI_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: OPENAI_MODEL
+        value: llama-3.3-70b-versatile
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "10"
+      - key: LLM_MAX_TOKENS
+        value: "512"

@@ -5,13 +5,13 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import anyio
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -23,6 +23,7 @@ from .config import settings
 from .db import get_session
 from .models import Conversation
 from .providers import ProviderError
+from .ratelimit import begrens
 from .schemas import ConversationCreate, ConversationDetail, ConversationOut, ConversationUpdate
 
 logger = logging.getLogger("chat.api")
@@ -36,6 +37,20 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Chat AI API", version=__version__, lifespan=lifespan)
+
+
+@app.middleware("http")
+async def beveiligingsheaders(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Basishygiëne voor een publiek bereikbare demo."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    return response
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -61,7 +76,7 @@ class ChatRequest(BaseModel):
 
 
 def _sse(event: str, data: dict[str, Any]) -> str:
-    """EÃ©n Server-Sent Event. JSON voorkomt dat newlines het frame breken."""
+    """Eén Server-Sent Event. JSON voorkomt dat newlines het frame breken."""
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
@@ -200,6 +215,7 @@ async def _event_stream(
 async def chat(
     payload: ChatRequest,
     sessie: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[None, Depends(begrens)] = None,
 ) -> StreamingResponse:
     if payload.messages[-1].role != "user":
         raise HTTPException(
@@ -369,7 +385,7 @@ async def root() -> Response:
 
 
 def mount_frontend(application: FastAPI, dist: Path) -> bool:
-    """Serveert de gebouwde frontend als die bestaat (productiemodus, Ã©Ã©n poort)."""
+    """Serveert de gebouwde frontend als die bestaat (productiemodus, één poort)."""
     if not dist.is_dir():
         return False
     application.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
