@@ -36,6 +36,13 @@ def _float(name: str, default: float) -> float:
         return default
 
 
+def _bool(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in {"1", "true", "ja", "yes", "on"}
+
+
 def _origins(raw: str) -> tuple[str, ...]:
     items = [o.strip() for o in raw.split(",") if o.strip()]
     return tuple(items)
@@ -65,6 +72,9 @@ class Settings:
     embed_model: str = os.getenv("EMBED_MODEL", "nomic-embed-text")
     max_document_chars: int = _int("MAX_DOCUMENT_CHARS", 200_000)
     max_upload_bytes: int = _int("MAX_UPLOAD_BYTES", 25_000_000)
+    ocr_enabled: bool = _bool("OCR_ENABLED", True)
+    ocr_language: str = os.getenv("OCR_LANGUAGE", "nld+eng")
+    ocr_max_pages: int = _int("OCR_MAX_PAGES", 20)
     rag_chunks: int = _int("RAG_CHUNKS", 4)
     max_input_chars: int = _int("MAX_INPUT_CHARS", 24_000)
     max_messages: int = _int("MAX_MESSAGES", 60)

@@ -216,6 +216,7 @@ def use_settings(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> None:
     monkeypatch.setattr("app.providers.settings", patched)
     monkeypatch.setattr("app.ratelimit.settings", patched)
     monkeypatch.setattr("app.embeddings.settings", patched)
+    monkeypatch.setattr("app.ocr.settings", patched)
 
 
 @pytest.fixture()

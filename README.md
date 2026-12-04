@@ -245,8 +245,9 @@ Code is Engels, de interface en documentatie zijn Nederlands. Zie
 In de zijbalk staat een lijst met documenten; met de prullenbak haal je er een weg
 (de bijbehorende chunks verdwijnen mee).
 
-Scans zonder tekstlaag en PDF's met een wachtwoord worden met een eigen melding
-geweigerd; OCR wordt nog niet ondersteund.
+Een scan zonder tekstlaag wordt met **OCR** gelezen zodra Tesseract is
+geïnstalleerd (`winget install UB-Mannheim.TesseractOCR`). Zonder Tesseract
+krijg je een melding met die opdracht; de rest van de app werkt gewoon.
 
 Een groot bestand wordt niet geweigerd: tot 25 MB wordt de tekst uitgelezen en op
 `MAX_DOCUMENT_CHARS` (200.000 tekens) afgekapt. In de zijbalk staat dan
@@ -347,6 +348,9 @@ Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).
 | `EMBED_MODEL`       | `nomic-embed-text`        | Ollama-model voor document-embeddings      |
 | `RAG_CHUNKS`        | `4`                       | Aantal fragmenten dat per vraag wordt gebruikt |
 | `MAX_UPLOAD_BYTES`  | `25000000`                | Maximale bestandsgrootte van een upload     |
+| `OCR_ENABLED`       | `true`                    | Scans met Tesseract lezen                   |
+| `OCR_LANGUAGE`      | `nld+eng`                 | Tesseract-talen voor herkenning             |
+| `OCR_MAX_PAGES`     | `20`                      | Hoeveel pagina's per scan worden gelezen    |
 | `MAX_INPUT_CHARS`   | `24000`                   | Maximale totale invoer per verzoek         |
 | `MAX_MESSAGES`      | `60`                      | Maximaal aantal berichten per verzoek      |
 | `SYSTEM_PROMPT`     | Nederlandse assistent     | Systeemprompt (optioneel)                  |
