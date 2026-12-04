@@ -19,19 +19,19 @@ function statusOf(health: HealthInfo | null, healthError: string | null, provide
     return { tone: 'idle', label: 'Verbinden…' }
   }
 
-  const actief = actieveProvider(health, provider)
-  if (actief) {
-    if (!actief.reachable) {
+  const active = actieveProvider(health, provider)
+  if (active) {
+    if (!active.reachable) {
       return {
         tone: 'off',
-        label: `${actief.label} offline`,
-        title: actief.detail ?? undefined,
+        label: `${active.label} offline`,
+        title: active.detail ?? undefined,
       }
     }
-    if (actief.detail) {
-      return { tone: 'warn', label: 'Model ontbreekt', title: actief.detail }
+    if (active.detail) {
+      return { tone: 'warn', label: 'Model ontbreekt', title: active.detail }
     }
-    return { tone: 'ok', label: 'Verbonden', title: `${actief.label}: ${actief.default_model}` }
+    return { tone: 'ok', label: 'Verbonden', title: `${active.label}: ${active.default_model}` }
   }
 
   if (!health.ollama_reachable) {

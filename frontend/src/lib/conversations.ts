@@ -26,7 +26,7 @@ export interface ConversationDetail extends ConversationSummary {
   messages: ServerMessage[]
 }
 
-async function vraag<T>(url: string, init?: RequestInit): Promise<T> {
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
@@ -44,29 +44,29 @@ async function vraag<T>(url: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T
 }
 
-export function listConversations(zoek?: string): Promise<ConversationSummary[]> {
+export function listConversations(search?: string): Promise<ConversationSummary[]> {
   const params = new URLSearchParams()
-  if (zoek?.trim()) params.set('q', zoek.trim())
+  if (search?.trim()) params.set('q', search.trim())
   const query = params.toString()
-  return vraag<ConversationSummary[]>(`/api/conversations${query ? `?${query}` : ''}`)
+  return request<ConversationSummary[]>(`/api/conversations${query ? `?${query}` : ''}`)
 }
 
 export function createConversation(title?: string): Promise<ConversationSummary> {
-  return vraag<ConversationSummary>('/api/conversations', {
+  return request<ConversationSummary>('/api/conversations', {
     method: 'POST',
     body: JSON.stringify(title ? { title } : {}),
   })
 }
 
 export function getConversation(id: string): Promise<ConversationDetail> {
-  return vraag<ConversationDetail>(`/api/conversations/${id}`)
+  return request<ConversationDetail>(`/api/conversations/${id}`)
 }
 
 export function updateConversation(
   id: string,
   patch: { title?: string; pinned?: boolean; model?: string },
 ): Promise<ConversationSummary> {
-  return vraag<ConversationSummary>(`/api/conversations/${id}`, {
+  return request<ConversationSummary>(`/api/conversations/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(patch),
   })
@@ -87,24 +87,24 @@ export function exportUrl(id: string, formaat: 'md' | 'json' = 'md'): string {
  * Zelfde regel als de backend: titel uit het eerste bericht, ingekort.
  * Zo staat de titel meteen in de zijbalk in plaats van pas na een verversing.
  */
-export function titelVoorBericht(tekst: string, breedte = 60): string {
+export function titleForMessage(tekst: string, breedte = 60): string {
   const schoon = tekst.replace(/\s+/g, ' ').trim()
   if (!schoon) return 'Nieuw gesprek'
   return schoon.length <= breedte ? schoon : `${schoon.slice(0, breedte).trimEnd()}…`
 }
 
 /** Zet een bericht van de server om naar de vorm die de UI gebruikt. */
-export function alsChatBericht(bericht: ServerMessage, index: number): ChatMessage {
-  const tijd = Date.parse(bericht.created_at)
+export function asChatMessage(message: ServerMessage, index: number): ChatMessage {
+  const tijd = Date.parse(message.created_at)
 
   return {
-    id: bericht.id || `server-${index}`,
-    role: bericht.role === 'assistant' ? 'assistant' : 'user',
-    content: bericht.content,
+    id: message.id || `server-${index}`,
+    role: message.role === 'assistant' ? 'assistant' : 'user',
+    content: message.content,
     createdAt: Number.isNaN(tijd) ? Date.now() : tijd,
-    error: bericht.error ?? undefined,
-    stopped: bericht.stopped,
-    model: bericht.model ?? undefined,
-    sources: bericht.sources ?? [],
+    error: message.error ?? undefined,
+    stopped: message.stopped,
+    model: message.model ?? undefined,
+    sources: message.sources ?? [],
   }
 }

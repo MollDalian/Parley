@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { loadLaatsteGesprek, loadTheme, saveLaatsteGesprek, saveTheme } from '../src/lib/storage.ts'
+import {
+  loadLastConversation,
+  loadTheme,
+  saveLastConversation,
+  saveTheme,
+} from '../src/lib/storage.ts'
 
 class MemoryStorage implements Storage {
   private readonly store = new Map<string, string>()
@@ -49,12 +54,12 @@ test('thema wordt bewaard en gevalideerd', () => {
 test('laatste gesprek wordt bewaard en gewist', () => {
   installStorage()
 
-  assert.equal(loadLaatsteGesprek(), null)
-  saveLaatsteGesprek('abc-123')
-  assert.equal(loadLaatsteGesprek(), 'abc-123')
+  assert.equal(loadLastConversation(), null)
+  saveLastConversation('abc-123')
+  assert.equal(loadLastConversation(), 'abc-123')
 
-  saveLaatsteGesprek(null)
-  assert.equal(loadLaatsteGesprek(), null)
+  saveLastConversation(null)
+  assert.equal(loadLastConversation(), null)
 })
 
 test('kapotte opslag levert null op in plaats van een crash', () => {
@@ -78,7 +83,7 @@ test('kapotte opslag levert null op in plaats van een crash', () => {
   } as Storage)
 
   assert.equal(loadTheme(), null)
-  assert.equal(loadLaatsteGesprek(), null)
+  assert.equal(loadLastConversation(), null)
   saveTheme('light')
-  saveLaatsteGesprek('x')
+  saveLastConversation('x')
 })

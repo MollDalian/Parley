@@ -28,7 +28,7 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
     [providers],
   )
 
-  const actiefLabel = providers.find((item) => item.name === provider)?.label ?? ''
+  const activeLabel = providers.find((item) => item.name === provider)?.label ?? ''
 
   useEffect(() => {
     if (!open) return
@@ -77,7 +77,7 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
     items[volgende]?.focus()
   }
 
-  function kies(naam: string, gekozen: string) {
+  function choose(naam: string, gekozen: string) {
     onModelChange(naam, gekozen)
     setOpen(false)
     triggerRef.current?.focus()
@@ -96,7 +96,7 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
         onClick={() => setOpen((huidig) => !huidig)}
       >
         <span className="model-trigger__naam">{model}</span>
-        {actiefLabel && <span className="model-trigger__meta">{actiefLabel}</span>}
+        {activeLabel && <span className="model-trigger__meta">{activeLabel}</span>}
         <ChevronDownIcon size={13} />
       </button>
 
@@ -125,7 +125,7 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
                       role="menuitemradio"
                       aria-checked={gekozen}
                       className="model-menu__item"
-                      onClick={() => kies(item.name, naam)}
+                      onClick={() => choose(item.name, naam)}
                     >
                       <span>{naam}</span>
                       {gekozen && <CheckIcon size={15} />}
