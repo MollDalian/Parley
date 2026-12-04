@@ -13,7 +13,10 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
   naar Markdown of JSON.
 - `POST /api/chat` accepteert een `conversation_id` en bewaart dan het nieuwe
   bericht en het antwoord; de titel komt automatisch uit het eerste bericht.
-- 83 backend-tests (was 49), nog steeds 100% dekking van regels en branches.
+- **Zijbalk** met gesprekken: zoeken, hernoemen, vastpinnen, verwijderen,
+  exporteren als Markdown en een knop voor een nieuw gesprek.
+- Het laatst geopende gesprek opent automatisch; thema blijft lokaal bewaard.
+- 32 frontend-tests (was 23) en 83 backend-tests, nog steeds 100% backenddekking.
 
 ### Changed
 

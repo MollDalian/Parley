@@ -17,7 +17,7 @@ Huidige stand: streaming chat met Ollama, 49 backend-tests met 100% dekking
 | Fase | Status | Afgerond |
 | --- | --- | --- |
 | 0 — Kwaliteitsfundament | **Klaar** | linting en types; pre-commit; CI; Docker; documentatie |
-| 1 — Gesprekken en geschiedenis | Loopt | database, API en opslag; zijbalk volgt |
+| 1 — Gesprekken en geschiedenis | **Klaar** | database, API, opslag en zijbalk |
 | 2 — Modelselector en providers | Open | — |
 | 3 — UX, toegankelijkheid en snelheid | Open | — |
 | 4 — Showcase-feature | Open | — |
@@ -61,10 +61,10 @@ Jouw idee, en terecht: dit is de basis van elke serieuze chat-app.
   verwijderen en export naar Markdown of JSON.
 - [x] **Titels** — automatisch uit het eerste bericht, zonder LLM.
 - [x] **Backendtests** — repository, API en opslag; 83 tests met 100% dekking.
-- [ ] **Zijbalk** — recente gesprekken, zoeken, hernoemen, vastpinnen, verwijderen
-  en "nieuw gesprek" in de frontend.
-- [ ] **localStorage** — houdt alleen nog UI-voorkeuren bij (thema, laatste gesprek).
-- [ ] **Frontendtests** — voor de gesprekken-API en het laden van een gesprek.
+- [x] **Zijbalk** — recente gesprekken, zoeken, hernoemen, vastpinnen, verwijderen,
+  exporteren en "nieuw gesprek".
+- [x] **localStorage** — houdt alleen nog thema en het laatste gesprek bij.
+- [x] **Frontendtests** — voor de gesprekken-API en het omzetten van serverberichten.
 
 **Let op:** zonder accounts is dit één gebruiker per installatie. Dat is prima —
 noem het bewust "local-first" in de README in plaats van te doen alsof het multi-user is.

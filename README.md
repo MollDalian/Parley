@@ -332,9 +332,11 @@ backend/
 frontend/
   src/
     App.tsx              # gespreksstate en streaming
-    components/          # TopBar, Composer, MessageItem, Markdown, EmptyState
+    components/          # TopBar, Sidebar, Composer, MessageItem, Markdown, EmptyState
     lib/api.ts           # SSE-parser en fetch-helpers
-    lib/storage.ts       # gesprek en thema in localStorage
+    lib/conversations.ts # gesprekken-API
+    lib/models.ts        # modelkeuze
+    lib/storage.ts       # thema en laatste gesprek
     styles.css           # design tokens, licht/donker
   tests/                 # unit-tests (node --test)
 ```
@@ -342,9 +344,11 @@ frontend/
 ## Wat er werkt
 
 - Streaming antwoorden met stop-knop en automatisch scrollen.
+- **Gesprekken in SQLite**: zijbalk met zoeken, hernoemen, vastpinnen, verwijderen
+  en exporteren naar Markdown of JSON; de titel komt uit het eerste bericht.
 - Markdown, tabellen, codeblokken met taallabel en kopieerknop.
 - Foutmeldingen met "opnieuw proberen" en een duidelijke offline-melding.
-- Gesprek en thema blijven bewaard in de browser (localStorage).
+- Thema blijft bewaard in de browser; het laatste gesprek opent automatisch.
 - Modelkeuze in de topbar zodra er meerdere modellen zijn.
 - Toegankelijk: toetsenbordnavigatie, focusringen, `aria-live` op het berichtenlog.
 
