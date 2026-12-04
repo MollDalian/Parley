@@ -2,17 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Composer } from './components/Composer'
 import { EmptyState } from './components/EmptyState'
 import { MessageItem } from './components/MessageItem'
+import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { AlertIcon, ArrowDownIcon, RefreshIcon } from './components/icons'
 import { ApiError, fetchHealth, streamChat } from './lib/api'
-import { pickModel } from './lib/models'
 import {
-  clearConversation,
-  loadConversation,
-  loadTheme,
-  saveConversation,
-  saveTheme,
-} from './lib/storage'
+  alsChatBericht,
+  createConversation,
+  deleteConversation,
+  getConversation,
+  listConversations,
+  updateConversation,
+} from './lib/conversations'
+import type { ConversationSummary } from './lib/conversations'
+import { pickModel } from './lib/models'
+import { loadLaatsteGesprek, loadTheme, saveLaatsteGesprek, saveTheme } from './lib/storage'
 import type { ChatMessage, HealthInfo, Theme } from './lib/types'
 
 const FALLBACK_MAX_INPUT_CHARS = 24_000
@@ -27,8 +31,16 @@ function systemTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
+/** Vastgepind bovenaan, daarna op laatst bijgewerkt. */
+function sorteerGesprekken(lijst: ConversationSummary[]): ConversationSummary[] {
+  return [...lijst].sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
+    return b.updated_at.localeCompare(a.updated_at)
+  })
+}
+
 export default function App() {
-  const [messages, setMessages] = useState<ChatMessage[]>(() => loadConversation())
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [health, setHealth] = useState<HealthInfo | null>(null)
@@ -36,6 +48,12 @@ export default function App() {
   const [model, setModel] = useState('')
   const [theme, setTheme] = useState<Theme>(() => loadTheme() ?? systemTheme())
   const [atBottom, setAtBottom] = useState(true)
+
+  const [gesprekken, setGesprekken] = useState<ConversationSummary[]>([])
+  const [actiefId, setActiefId] = useState<string | null>(null)
+  const [zoekterm, setZoekterm] = useState('')
+  const [ladenLijst, setLadenLijst] = useState(true)
+  const [zijbalkOpen, setZijbalkOpen] = useState(false)
 
   const abortRef = useRef<AbortController | null>(null)
   const streamingRef = useRef(false)
@@ -74,11 +92,6 @@ export default function App() {
   }, [health, model])
 
   useEffect(() => {
-    const timer = window.setTimeout(() => saveConversation(messages), 400)
-    return () => window.clearTimeout(timer)
-  }, [messages])
-
-  useEffect(() => {
     const element = scrollRef.current
     if (element && atBottomRef.current) element.scrollTop = element.scrollHeight
   }, [messages, streaming])
@@ -86,6 +99,45 @@ export default function App() {
   useEffect(() => {
     textareaRef.current?.focus()
   }, [])
+
+  const laadGesprekken = useCallback(async (zoek: string) => {
+    try {
+      setGesprekken(sorteerGesprekken(await listConversations(zoek)))
+    } catch {
+      /* lijst blijft staan; de melding bovenaan zegt genoeg */
+    } finally {
+      setLadenLijst(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => {
+        void laadGesprekken(zoekterm)
+      },
+      zoekterm ? 250 : 0,
+    )
+    return () => window.clearTimeout(timer)
+  }, [zoekterm, laadGesprekken])
+
+  const openGesprek = useCallback(async (id: string) => {
+    try {
+      const detail = await getConversation(id)
+      setActiefId(detail.id)
+      setMessages(detail.messages.map(alsChatBericht))
+      saveLaatsteGesprek(detail.id)
+      setZijbalkOpen(false)
+      atBottomRef.current = true
+      setAtBottom(true)
+    } catch {
+      saveLaatsteGesprek(null)
+    }
+  }, [])
+
+  useEffect(() => {
+    const laatste = loadLaatsteGesprek()
+    if (laatste) void openGesprek(laatste)
+  }, [openGesprek])
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
     const element = scrollRef.current
@@ -104,36 +156,70 @@ export default function App() {
     setAtBottom(isBottom)
   }
 
-  /** Start één beurt: basisgesprek + gebruikersbericht, en streamt het antwoord. */
   const startTurn = useCallback(
-    async (base: ChatMessage[], userMessage: ChatMessage) => {
+    async (tekst: string) => {
       if (streamingRef.current) return
       streamingRef.current = true
       setStreaming(true)
 
+      let gesprekId = actiefId
+      if (!gesprekId) {
+        try {
+          const nieuw = await createConversation()
+          gesprekId = nieuw.id
+          setActiefId(nieuw.id)
+          saveLaatsteGesprek(nieuw.id)
+          setGesprekken((huidig) => sorteerGesprekken([nieuw, ...huidig]))
+        } catch {
+          streamingRef.current = false
+          setStreaming(false)
+          setMessages([
+            {
+              id: newId(),
+              role: 'assistant',
+              content: '',
+              createdAt: Date.now(),
+              error: 'Kon geen nieuw gesprek aanmaken. Controleer de verbinding met de backend.',
+            },
+          ])
+          return
+        }
+      }
+
+      const basis = messages.filter((bericht) => !bericht.error)
+      const userMessage: ChatMessage = {
+        id: newId(),
+        role: 'user',
+        content: tekst,
+        createdAt: Date.now(),
+      }
       const assistantId = newId()
+
       setMessages([
-        ...base,
+        ...basis,
         userMessage,
         { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() },
       ])
+      atBottomRef.current = true
+      setAtBottom(true)
 
       const controller = new AbortController()
       abortRef.current = controller
       let received = ''
 
       try {
-        await streamChat([...base, userMessage], {
+        await streamChat([...basis, userMessage], {
           signal: controller.signal,
           model: model || undefined,
+          conversationId: gesprekId,
           callbacks: {
             onDelta: (chunk) => {
               received += chunk
-              setMessages((previous) =>
-                previous.map((message) =>
-                  message.id === assistantId
-                    ? { ...message, content: message.content + chunk }
-                    : message,
+              setMessages((vorige) =>
+                vorige.map((bericht) =>
+                  bericht.id === assistantId
+                    ? { ...bericht, content: bericht.content + chunk }
+                    : bericht,
                 ),
               )
             },
@@ -141,72 +227,65 @@ export default function App() {
         })
 
         if (!received.trim() && !controller.signal.aborted) {
-          setMessages((previous) =>
-            previous.map((message) =>
-              message.id === assistantId
-                ? { ...message, error: 'Het model gaf geen antwoord. Probeer het opnieuw.' }
-                : message,
+          setMessages((vorige) =>
+            vorige.map((bericht) =>
+              bericht.id === assistantId
+                ? { ...bericht, error: 'Het model gaf geen antwoord. Probeer het opnieuw.' }
+                : bericht,
             ),
           )
         }
       } catch (error) {
         if (controller.signal.aborted) {
-          setMessages((previous) =>
-            previous.map((message) =>
-              message.id === assistantId ? { ...message, stopped: true } : message,
+          setMessages((vorige) =>
+            vorige.map((bericht) =>
+              bericht.id === assistantId ? { ...bericht, stopped: true } : bericht,
             ),
           )
         } else {
-          const text =
+          const bericht =
             error instanceof ApiError
               ? error.message
               : 'Er ging iets mis bij het ophalen van het antwoord.'
-          setMessages((previous) =>
-            previous.map((message) =>
-              message.id === assistantId ? { ...message, error: text } : message,
-            ),
+          setMessages((vorige) =>
+            vorige.map((item) => (item.id === assistantId ? { ...item, error: bericht } : item)),
           )
         }
       } finally {
         abortRef.current = null
         streamingRef.current = false
         setStreaming(false)
+        void laadGesprekken(zoekterm)
       }
     },
-    [model],
+    [actiefId, messages, model, zoekterm, laadGesprekken],
   )
 
   const handleSend = useCallback(() => {
-    const text = draft.trim()
-    if (!text || streamingRef.current) return
+    const tekst = draft.trim()
+    if (!tekst || streamingRef.current) return
     setDraft('')
-    atBottomRef.current = true
-    setAtBottom(true)
-    const base = messages.filter((message) => !message.error)
-    void startTurn(base, { id: newId(), role: 'user', content: text, createdAt: Date.now() })
-  }, [draft, messages, startTurn])
+    void startTurn(tekst)
+  }, [draft, startTurn])
 
   const handlePick = useCallback(
     (prompt: string) => {
       if (streamingRef.current) return
-      const base = messages.filter((message) => !message.error)
-      void startTurn(base, { id: newId(), role: 'user', content: prompt, createdAt: Date.now() })
+      void startTurn(prompt)
     },
-    [messages, startTurn],
+    [startTurn],
   )
 
   const handleRetry = useCallback(
     (assistantId: string) => {
       if (streamingRef.current) return
-      const failedIndex = messages.findIndex((message) => message.id === assistantId)
-      if (failedIndex < 1) return
-      const userMessage = [...messages.slice(0, failedIndex)]
+      const index = messages.findIndex((bericht) => bericht.id === assistantId)
+      if (index < 1) return
+      const vraag = [...messages.slice(0, index)]
         .reverse()
-        .find((message) => message.role === 'user')
-      if (!userMessage) return
-      const userIndex = messages.findIndex((message) => message.id === userMessage.id)
-      const base = messages.slice(0, userIndex).filter((message) => !message.error)
-      void startTurn(base, { ...userMessage, id: newId(), createdAt: Date.now() })
+        .find((bericht) => bericht.role === 'user')
+      if (!vraag) return
+      void startTurn(vraag.content)
     },
     [messages, startTurn],
   )
@@ -215,119 +294,181 @@ export default function App() {
     abortRef.current?.abort()
   }, [])
 
-  const handleNewChat = useCallback(() => {
+  const nieuwGesprek = useCallback(() => {
     abortRef.current?.abort()
+    setActiefId(null)
     setMessages([])
-    clearConversation()
     setDraft('')
-    atBottomRef.current = true
-    setAtBottom(true)
+    saveLaatsteGesprek(null)
+    setZijbalkOpen(false)
     textareaRef.current?.focus()
   }, [])
 
+  const hernoem = useCallback(async (id: string, titel: string) => {
+    try {
+      const bijgewerkt = await updateConversation(id, { title: titel })
+      setGesprekken((huidig) =>
+        sorteerGesprekken(huidig.map((gesprek) => (gesprek.id === id ? bijgewerkt : gesprek))),
+      )
+    } catch {
+      /* titel blijft zoals hij was */
+    }
+  }, [])
+
+  const pin = useCallback(async (id: string, pinned: boolean) => {
+    try {
+      const bijgewerkt = await updateConversation(id, { pinned })
+      setGesprekken((huidig) =>
+        sorteerGesprekken(huidig.map((gesprek) => (gesprek.id === id ? bijgewerkt : gesprek))),
+      )
+    } catch {
+      /* niets aan de hand; de lijst blijft */
+    }
+  }, [])
+
+  const verwijder = useCallback(
+    async (id: string) => {
+      try {
+        await deleteConversation(id)
+      } catch {
+        return
+      }
+      setGesprekken((huidig) => huidig.filter((gesprek) => gesprek.id !== id))
+      if (id === actiefId) {
+        setActiefId(null)
+        setMessages([])
+        saveLaatsteGesprek(null)
+      }
+    },
+    [actiefId],
+  )
+
   const toggleTheme = useCallback(() => {
-    setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
+    setTheme((huidig) => (huidig === 'dark' ? 'light' : 'dark'))
   }, [])
 
   const lastAssistantId = [...messages]
     .reverse()
-    .find((message) => message.role === 'assistant')?.id
+    .find((bericht) => bericht.role === 'assistant')?.id
   const maxChars = health?.max_input_chars ?? FALLBACK_MAX_INPUT_CHARS
 
   return (
     <div className="app">
-      <TopBar
-        health={health}
-        healthError={healthError}
-        model={model}
-        onModelChange={setModel}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onNewChat={handleNewChat}
-        hasMessages={messages.length > 0}
+      <Sidebar
+        gesprekken={gesprekken}
+        actiefId={actiefId}
+        zoekterm={zoekterm}
+        laden={ladenLijst}
+        open={zijbalkOpen}
+        onZoek={setZoekterm}
+        onKies={(id) => void openGesprek(id)}
+        onNieuw={nieuwGesprek}
+        onHernoem={(id, titel) => void hernoem(id, titel)}
+        onPin={(id, pinned) => void pin(id, pinned)}
+        onVerwijder={(id) => void verwijder(id)}
+        onSluit={() => setZijbalkOpen(false)}
       />
 
-      <main className="chat" ref={scrollRef} onScroll={handleScroll}>
-        <div className="chat__inner">
-          {healthError && (
-            <div className="notice notice--error" role="status">
-              <AlertIcon size={16} />
-              <div className="notice__body">
-                <strong>De backend is niet bereikbaar.</strong>
-                <p>Start de Python-server op poort 8000 en probeer opnieuw.</p>
-                <pre className="notice__code">uvicorn app.main:app --reload --port 8000</pre>
+      <div className="app__hoofd">
+        <TopBar
+          health={health}
+          healthError={healthError}
+          model={model}
+          onModelChange={setModel}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onNewChat={nieuwGesprek}
+          onToggleSidebar={() => setZijbalkOpen((open) => !open)}
+          hasMessages={messages.length > 0}
+        />
+
+        <main className="chat" ref={scrollRef} onScroll={handleScroll}>
+          <div className="chat__inner">
+            {healthError && (
+              <div className="notice notice--error" role="status">
+                <AlertIcon size={16} />
+                <div className="notice__body">
+                  <strong>De backend is niet bereikbaar.</strong>
+                  <p>Start de Python-server op poort 8000 en probeer opnieuw.</p>
+                  <pre className="notice__code">uvicorn app.main:app --reload --port 8000</pre>
+                </div>
+                <button type="button" className="ghost-btn" onClick={() => void checkHealth()}>
+                  <RefreshIcon size={13} />
+                  <span>Controleer</span>
+                </button>
               </div>
-              <button type="button" className="ghost-btn" onClick={() => void checkHealth()}>
-                <RefreshIcon size={13} />
-                <span>Controleer</span>
-              </button>
-            </div>
-          )}
+            )}
 
-          {health && !health.ollama_reachable && (
-            <div className="notice notice--warn" role="status">
-              <AlertIcon size={16} />
-              <div className="notice__body">
-                <strong>Ollama is niet bereikbaar.</strong>
-                <p>Start Ollama en haal een model op. Daarna kun je meteen chatten.</p>
-                <pre className="notice__code">{`ollama serve\nollama pull ${health.model}`}</pre>
+            {health && !health.ollama_reachable && (
+              <div className="notice notice--warn" role="status">
+                <AlertIcon size={16} />
+                <div className="notice__body">
+                  <strong>Ollama is niet bereikbaar.</strong>
+                  <p>Start Ollama en haal een model op. Daarna kun je meteen chatten.</p>
+                  <pre className="notice__code">{`ollama serve\nollama pull ${health.model}`}</pre>
+                </div>
+                <button type="button" className="ghost-btn" onClick={() => void checkHealth()}>
+                  <RefreshIcon size={13} />
+                  <span>Controleer</span>
+                </button>
               </div>
-              <button type="button" className="ghost-btn" onClick={() => void checkHealth()}>
-                <RefreshIcon size={13} />
-                <span>Controleer</span>
-              </button>
-            </div>
-          )}
+            )}
 
-          {health && health.ollama_reachable && !health.model_available && (
-            <div className="notice notice--warn" role="status">
-              <AlertIcon size={16} />
-              <div className="notice__body">
-                <strong>Model “{health.model}” is niet gevonden.</strong>
-                <p>Haal het model op of kies een ander model.</p>
-                <pre className="notice__code">{`ollama pull ${health.model}`}</pre>
+            {health && health.ollama_reachable && !health.model_available && (
+              <div className="notice notice--warn" role="status">
+                <AlertIcon size={16} />
+                <div className="notice__body">
+                  <strong>Model “{health.model}” is niet gevonden.</strong>
+                  <p>Haal het model op of kies een ander model.</p>
+                  <pre className="notice__code">{`ollama pull ${health.model}`}</pre>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {messages.length === 0 ? (
-            <EmptyState onPick={handlePick} />
-          ) : (
-            <div className="messages" role="log" aria-live="polite" aria-relevant="additions text">
-              {messages.map((message) => (
-                <MessageItem
-                  key={message.id}
-                  message={message}
-                  streaming={streaming && message.id === lastAssistantId}
-                  onRetry={handleRetry}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      </main>
+            {messages.length === 0 ? (
+              <EmptyState onPick={handlePick} />
+            ) : (
+              <div
+                className="messages"
+                role="log"
+                aria-live="polite"
+                aria-relevant="additions text"
+              >
+                {messages.map((bericht) => (
+                  <MessageItem
+                    key={bericht.id}
+                    message={bericht}
+                    streaming={streaming && bericht.id === lastAssistantId}
+                    onRetry={handleRetry}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </main>
 
-      {!atBottom && messages.length > 0 && (
-        <button
-          type="button"
-          className="scroll-btn"
-          onClick={() => scrollToBottom('smooth')}
-          aria-label="Naar het laatste bericht"
-          title="Naar het laatste bericht"
-        >
-          <ArrowDownIcon size={16} />
-        </button>
-      )}
+        {!atBottom && messages.length > 0 && (
+          <button
+            type="button"
+            className="scroll-btn"
+            onClick={() => scrollToBottom('smooth')}
+            aria-label="Naar het laatste bericht"
+            title="Naar het laatste bericht"
+          >
+            <ArrowDownIcon size={16} />
+          </button>
+        )}
 
-      <Composer
-        value={draft}
-        onChange={setDraft}
-        onSubmit={handleSend}
-        onStop={handleStop}
-        streaming={streaming}
-        maxChars={maxChars}
-        textareaRef={textareaRef}
-      />
+        <Composer
+          value={draft}
+          onChange={setDraft}
+          onSubmit={handleSend}
+          onStop={handleStop}
+          streaming={streaming}
+          maxChars={maxChars}
+          textareaRef={textareaRef}
+        />
+      </div>
     </div>
   )
 }
