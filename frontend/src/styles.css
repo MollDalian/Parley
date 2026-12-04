@@ -1552,3 +1552,41 @@ textarea {
 .chip--bron {
   cursor: help;
 }
+
+.sidebar__docs {
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.doc-lijst {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  list-style: none;
+}
+
+.doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.doc:hover {
+  background: var(--surface-2);
+}
+
+.doc__naam {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc__maat {
+  color: var(--text-faint);
+  font-size: 11px;
+}

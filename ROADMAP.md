@@ -147,8 +147,8 @@ B is een mooie opvulling als je tijd over hebt.
   (`/api/embed`), cosine-similariteit en de beste stukken in de prompt.
 - [x] **API** — uploaden, lijst, verwijderen; `use_documents` in `/api/chat`.
 - [x] **UI** — paperclip, aan/uit-schakelaar en bronchips bij het antwoord.
-- [ ] **PDF** — `pypdf` erbij voor echte documenten.
-- [ ] **Beheer** — documentenlijst met verwijderen in de zijbalk.
+- [x] **PDF** — `pypdf` leest PDF's, met een nette fout bij een kapot bestand.
+- [x] **Beheer** — documentenlijst met verwijderen in de zijbalk.
 - [ ] **Kwaliteit** — een kleine evaluatieset om retrieval te meten.
 
 ---

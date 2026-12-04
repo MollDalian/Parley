@@ -2,8 +2,9 @@ import { ApiError } from './api.ts'
 import type { DocumentInfo } from './types.ts'
 
 async function verzoek<T>(pad: string, opties: RequestInit = {}): Promise<T> {
+  const isFormulier = typeof FormData !== 'undefined' && opties.body instanceof FormData
   const response = await fetch(pad, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: isFormulier ? {} : { 'Content-Type': 'application/json' },
     ...opties,
   })
 
@@ -26,11 +27,10 @@ export function listDocuments(): Promise<DocumentInfo[]> {
   return verzoek<DocumentInfo[]>('/api/documents')
 }
 
-export function uploadDocument(name: string, content: string): Promise<DocumentInfo> {
-  return verzoek<DocumentInfo>('/api/documents', {
-    method: 'POST',
-    body: JSON.stringify({ name, content }),
-  })
+export function uploadDocument(file: File): Promise<DocumentInfo> {
+  const formulier = new FormData()
+  formulier.append('file', file)
+  return verzoek<DocumentInfo>('/api/documents', { method: 'POST', body: formulier })
 }
 
 export function deleteDocument(id: string): Promise<void> {
