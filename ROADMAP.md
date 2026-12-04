@@ -16,7 +16,7 @@ Huidige stand: streaming chat met Ollama, 49 backend-tests met 100% dekking
 
 | Fase | Status | Afgerond |
 | --- | --- | --- |
-| 0 — Kwaliteitsfundament | Loopt | linting en types; pre-commit; CI |
+| 0 — Kwaliteitsfundament | Loopt | linting en types; pre-commit; CI; Docker |
 | 1 — Gesprekken en geschiedenis | Open | — |
 | 2 — Modelselector en providers | Open | — |
 | 3 — UX, toegankelijkheid en snelheid | Open | — |
@@ -36,8 +36,9 @@ Alles wat hierna komt lift mee, en het is het eerste wat een reviewer ziet.
 - [x] **GitHub Actions** — backend (Python 3.12 en 3.13) met ruff, mypy en pytest
   inclusief coverage-gate; frontend met ESLint, Prettier, tsc, tests en build.
   Eén samenvattende job "Alle checks" voor branch protection.
-- [ ] **Docker** — `Dockerfile` (multi-stage) + `docker-compose.yml` met gezondheidscheck.
-  Maakt de app in één commando reproduceerbaar — sterk signaal.
+- [x] **Docker** — multi-stage `Dockerfile` (Node bouwt de frontend, Python serveert),
+  niet-rootgebruiker, healthcheck, `docker-compose.yml` met `host.docker.internal`
+  naar Ollama. CI bouwt de image en doet een smoke test op `/api/health` en `/`.
 - [ ] **Documentatie** — README met architectuurdiagram, screenshot/GIF en een sectie
   "engineering decisions"; **ADR's** (Architecture Decision Records) voor de keuzes
   die je al hebt gemaakt: SSE vs WebSockets, Ollama-only vs provider-abstractie,
