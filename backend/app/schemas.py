@@ -26,11 +26,6 @@ class Source(BaseModel):
     snippet: str
 
 
-class DocumentIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
-    content: str = Field(min_length=1, max_length=200_000)
-
-
 class DocumentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

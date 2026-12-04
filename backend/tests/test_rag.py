@@ -140,8 +140,12 @@ def test_embed_meldt_onbereikbare_ollama(monkeypatch) -> None:
 # ---------------------------------------------------------------- documenten-API
 
 
+def upload(client: TestClient, naam: str, inhoud: bytes) -> object:
+    return client.post("/api/documents", files={"file": (naam, inhoud, "text/plain")})
+
+
 def test_document_uploaden_en_teruglezen(test_client: TestClient) -> None:
-    response = test_client.post("/api/documents", json={"name": "notitie.txt", "content": TEKST})
+    response = upload(test_client, "notitie.txt", TEKST.encode())
 
     assert response.status_code == 201
     data = response.json()
@@ -153,7 +157,7 @@ def test_document_uploaden_en_teruglezen(test_client: TestClient) -> None:
 
 
 def test_leeg_document_wordt_geweigerd(test_client: TestClient) -> None:
-    response = test_client.post("/api/documents", json={"name": "leeg.txt", "content": "   "})
+    response = upload(test_client, "leeg.txt", b"   ")
 
     assert response.status_code == 400
 
@@ -161,13 +165,13 @@ def test_leeg_document_wordt_geweigerd(test_client: TestClient) -> None:
 def test_embeddingfout_bij_upload(test_client: TestClient, fake_ollama: FakeOllama) -> None:
     fake_ollama.embed_status = 500
 
-    response = test_client.post("/api/documents", json={"name": "x.txt", "content": "tekst"})
+    response = upload(test_client, "x.txt", b"tekst")
 
     assert response.status_code == 503
 
 
 def test_document_verwijderen(test_client: TestClient) -> None:
-    gemaakt = test_client.post("/api/documents", json={"name": "weg.txt", "content": "iets"}).json()
+    gemaakt = upload(test_client, "weg.txt", b"iets").json()
 
     assert test_client.delete(f"/api/documents/{gemaakt['id']}").status_code == 204
     assert test_client.get("/api/documents").json() == []
@@ -180,7 +184,7 @@ def test_document_verwijderen(test_client: TestClient) -> None:
 def test_chat_gebruikt_documenten_en_bewaart_bronnen(
     test_client: TestClient, fake_ollama: FakeOllama
 ) -> None:
-    test_client.post("/api/documents", json={"name": "notitie.txt", "content": TEKST})
+    upload(test_client, "notitie.txt", TEKST.encode())
     gesprek = test_client.post("/api/conversations", json={}).json()
 
     with test_client.stream(
@@ -219,7 +223,7 @@ def test_chat_zonder_documenten_werkt_normaal(test_client: TestClient) -> None:
 
 
 def test_chat_meldt_embeddingfout(test_client: TestClient, fake_ollama: FakeOllama) -> None:
-    test_client.post("/api/documents", json={"name": "x.txt", "content": TEKST})
+    upload(test_client, "x.txt", TEKST.encode())
     fake_ollama.embed_status = 500
 
     response = test_client.post(
