@@ -7,14 +7,14 @@ from fastapi.testclient import TestClient
 from conftest import FINAL_TEXT, MODEL
 
 
-def maak_gesprek(client: TestClient, **payload: object) -> dict:
+def create_conversation_endpoint(client: TestClient, **payload: object) -> dict:
     response = client.post("/api/conversations", json=payload)
     assert response.status_code == 201
     return response.json()
 
 
 def test_gesprek_aanmaken(test_client: TestClient) -> None:
-    data = maak_gesprek(test_client, title="Mijn gesprek")
+    data = create_conversation_endpoint(test_client, title="Mijn gesprek")
 
     assert data["title"] == "Mijn gesprek"
     assert data["pinned"] is False
@@ -23,31 +23,31 @@ def test_gesprek_aanmaken(test_client: TestClient) -> None:
 
 
 def test_gesprek_aanmaken_zonder_titel(test_client: TestClient) -> None:
-    assert maak_gesprek(test_client)["title"] == "Nieuw gesprek"
+    assert create_conversation_endpoint(test_client)["title"] == "Nieuw gesprek"
 
 
 def test_lijst_en_detail(test_client: TestClient) -> None:
-    gemaakt = maak_gesprek(test_client, title="Eerste")
+    gemaakt = create_conversation_endpoint(test_client, title="Eerste")
 
     lijst = test_client.get("/api/conversations").json()
     detail = test_client.get(f"/api/conversations/{gemaakt['id']}")
 
-    assert [gesprek["id"] for gesprek in lijst] == [gemaakt["id"]]
+    assert [conversation["id"] for conversation in lijst] == [gemaakt["id"]]
     assert detail.status_code == 200
     assert detail.json()["messages"] == []
 
 
 def test_lijst_zoekt_met_q(test_client: TestClient) -> None:
-    maak_gesprek(test_client, title="Koffie")
-    maak_gesprek(test_client, title="Thee")
+    create_conversation_endpoint(test_client, title="Koffie")
+    create_conversation_endpoint(test_client, title="Thee")
 
     resultaat = test_client.get("/api/conversations", params={"q": "koffie"}).json()
 
-    assert [gesprek["title"] for gesprek in resultaat] == ["Koffie"]
+    assert [conversation["title"] for conversation in resultaat] == ["Koffie"]
 
 
 def test_wijzigen_van_titel_en_pin(test_client: TestClient) -> None:
-    gemaakt = maak_gesprek(test_client)
+    gemaakt = create_conversation_endpoint(test_client)
 
     response = test_client.patch(
         f"/api/conversations/{gemaakt['id']}",
@@ -60,7 +60,7 @@ def test_wijzigen_van_titel_en_pin(test_client: TestClient) -> None:
 
 
 def test_wijzigen_zonder_velden_geeft_400(test_client: TestClient) -> None:
-    gemaakt = maak_gesprek(test_client)
+    gemaakt = create_conversation_endpoint(test_client)
 
     response = test_client.patch(f"/api/conversations/{gemaakt['id']}", json={})
 
@@ -75,14 +75,14 @@ def test_onbekend_gesprek_geeft_404(test_client: TestClient) -> None:
 
 
 def test_verwijderen(test_client: TestClient) -> None:
-    gemaakt = maak_gesprek(test_client)
+    gemaakt = create_conversation_endpoint(test_client)
 
     assert test_client.delete(f"/api/conversations/{gemaakt['id']}").status_code == 204
     assert test_client.get(f"/api/conversations/{gemaakt['id']}").status_code == 404
 
 
 def test_export_als_markdown(test_client: TestClient) -> None:
-    gemaakt = maak_gesprek(test_client, title="Export")
+    gemaakt = create_conversation_endpoint(test_client, title="Export")
 
     response = test_client.get(f"/api/conversations/{gemaakt['id']}/export")
 
@@ -93,7 +93,7 @@ def test_export_als_markdown(test_client: TestClient) -> None:
 
 
 def test_export_als_json(test_client: TestClient) -> None:
-    gemaakt = maak_gesprek(test_client, title="Export")
+    gemaakt = create_conversation_endpoint(test_client, title="Export")
 
     response = test_client.get(
         f"/api/conversations/{gemaakt['id']}/export", params={"formaat": "json"}
@@ -105,42 +105,42 @@ def test_export_als_json(test_client: TestClient) -> None:
 
 
 def test_chat_slaat_berichten_op(test_client: TestClient) -> None:
-    gesprek = maak_gesprek(test_client)
+    conversation = create_conversation_endpoint(test_client)
 
     with test_client.stream(
         "POST",
         "/api/chat",
         json={
-            "conversation_id": gesprek["id"],
+            "conversation_id": conversation["id"],
             "messages": [{"role": "user", "content": "Wat is FastAPI?"}],
         },
     ) as response:
         assert response.status_code == 200
         list(response.iter_lines())
 
-    detail = test_client.get(f"/api/conversations/{gesprek['id']}").json()
+    detail = test_client.get(f"/api/conversations/{conversation['id']}").json()
 
-    assert [bericht["role"] for bericht in detail["messages"]] == ["user", "assistant"]
+    assert [message["role"] for message in detail["messages"]] == ["user", "assistant"]
     assert detail["messages"][1]["content"] == FINAL_TEXT
     assert detail["title"] == "Wat is FastAPI?"
     assert detail["model"] == MODEL
 
 
 def test_tweede_beurt_laat_de_titel_staan(test_client: TestClient) -> None:
-    gesprek = maak_gesprek(test_client)
+    conversation = create_conversation_endpoint(test_client)
 
-    for tekst in ("Eerste vraag", "Tweede vraag"):
+    for text in ("Eerste vraag", "Tweede vraag"):
         with test_client.stream(
             "POST",
             "/api/chat",
             json={
-                "conversation_id": gesprek["id"],
-                "messages": [{"role": "user", "content": tekst}],
+                "conversation_id": conversation["id"],
+                "messages": [{"role": "user", "content": text}],
             },
         ) as response:
             list(response.iter_lines())
 
-    detail = test_client.get(f"/api/conversations/{gesprek['id']}").json()
+    detail = test_client.get(f"/api/conversations/{conversation['id']}").json()
 
     assert detail["title"] == "Eerste vraag"
     assert len(detail["messages"]) == 4
@@ -170,7 +170,7 @@ def test_chat_met_onbekend_gesprek_geeft_404(test_client: TestClient) -> None:
 
 
 def test_model_per_gesprek_wijzigen(test_client: TestClient) -> None:
-    gemaakt = maak_gesprek(test_client)
+    gemaakt = create_conversation_endpoint(test_client)
 
     response = test_client.patch(
         f"/api/conversations/{gemaakt['id']}", json={"model": "qwen2.5:7b"}
@@ -181,13 +181,13 @@ def test_model_per_gesprek_wijzigen(test_client: TestClient) -> None:
 
 
 def test_regenerate_vervangt_het_antwoord(test_client: TestClient) -> None:
-    gesprek = maak_gesprek(test_client)
-    vraag = {"role": "user", "content": "Wat is FastAPI?"}
+    conversation = create_conversation_endpoint(test_client)
+    question = {"role": "user", "content": "Wat is FastAPI?"}
 
     with test_client.stream(
         "POST",
         "/api/chat",
-        json={"conversation_id": gesprek["id"], "messages": [vraag]},
+        json={"conversation_id": conversation["id"], "messages": [question]},
     ) as response:
         list(response.iter_lines())
 
@@ -195,16 +195,16 @@ def test_regenerate_vervangt_het_antwoord(test_client: TestClient) -> None:
         "POST",
         "/api/chat",
         json={
-            "conversation_id": gesprek["id"],
-            "messages": [vraag],
+            "conversation_id": conversation["id"],
+            "messages": [question],
             "regenerate": True,
         },
     ) as response:
         list(response.iter_lines())
 
-    detail = test_client.get(f"/api/conversations/{gesprek['id']}").json()
+    detail = test_client.get(f"/api/conversations/{conversation['id']}").json()
     berichten = detail["messages"]
 
-    assert [bericht["role"] for bericht in berichten] == ["user", "assistant"]
+    assert [message["role"] for message in berichten] == ["user", "assistant"]
     assert berichten[1]["model"] == MODEL
     assert berichten[1]["provider"] == "ollama"

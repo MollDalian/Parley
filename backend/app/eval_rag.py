@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from .chunking import hak_in_stukken
+from .chunking import split_into_chunks
 from .search import cosine
 
 Embedder = Callable[[Sequence[str]], Awaitable[list[list[float]]]]
@@ -15,28 +15,28 @@ Embedder = Callable[[Sequence[str]], Awaitable[list[list[float]]]]
 
 @dataclass(frozen=True)
 class Document:
-    naam: str
-    tekst: str
+    name: str
+    text: str
 
 
 @dataclass(frozen=True)
-class Vraag:
-    vraag: str
+class Question:
+    question: str
     document: str
     keyword: str
 
 
 @dataclass(frozen=True)
-class Stuk:
+class Chunk:
     document: str
-    positie: int
-    tekst: str
+    position: int
+    text: str
     vector: tuple[float, ...]
 
 
 @dataclass(frozen=True)
 class Treffer:
-    vraag: str
+    question: str
     rang: int | None
 
     @property
@@ -65,55 +65,60 @@ class Rapport:
         return sum(scores) / len(self.treffers)
 
 
-async def bouw_index(documenten: Sequence[Document], embedder: Embedder) -> list[Stuk]:
+async def bouw_index(documents: Sequence[Document], embedder: Embedder) -> list[Chunk]:
     teksten: list[str] = []
     herkomst: list[tuple[str, int]] = []
-    for document in documenten:
-        for positie, stuk in enumerate(hak_in_stukken(document.tekst)):
-            teksten.append(stuk)
-            herkomst.append((document.naam, positie))
+    for document in documents:
+        for position, chunk in enumerate(split_into_chunks(document.text)):
+            teksten.append(chunk)
+            herkomst.append((document.name, position))
 
     if not teksten:
         return []
 
     vectoren = await embedder(teksten)
     return [
-        Stuk(naam, positie, tekst, tuple(vector))
-        for (naam, positie), tekst, vector in zip(herkomst, teksten, vectoren, strict=True)
+        Chunk(name, position, text, tuple(vector))
+        for (name, position), text, vector in zip(herkomst, teksten, vectoren, strict=True)
     ]
 
 
 async def evalueer(
-    documenten: Sequence[Document],
-    vragen: Sequence[Vraag],
+    documents: Sequence[Document],
+    questions: Sequence[Question],
     embedder: Embedder,
     *,
     k: int = 4,
 ) -> Rapport:
-    index = await bouw_index(documenten, embedder)
-    query_vectoren = await embedder([vraag.vraag for vraag in vragen]) if vragen else []
+    index = await bouw_index(documents, embedder)
+    query_vectoren = (
+        await embedder([question.question for question in questions]) if questions else []
+    )
 
     treffers: list[Treffer] = []
-    for vraag, query_vector in zip(vragen, query_vectoren, strict=True):
+    for question, query_vector in zip(questions, query_vectoren, strict=True):
         gerangschikt = sorted(
-            ((cosine(query_vector, stuk.vector), stuk) for stuk in index),
+            ((cosine(query_vector, chunk.vector), chunk) for chunk in index),
             key=lambda paar: paar[0],
             reverse=True,
         )
         rang: int | None = None
-        for positie, (_, stuk) in enumerate(gerangschikt[:k], start=1):
-            if stuk.document == vraag.document and vraag.keyword.lower() in stuk.tekst.lower():
-                rang = positie
+        for position, (_, chunk) in enumerate(gerangschikt[:k], start=1):
+            if (
+                chunk.document == question.document
+                and question.keyword.lower() in chunk.text.lower()
+            ):
+                rang = position
                 break
-        treffers.append(Treffer(vraag.vraag, rang))
+        treffers.append(Treffer(question.question, rang))
 
     return Rapport(tuple(treffers), k)
 
 
-def laad_set(pad: Path) -> tuple[list[Document], list[Vraag]]:
+def load_set(pad: Path) -> tuple[list[Document], list[Question]]:
     data = json.loads(pad.read_text(encoding="utf-8"))
-    documenten = [Document(item["name"], item["text"]) for item in data["documents"]]
-    vragen = [
-        Vraag(item["question"], item["document"], item["keyword"]) for item in data["questions"]
+    documents = [Document(item["name"], item["text"]) for item in data["documents"]]
+    questions = [
+        Question(item["question"], item["document"], item["keyword"]) for item in data["questions"]
     ]
-    return documenten, vragen
+    return documents, questions

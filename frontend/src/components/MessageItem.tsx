@@ -89,11 +89,11 @@ export function MessageItem({ message, streaming, onRetry, onRegenerate }: Messa
             <span className="msg__sources-label">Bronnen</span>
             {message.sources.map((bron) => (
               <span
-                key={`${bron.document}-${bron.positie}`}
+                key={`${bron.document}-${bron.position}`}
                 className="chip chip--bron"
                 title={bron.snippet}
               >
-                {bron.document} #{bron.positie}
+                {bron.document} #{bron.position}
               </span>
             ))}
           </div>

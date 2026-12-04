@@ -186,10 +186,10 @@ def test_chat_weigert_laatste_bericht_van_assistent(test_client: TestClient) -> 
 
 
 def test_chat_weigert_te_lange_invoer(test_client: TestClient) -> None:
-    bericht = "x" * (real_settings.max_input_chars + 10)
+    message = "x" * (real_settings.max_input_chars + 10)
     response = test_client.post(
         "/api/chat",
-        json={"messages": [{"role": "user", "content": bericht}]},
+        json={"messages": [{"role": "user", "content": message}]},
     )
     assert response.status_code == 413
     assert "te lang" in response.json()["detail"].lower()
@@ -239,9 +239,9 @@ class NepProvider:
     label = "Test"
     default_model = MODEL
 
-    def __init__(self, *chunks: dict, fout: BaseException | None = None) -> None:
+    def __init__(self, *chunks: dict, error: BaseException | None = None) -> None:
         self._chunks = chunks
-        self._fout = fout
+        self._fout = error
 
     async def list_models(self) -> list[str]:
         return [MODEL]
@@ -284,14 +284,14 @@ def test_event_stream_rondt_af_zonder_done_chunk() -> None:
 
 
 def test_event_stream_vangt_onverwachte_fout() -> None:
-    events = draai_generator(NepProvider(fout=RuntimeError("boem")))
+    events = draai_generator(NepProvider(error=RuntimeError("boem")))
 
     assert [soort for soort, _ in events] == ["start", "error"]
     assert "boem" in events[-1][1]["message"]
 
 
 def test_event_stream_vertaalt_providerfout() -> None:
-    events = draai_generator(NepProvider(fout=ProviderError("provider kapot")))
+    events = draai_generator(NepProvider(error=ProviderError("provider kapot")))
 
     assert events[-1][0] == "error"
     assert "provider kapot" in events[-1][1]["message"]
@@ -299,7 +299,7 @@ def test_event_stream_vertaalt_providerfout() -> None:
 
 def test_event_stream_geeft_cancellatie_door() -> None:
     with pytest.raises(asyncio.CancelledError):
-        draai_generator(NepProvider(fout=asyncio.CancelledError()))
+        draai_generator(NepProvider(error=asyncio.CancelledError()))
 
 
 # ---------------------------------------------------------------- antwoorden bewaren
@@ -307,9 +307,9 @@ def test_event_stream_geeft_cancellatie_door() -> None:
 
 def test_event_stream_bewaart_gestopt_antwoord(db_fabriek) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as sessie:
-            gesprek = await repository.create_conversation(sessie)
-            provider = NepProvider({"text": "Half"}, fout=asyncio.CancelledError())
+        async with db_fabriek() as session:
+            conversation = await repository.create_conversation(session)
+            provider = NepProvider({"text": "Half"}, error=asyncio.CancelledError())
 
             with pytest.raises(asyncio.CancelledError):
                 await _verzamel(
@@ -318,14 +318,14 @@ def test_event_stream_bewaart_gestopt_antwoord(db_fabriek) -> None:
                         MODEL,
                         [USER],
                         0.7,
-                        sessie=sessie,
-                        conversation_id=gesprek.id,
+                        session=session,
+                        conversation_id=conversation.id,
                     )
                 )
 
-            berichten = await repository.list_messages(sessie, gesprek.id)
+            berichten = await repository.list_messages(session, conversation.id)
 
-            assert [bericht.content for bericht in berichten] == ["Half"]
+            assert [message.content for message in berichten] == ["Half"]
             assert berichten[0].stopped is True
 
     asyncio.run(scenario())
@@ -333,14 +333,14 @@ def test_event_stream_bewaart_gestopt_antwoord(db_fabriek) -> None:
 
 def test_event_stream_zonder_gesprek_slaat_niets_op(db_fabriek) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as sessie:
+        async with db_fabriek() as session:
             frames = await _verzamel(
                 _event_stream(
                     NepProvider({"text": "Hoi"}, {"done": True}),
                     MODEL,
                     [USER],
                     0.7,
-                    sessie=sessie,
+                    session=session,
                 )
             )
 
@@ -351,8 +351,8 @@ def test_event_stream_zonder_gesprek_slaat_niets_op(db_fabriek) -> None:
 
 def test_event_stream_bewaart_geen_leeg_antwoord(db_fabriek) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as sessie:
-            gesprek = await repository.create_conversation(sessie)
+        async with db_fabriek() as session:
+            conversation = await repository.create_conversation(session)
 
             frames = await _verzamel(
                 _event_stream(
@@ -360,21 +360,21 @@ def test_event_stream_bewaart_geen_leeg_antwoord(db_fabriek) -> None:
                     MODEL,
                     [USER],
                     0.7,
-                    sessie=sessie,
-                    conversation_id=gesprek.id,
+                    session=session,
+                    conversation_id=conversation.id,
                 )
             )
 
             assert "event: done" in frames[-1]
-            assert await repository.list_messages(sessie, gesprek.id) == []
+            assert await repository.list_messages(session, conversation.id) == []
 
     asyncio.run(scenario())
 
 
 def test_event_stream_overleeft_opslagfout(monkeypatch, db_fabriek) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as sessie:
-            gesprek = await repository.create_conversation(sessie)
+        async with db_fabriek() as session:
+            conversation = await repository.create_conversation(session)
 
             async def kapot(*args: object, **kwargs: object) -> None:
                 raise RuntimeError("database stuk")
@@ -387,8 +387,8 @@ def test_event_stream_overleeft_opslagfout(monkeypatch, db_fabriek) -> None:
                     MODEL,
                     [USER],
                     0.7,
-                    sessie=sessie,
-                    conversation_id=gesprek.id,
+                    session=session,
+                    conversation_id=conversation.id,
                 )
             )
 

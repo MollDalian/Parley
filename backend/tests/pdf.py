@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 
-def maak_pdf(tekst: str, *, afbeelding: bool = False) -> bytes:
-    stream = f"BT /F1 12 Tf 20 100 Td ({tekst}) Tj ET".encode()
+def maak_pdf(text: str, *, afbeelding: bool = False) -> bytes:
+    stream = f"BT /F1 12 Tf 20 100 Td ({text}) Tj ET".encode()
     if afbeelding:
         pagina = (
             b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]"
@@ -30,9 +30,9 @@ def maak_pdf(tekst: str, *, afbeelding: bool = False) -> bytes:
 
     uit = bytearray(b"%PDF-1.4\n")
     offsets: list[int] = []
-    for index, inhoud in enumerate(objecten, start=1):
+    for index, content in enumerate(objecten, start=1):
         offsets.append(len(uit))
-        uit += f"{index} 0 obj\n".encode() + inhoud + b"\nendobj\n"
+        uit += f"{index} 0 obj\n".encode() + content + b"\nendobj\n"
 
     xref_positie = len(uit)
     uit += f"xref\n0 {len(objecten) + 1}\n".encode()

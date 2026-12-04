@@ -33,8 +33,8 @@ async def _embed_portie(teksten: list[str], *, timeout: float = 60.0) -> list[li
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.post(url, json=payload)
-    except httpx.HTTPError as fout:
-        raise EmbeddingError(f"Ollama is niet bereikbaar op {settings.ollama_base_url}.") from fout
+    except httpx.HTTPError as error:
+        raise EmbeddingError(f"Ollama is niet bereikbaar op {settings.ollama_base_url}.") from error
 
     if response.status_code == 404:
         raise EmbeddingError(
@@ -46,8 +46,8 @@ async def _embed_portie(teksten: list[str], *, timeout: float = 60.0) -> list[li
 
     try:
         data = response.json()
-    except ValueError as fout:
-        raise EmbeddingError("Ollama gaf geen geldige JSON bij embeddings.") from fout
+    except ValueError as error:
+        raise EmbeddingError("Ollama gaf geen geldige JSON bij embeddings.") from error
 
     vectoren = data.get("embeddings")
     if not isinstance(vectoren, list) or len(vectoren) != len(teksten):
