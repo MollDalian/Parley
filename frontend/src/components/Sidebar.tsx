@@ -26,37 +26,37 @@ function maat(bytes: number): string {
 }
 
 interface SidebarProps {
-  gesprekken: ConversationSummary[]
+  conversations: ConversationSummary[]
   documenten: DocumentInfo[]
-  onVerwijderDocument: (id: string) => void
-  actiefId: string | null
-  zoekterm: string
+  onDeleteDocument: (id: string) => void
+  activeId: string | null
+  searchTerm: string
   laden: boolean
   open: boolean
-  onZoek: (term: string) => void
-  onKies: (id: string) => void
-  onNieuw: () => void
-  onHernoem: (id: string, titel: string) => void
+  onSearch: (term: string) => void
+  onSelect: (id: string) => void
+  onNewChat: () => void
+  onRename: (id: string, title: string) => void
   onPin: (id: string, pinned: boolean) => void
-  onVerwijder: (id: string) => void
-  onSluit: () => void
+  onDelete: (id: string) => void
+  onClose: () => void
 }
 
 export function Sidebar({
-  gesprekken,
+  conversations,
   documenten,
-  onVerwijderDocument,
-  actiefId,
-  zoekterm,
+  onDeleteDocument,
+  activeId,
+  searchTerm,
   laden,
   open,
-  onZoek,
-  onKies,
-  onNieuw,
-  onHernoem,
+  onSearch,
+  onSelect,
+  onNewChat,
+  onRename,
   onPin,
-  onVerwijder,
-  onSluit,
+  onDelete,
+  onClose,
 }: SidebarProps) {
   const [bewerkId, setBewerkId] = useState<string | null>(null)
   const [concept, setConcept] = useState('')
@@ -66,25 +66,25 @@ export function Sidebar({
     if (bewerkId) invoerRef.current?.select()
   }, [bewerkId])
 
-  function startBewerken(gesprek: ConversationSummary) {
-    setBewerkId(gesprek.id)
-    setConcept(gesprek.title)
+  function startBewerken(conversation: ConversationSummary) {
+    setBewerkId(conversation.id)
+    setConcept(conversation.title)
   }
 
-  function bewaarTitel() {
+  function saveTitle() {
     if (!bewerkId) return
-    const titel = concept.trim()
-    if (titel) onHernoem(bewerkId, titel)
+    const title = concept.trim()
+    if (title) onRename(bewerkId, title)
     setBewerkId(null)
   }
 
-  function verwijder(gesprek: ConversationSummary) {
-    if (window.confirm(`Gesprek "${gesprek.title}" verwijderen?`)) {
-      onVerwijder(gesprek.id)
+  function remove(conversation: ConversationSummary) {
+    if (window.confirm(`Gesprek "${conversation.title}" verwijderen?`)) {
+      onDelete(conversation.id)
     }
   }
 
-  const leeg = laden ? 'Laden…' : zoekterm ? 'Niets gevonden.' : 'Nog geen gesprekken.'
+  const empty = laden ? 'Laden…' : searchTerm ? 'Niets gevonden.' : 'Nog geen gesprekken.'
 
   return (
     <>
@@ -93,18 +93,18 @@ export function Sidebar({
           type="button"
           className="sidebar__overlay"
           aria-label="Zijbalk sluiten"
-          onClick={onSluit}
+          onClick={onClose}
         />
       )}
 
       <aside className={`sidebar${open ? ' is-open' : ''}`} aria-label="Gesprekken">
         <div className="sidebar__head">
-          <span className="sidebar__kop">Gesprekken</span>
-          <div className="sidebar__knoppen">
+          <span className="sidebar__heading">Gesprekken</span>
+          <div className="sidebar__buttons">
             <button
               type="button"
               className="icon-btn"
-              onClick={onNieuw}
+              onClick={onNewChat}
               title="Nieuw gesprek"
               aria-label="Nieuw gesprek"
             >
@@ -112,8 +112,8 @@ export function Sidebar({
             </button>
             <button
               type="button"
-              className="icon-btn sidebar__sluit"
-              onClick={onSluit}
+              className="icon-btn sidebar__close"
+              onClick={onClose}
               title="Zijbalk sluiten"
               aria-label="Zijbalk sluiten"
             >
@@ -122,37 +122,37 @@ export function Sidebar({
           </div>
         </div>
 
-        <label className="sidebar__zoek">
+        <label className="sidebar__search">
           <SearchIcon size={15} />
           <span className="sr-only">Gesprekken zoeken</span>
           <input
             type="search"
-            value={zoekterm}
+            value={searchTerm}
             placeholder="Zoeken…"
-            onChange={(event) => onZoek(event.target.value)}
+            onChange={(event) => onSearch(event.target.value)}
           />
         </label>
 
-        <ul className="sidebar__lijst">
-          {gesprekken.length === 0 && <li className="sidebar__leeg">{leeg}</li>}
+        <ul className="sidebar__list">
+          {conversations.length === 0 && <li className="sidebar__empty">{empty}</li>}
 
-          {gesprekken.map((gesprek) => (
+          {conversations.map((conversation) => (
             <li
-              key={gesprek.id}
-              className={`gesprek${gesprek.id === actiefId ? ' is-actief' : ''}`}
+              key={conversation.id}
+              className={`conversation${conversation.id === activeId ? ' is-active' : ''}`}
             >
-              {bewerkId === gesprek.id ? (
+              {bewerkId === conversation.id ? (
                 <input
                   ref={invoerRef}
-                  className="gesprek__invoer"
+                  className="conversation__input"
                   value={concept}
                   aria-label="Titel wijzigen"
                   onChange={(event) => setConcept(event.target.value)}
-                  onBlur={bewaarTitel}
+                  onBlur={saveTitle}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') {
                       event.preventDefault()
-                      bewaarTitel()
+                      saveTitle()
                     }
                     if (event.key === 'Escape') {
                       event.preventDefault()
@@ -161,29 +161,33 @@ export function Sidebar({
                   }}
                 />
               ) : (
-                <button type="button" className="gesprek__knop" onClick={() => onKies(gesprek.id)}>
-                  <span className="gesprek__titel">{gesprek.title}</span>
-                  <span className="gesprek__meta">
-                    {gesprek.pinned && <PinIcon size={11} />}
-                    {datum(gesprek.updated_at)}
+                <button
+                  type="button"
+                  className="conversation__button"
+                  onClick={() => onSelect(conversation.id)}
+                >
+                  <span className="conversation__title">{conversation.title}</span>
+                  <span className="conversation__meta">
+                    {conversation.pinned && <PinIcon size={11} />}
+                    {datum(conversation.updated_at)}
                   </span>
                 </button>
               )}
 
-              <div className="gesprek__acties">
+              <div className="conversation__actions">
                 <button
                   type="button"
                   className="icon-btn icon-btn--klein"
-                  onClick={() => onPin(gesprek.id, !gesprek.pinned)}
-                  title={gesprek.pinned ? 'Losmaken' : 'Vastpinnen'}
-                  aria-label={gesprek.pinned ? 'Losmaken' : 'Vastpinnen'}
+                  onClick={() => onPin(conversation.id, !conversation.pinned)}
+                  title={conversation.pinned ? 'Losmaken' : 'Vastpinnen'}
+                  aria-label={conversation.pinned ? 'Losmaken' : 'Vastpinnen'}
                 >
                   <PinIcon size={14} />
                 </button>
                 <button
                   type="button"
                   className="icon-btn icon-btn--klein"
-                  onClick={() => startBewerken(gesprek)}
+                  onClick={() => startBewerken(conversation)}
                   title="Titel wijzigen"
                   aria-label="Titel wijzigen"
                 >
@@ -191,7 +195,7 @@ export function Sidebar({
                 </button>
                 <a
                   className="icon-btn icon-btn--klein"
-                  href={exportUrl(gesprek.id)}
+                  href={exportUrl(conversation.id)}
                   download
                   title="Exporteren als Markdown"
                   aria-label="Exporteren als Markdown"
@@ -201,7 +205,7 @@ export function Sidebar({
                 <button
                   type="button"
                   className="icon-btn icon-btn--klein"
-                  onClick={() => verwijder(gesprek)}
+                  onClick={() => remove(conversation)}
                   title="Verwijderen"
                   aria-label="Verwijderen"
                 >
@@ -214,21 +218,21 @@ export function Sidebar({
 
         {documenten.length > 0 && (
           <section className="sidebar__docs" aria-label="Documenten">
-            <span className="sidebar__kop">Documenten</span>
-            <ul className="doc-lijst">
+            <span className="sidebar__heading">Documenten</span>
+            <ul className="doc-list">
               {documenten.map((document) => (
                 <li key={document.id} className="doc">
-                  <span className="doc__naam" title={document.name}>
+                  <span className="doc__name" title={document.name}>
                     {document.name}
                   </span>
-                  <span className="doc__maat">
+                  <span className="doc__size">
                     {maat(document.size)}
                     {document.truncated && ' · ingekort'}
                   </span>
                   <button
                     type="button"
                     className="icon-btn icon-btn--klein"
-                    onClick={() => onVerwijderDocument(document.id)}
+                    onClick={() => onDeleteDocument(document.id)}
                     title="Document verwijderen"
                     aria-label={`Document ${document.name} verwijderen`}
                   >

@@ -90,7 +90,7 @@ export function MessageItem({ message, streaming, onRetry, onRegenerate }: Messa
             {message.sources.map((bron) => (
               <span
                 key={`${bron.document}-${bron.position}`}
-                className="chip chip--bron"
+                className="chip chip--source"
                 title={bron.snippet}
               >
                 {bron.document} #{bron.position}

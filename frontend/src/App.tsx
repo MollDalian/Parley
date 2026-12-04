@@ -7,18 +7,18 @@ import { TopBar } from './components/TopBar'
 import { AlertIcon, ArrowDownIcon, RefreshIcon } from './components/icons'
 import { ApiError, fetchHealth, streamChat } from './lib/api'
 import {
-  alsChatBericht,
+  asChatMessage,
   createConversation,
   deleteConversation,
   getConversation,
   listConversations,
-  titelVoorBericht,
+  titleForMessage,
   updateConversation,
 } from './lib/conversations'
 import type { ConversationSummary } from './lib/conversations'
 import { deleteDocument, listDocuments, uploadDocument } from './lib/documents'
 import { pickModel, providerVoorModel } from './lib/models'
-import { loadLaatsteGesprek, loadTheme, saveLaatsteGesprek, saveTheme } from './lib/storage'
+import { loadLastConversation, loadTheme, saveLastConversation, saveTheme } from './lib/storage'
 import type { ChatMessage, DocumentInfo, HealthInfo, Theme } from './lib/types'
 
 const FALLBACK_MAX_INPUT_CHARS = 24_000
@@ -34,7 +34,7 @@ function systemTheme(): Theme {
 }
 
 /** Vastgepind bovenaan, daarna op laatst bijgewerkt. */
-function sorteerGesprekken(lijst: ConversationSummary[]): ConversationSummary[] {
+function sortConversations(lijst: ConversationSummary[]): ConversationSummary[] {
   return [...lijst].sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
     return b.updated_at.localeCompare(a.updated_at)
@@ -52,13 +52,13 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() => loadTheme() ?? systemTheme())
   const [atBottom, setAtBottom] = useState(true)
 
-  const [gesprekken, setGesprekken] = useState<ConversationSummary[]>([])
-  const [actiefId, setActiefId] = useState<string | null>(null)
+  const [conversations, setConversations] = useState<ConversationSummary[]>([])
+  const [activeId, setActiveId] = useState<string | null>(null)
   const [documenten, setDocumenten] = useState<DocumentInfo[]>([])
   const [documentsOn, setDocumentsOn] = useState(false)
-  const [zoekterm, setZoekterm] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
   const [ladenLijst, setLadenLijst] = useState(true)
-  const [zijbalkOpen, setZijbalkOpen] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const abortRef = useRef<AbortController | null>(null)
   const streamingRef = useRef(false)
@@ -100,8 +100,8 @@ export default function App() {
     const provs = health.providers ?? []
     if (provs.length === 0) return
 
-    const actief = provs.find((item) => item.name === provider)
-    if (actief && actief.models.includes(model)) return
+    const active = provs.find((item) => item.name === provider)
+    if (active && active.models.includes(model)) return
 
     const doel = provs.find((item) => item.reachable && item.models.length > 0) ?? provs[0]
     const gekozen = pickModel(doel.models, model, doel.default_model)
@@ -118,7 +118,7 @@ export default function App() {
     textareaRef.current?.focus()
   }, [])
 
-  const laadDocumenten = useCallback(async () => {
+  const loadDocuments = useCallback(async () => {
     try {
       setDocumenten(await listDocuments())
     } catch {
@@ -130,7 +130,7 @@ export default function App() {
     async (bestand: File) => {
       try {
         await uploadDocument(bestand)
-        await laadDocumenten()
+        await loadDocuments()
         setDocumentsOn(true)
       } catch (error) {
         const tekst = error instanceof ApiError ? error.message : 'Uploaden is mislukt.'
@@ -140,24 +140,24 @@ export default function App() {
         ])
       }
     },
-    [laadDocumenten],
+    [loadDocuments],
   )
 
-  const verwijderDocument_ = useCallback(
+  const removeDocument = useCallback(
     async (id: string) => {
       try {
         await deleteDocument(id)
-        await laadDocumenten()
+        await loadDocuments()
       } catch {
         /* het document blijft dan staan */
       }
     },
-    [laadDocumenten],
+    [loadDocuments],
   )
 
-  const laadGesprekken = useCallback(async (zoek: string) => {
+  const loadConversations = useCallback(async (search: string) => {
     try {
-      setGesprekken(sorteerGesprekken(await listConversations(zoek)))
+      setConversations(sortConversations(await listConversations(search)))
     } catch {
       /* lijst blijft staan; de melding bovenaan zegt genoeg */
     } finally {
@@ -168,38 +168,38 @@ export default function App() {
   useEffect(() => {
     const timer = window.setTimeout(
       () => {
-        void laadGesprekken(zoekterm)
+        void loadConversations(searchTerm)
       },
-      zoekterm ? 250 : 0,
+      searchTerm ? 250 : 0,
     )
     return () => window.clearTimeout(timer)
-  }, [zoekterm, laadGesprekken])
+  }, [searchTerm, loadConversations])
 
-  const openGesprek = useCallback(async (id: string) => {
+  const openConversation = useCallback(async (id: string) => {
     // Wisselen van gesprek stopt een lopend antwoord; de backend bewaart het deel.
     abortRef.current?.abort()
     try {
       const detail = await getConversation(id)
-      setActiefId(detail.id)
-      setMessages(detail.messages.map(alsChatBericht))
+      setActiveId(detail.id)
+      setMessages(detail.messages.map(asChatMessage))
       if (detail.model) {
         const naam = providerVoorModel(healthRef.current?.providers ?? [], detail.model)
         if (naam) setProvider(naam)
         setModel(detail.model)
       }
-      saveLaatsteGesprek(detail.id)
-      setZijbalkOpen(false)
+      saveLastConversation(detail.id)
+      setSidebarOpen(false)
       atBottomRef.current = true
       setAtBottom(true)
     } catch {
-      saveLaatsteGesprek(null)
+      saveLastConversation(null)
     }
   }, [])
 
   useEffect(() => {
-    const laatste = loadLaatsteGesprek()
-    if (laatste) void openGesprek(laatste)
-  }, [openGesprek])
+    const laatste = loadLastConversation()
+    if (laatste) void openConversation(laatste)
+  }, [openConversation])
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
     const element = scrollRef.current
@@ -224,16 +224,16 @@ export default function App() {
       streamingRef.current = true
       setStreaming(true)
 
-      let gesprekId = actiefId
-      if (!gesprekId) {
+      let conversationId = activeId
+      if (!conversationId) {
         try {
-          const nieuw = await createConversation()
-          gesprekId = nieuw.id
-          setActiefId(nieuw.id)
-          saveLaatsteGesprek(nieuw.id)
+          const next = await createConversation()
+          conversationId = next.id
+          setActiveId(next.id)
+          saveLastConversation(next.id)
           // Meteen de titel tonen; de server zet dezelfde titel bij het eerste bericht.
-          setGesprekken((huidig) =>
-            sorteerGesprekken([{ ...nieuw, title: titelVoorBericht(tekst) }, ...huidig]),
+          setConversations((huidig) =>
+            sortConversations([{ ...next, title: titleForMessage(tekst) }, ...huidig]),
           )
         } catch {
           streamingRef.current = false
@@ -253,7 +253,7 @@ export default function App() {
         }
       }
 
-      const basis = messages.filter((bericht) => !bericht.error)
+      const basis = messages.filter((message) => !message.error)
       const userMessage: ChatMessage = {
         id: newId(),
         role: 'user',
@@ -279,16 +279,16 @@ export default function App() {
           signal: controller.signal,
           provider: provider || undefined,
           model: model || undefined,
-          conversationId: gesprekId,
+          conversationId: conversationId,
           useDocuments: documentsOn,
           callbacks: {
             onDelta: (chunk) => {
               received += chunk
               setMessages((vorige) =>
-                vorige.map((bericht) =>
-                  bericht.id === assistantId
-                    ? { ...bericht, content: bericht.content + chunk }
-                    : bericht,
+                vorige.map((message) =>
+                  message.id === assistantId
+                    ? { ...message, content: message.content + chunk }
+                    : message,
                 ),
               )
             },
@@ -297,37 +297,37 @@ export default function App() {
 
         if (!received.trim() && !controller.signal.aborted) {
           setMessages((vorige) =>
-            vorige.map((bericht) =>
-              bericht.id === assistantId
-                ? { ...bericht, error: 'Het model gaf geen antwoord. Probeer het opnieuw.' }
-                : bericht,
+            vorige.map((message) =>
+              message.id === assistantId
+                ? { ...message, error: 'Het model gaf geen antwoord. Probeer het opnieuw.' }
+                : message,
             ),
           )
         }
       } catch (error) {
         if (controller.signal.aborted) {
           setMessages((vorige) =>
-            vorige.map((bericht) =>
-              bericht.id === assistantId ? { ...bericht, stopped: true } : bericht,
+            vorige.map((message) =>
+              message.id === assistantId ? { ...message, stopped: true } : message,
             ),
           )
         } else {
-          const bericht =
+          const message =
             error instanceof ApiError
               ? error.message
               : 'Er ging iets mis bij het ophalen van het antwoord.'
           setMessages((vorige) =>
-            vorige.map((item) => (item.id === assistantId ? { ...item, error: bericht } : item)),
+            vorige.map((item) => (item.id === assistantId ? { ...item, error: message } : item)),
           )
         }
       } finally {
         abortRef.current = null
         streamingRef.current = false
         setStreaming(false)
-        void laadGesprekken(zoekterm)
+        void loadConversations(searchTerm)
       }
     },
-    [actiefId, messages, model, provider, zoekterm, laadGesprekken, documentsOn],
+    [activeId, messages, model, provider, searchTerm, loadConversations, documentsOn],
   )
 
   const handleSend = useCallback(() => {
@@ -348,26 +348,26 @@ export default function App() {
   const handleRetry = useCallback(
     (assistantId: string) => {
       if (streamingRef.current) return
-      const index = messages.findIndex((bericht) => bericht.id === assistantId)
+      const index = messages.findIndex((message) => message.id === assistantId)
       if (index < 1) return
-      const vraag = [...messages.slice(0, index)]
+      const lastUserMessage = [...messages.slice(0, index)]
         .reverse()
-        .find((bericht) => bericht.role === 'user')
-      if (!vraag) return
-      void startTurn(vraag.content)
+        .find((message) => message.role === 'user')
+      if (!lastUserMessage) return
+      void startTurn(lastUserMessage.content)
     },
     [messages, startTurn],
   )
 
   const regenereer = useCallback(
     async (assistantId: string) => {
-      if (streamingRef.current || !actiefId) return
-      const index = messages.findIndex((bericht) => bericht.id === assistantId)
+      if (streamingRef.current || !activeId) return
+      const index = messages.findIndex((message) => message.id === assistantId)
       // Alleen het laatste antwoord kan opnieuw.
       if (index !== messages.length - 1) return
       const gebruikerIndex = messages
         .slice(0, index)
-        .map((bericht) => bericht.role)
+        .map((message) => message.role)
         .lastIndexOf('user')
       if (gebruikerIndex < 0) return
 
@@ -388,17 +388,17 @@ export default function App() {
           signal: controller.signal,
           model: model || undefined,
           provider: provider || undefined,
-          conversationId: actiefId,
+          conversationId: activeId,
           regenerate: true,
           useDocuments: documentsOn,
           callbacks: {
             onDelta: (chunk) => {
               received += chunk
               setMessages((vorige) =>
-                vorige.map((bericht) =>
-                  bericht.id === assistantId
-                    ? { ...bericht, content: bericht.content + chunk }
-                    : bericht,
+                vorige.map((message) =>
+                  message.id === assistantId
+                    ? { ...message, content: message.content + chunk }
+                    : message,
                 ),
               )
             },
@@ -406,62 +406,64 @@ export default function App() {
         })
         if (!received.trim() && !controller.signal.aborted) {
           setMessages((vorige) =>
-            vorige.map((bericht) =>
-              bericht.id === assistantId
-                ? { ...bericht, error: 'Het model gaf geen antwoord.' }
-                : bericht,
+            vorige.map((message) =>
+              message.id === assistantId
+                ? { ...message, error: 'Het model gaf geen antwoord.' }
+                : message,
             ),
           )
         }
       } catch (error) {
         const tekst = error instanceof ApiError ? error.message : 'Opnieuw genereren is mislukt.'
         setMessages((vorige) =>
-          vorige.map((bericht) =>
-            bericht.id === assistantId ? { ...bericht, error: tekst } : bericht,
+          vorige.map((message) =>
+            message.id === assistantId ? { ...message, error: tekst } : message,
           ),
         )
       } finally {
         abortRef.current = null
         streamingRef.current = false
         setStreaming(false)
-        void laadGesprekken(zoekterm)
+        void loadConversations(searchTerm)
       }
     },
-    [actiefId, messages, model, provider, zoekterm, laadGesprekken, documentsOn],
+    [activeId, messages, model, provider, searchTerm, loadConversations, documentsOn],
   )
 
   const handleStop = useCallback(() => {
     abortRef.current?.abort()
   }, [])
 
-  const nieuwGesprek = useCallback(() => {
+  const newConversation = useCallback(() => {
     abortRef.current?.abort()
-    setActiefId(null)
+    setActiveId(null)
     setMessages([])
     setDraft('')
-    saveLaatsteGesprek(null)
-    setZijbalkOpen(false)
+    saveLastConversation(null)
+    setSidebarOpen(false)
     textareaRef.current?.focus()
   }, [])
 
-  const kiesModel = useCallback(
+  const chooseModel = useCallback(
     (naam: string, gekozen: string) => {
       setProvider(naam)
       setModel(gekozen)
-      if (actiefId) {
-        void updateConversation(actiefId, { model: gekozen }).catch(() => {
+      if (activeId) {
+        void updateConversation(activeId, { model: gekozen }).catch(() => {
           /* het gesprek houdt zijn oude model; de volgende beurt zet het opnieuw */
         })
       }
     },
-    [actiefId],
+    [activeId],
   )
 
-  const hernoem = useCallback(async (id: string, titel: string) => {
+  const rename = useCallback(async (id: string, title: string) => {
     try {
-      const bijgewerkt = await updateConversation(id, { title: titel })
-      setGesprekken((huidig) =>
-        sorteerGesprekken(huidig.map((gesprek) => (gesprek.id === id ? bijgewerkt : gesprek))),
+      const bijgewerkt = await updateConversation(id, { title: title })
+      setConversations((huidig) =>
+        sortConversations(
+          huidig.map((conversation) => (conversation.id === id ? bijgewerkt : conversation)),
+        ),
       )
     } catch {
       /* titel blijft zoals hij was */
@@ -471,29 +473,31 @@ export default function App() {
   const pin = useCallback(async (id: string, pinned: boolean) => {
     try {
       const bijgewerkt = await updateConversation(id, { pinned })
-      setGesprekken((huidig) =>
-        sorteerGesprekken(huidig.map((gesprek) => (gesprek.id === id ? bijgewerkt : gesprek))),
+      setConversations((huidig) =>
+        sortConversations(
+          huidig.map((conversation) => (conversation.id === id ? bijgewerkt : conversation)),
+        ),
       )
     } catch {
       /* niets aan de hand; de lijst blijft */
     }
   }, [])
 
-  const verwijder = useCallback(
+  const remove = useCallback(
     async (id: string) => {
       try {
         await deleteConversation(id)
       } catch {
         return
       }
-      setGesprekken((huidig) => huidig.filter((gesprek) => gesprek.id !== id))
-      if (id === actiefId) {
-        setActiefId(null)
+      setConversations((huidig) => huidig.filter((conversation) => conversation.id !== id))
+      if (id === activeId) {
+        setActiveId(null)
         setMessages([])
-        saveLaatsteGesprek(null)
+        saveLastConversation(null)
       }
     },
-    [actiefId],
+    [activeId],
   )
 
   const toggleTheme = useCallback(() => {
@@ -502,26 +506,26 @@ export default function App() {
 
   const lastAssistantId = [...messages]
     .reverse()
-    .find((bericht) => bericht.role === 'assistant')?.id
+    .find((message) => message.role === 'assistant')?.id
   const maxChars = health?.max_input_chars ?? FALLBACK_MAX_INPUT_CHARS
 
   return (
     <div className="app">
       <Sidebar
-        gesprekken={gesprekken}
+        conversations={conversations}
         documenten={documenten}
-        onVerwijderDocument={(id) => void verwijderDocument_(id)}
-        actiefId={actiefId}
-        zoekterm={zoekterm}
+        onDeleteDocument={(id) => void removeDocument(id)}
+        activeId={activeId}
+        searchTerm={searchTerm}
         laden={ladenLijst}
-        open={zijbalkOpen}
-        onZoek={setZoekterm}
-        onKies={(id) => void openGesprek(id)}
-        onNieuw={nieuwGesprek}
-        onHernoem={(id, titel) => void hernoem(id, titel)}
+        open={sidebarOpen}
+        onSearch={setSearchTerm}
+        onSelect={(id) => void openConversation(id)}
+        onNewChat={newConversation}
+        onRename={(id, title) => void rename(id, title)}
         onPin={(id, pinned) => void pin(id, pinned)}
-        onVerwijder={(id) => void verwijder(id)}
-        onSluit={() => setZijbalkOpen(false)}
+        onDelete={(id) => void remove(id)}
+        onClose={() => setSidebarOpen(false)}
       />
 
       <div className="app__hoofd">
@@ -531,8 +535,8 @@ export default function App() {
           provider={provider}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onNewChat={nieuwGesprek}
-          onToggleSidebar={() => setZijbalkOpen((open) => !open)}
+          onNewChat={newConversation}
+          onToggleSidebar={() => setSidebarOpen((open) => !open)}
           hasMessages={messages.length > 0}
         />
 
@@ -588,11 +592,11 @@ export default function App() {
                 aria-live="polite"
                 aria-relevant="additions text"
               >
-                {messages.map((bericht) => (
+                {messages.map((message) => (
                   <MessageItem
-                    key={bericht.id}
-                    message={bericht}
-                    streaming={streaming && bericht.id === lastAssistantId}
+                    key={message.id}
+                    message={message}
+                    streaming={streaming && message.id === lastAssistantId}
                     onRetry={handleRetry}
                     onRegenerate={(id) => void regenereer(id)}
                   />
@@ -625,7 +629,7 @@ export default function App() {
           providers={health?.providers ?? []}
           provider={provider}
           model={model}
-          onModelChange={kiesModel}
+          onModelChange={chooseModel}
           documentCount={documenten.length}
           documentsOn={documentsOn}
           onToggleDocuments={() => setDocumentsOn((huidig) => !huidig)}
