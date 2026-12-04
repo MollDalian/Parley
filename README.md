@@ -1,6 +1,7 @@
 # Chat AI
 
 [![CI](https://github.com/MollDalian/Chat-Websocket/actions/workflows/ci.yml/badge.svg)](https://github.com/MollDalian/Chat-Websocket/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Een nette chat-interface voor een lokaal LLM: streaming antwoorden, markdown,
 codeblokken en een licht/donker thema.
@@ -13,6 +14,21 @@ codeblokken en een licht/donker thema.
 > Ze zijn niet nodig voor deze applicatie en kunnen verwijderd worden.
 >
 > Wat er nog bij kan: zie [ROADMAP.md](ROADMAP.md).
+
+## Hoe het werkt
+
+```mermaid
+flowchart LR
+    UI["React-frontend"] -->|"POST /api/chat → SSE"| API["FastAPI-backend"]
+    API -->|"NDJSON-stream"| OLLAMA["Ollama (lokaal)"]
+    API -.->|"serveert in productie"| DIST["frontend/dist"]
+```
+
+De browser stuurt het gesprek naar `/api/chat`. De backend zet Ollama's
+NDJSON-stream om naar Server-Sent Events en de frontend tekent de delta's terwijl
+ze binnenkomen. In productie serveert de backend ook de gebouwde frontend, zodat
+het één poort en één container is. Waarom deze keuzes: zie de
+[ADR's](docs/adr/README.md).
 
 ## Vereisten
 
@@ -314,6 +330,13 @@ frontend/
 2. **Accounts en quota**, rate limiting per IP en een kostenplafond.
 3. **Deploy** met HTTPS (Render, Fly, Railway) en verzamelde logs.
 4. **UI-verfijning**: visuele afwerking, animaties en een visuele regressietest.
+
+## Documentatie
+
+- [Architecture Decision Records](docs/adr/README.md) — waarom SSE, Ollama, eigen CSS en lokale hooks
+- [CHANGELOG.md](CHANGELOG.md) — wat er per versie veranderde
+- [SECURITY.md](SECURITY.md) — zo meld je een kwetsbaarheid, en de grenzen van deze app
+- [ROADMAP.md](ROADMAP.md) — wat er nog komt
 
 ## Problemen oplossen
 
