@@ -3,13 +3,13 @@ import test from 'node:test'
 import type { TestContext } from 'node:test'
 import { ApiError } from '../src/lib/api.ts'
 import {
-  alsChatBericht,
+  asChatMessage,
   createConversation,
   deleteConversation,
   exportUrl,
   getConversation,
   listConversations,
-  titelVoorBericht,
+  titleForMessage,
   updateConversation,
 } from '../src/lib/conversations.ts'
 
@@ -24,7 +24,7 @@ function stubFetch(t: TestContext, handler: FetchHandler): void {
   })
 }
 
-const GESPREK = {
+const CONVERSATION = {
   id: 'abc',
   title: 'Koffie',
   model: 'llama3.2',
@@ -36,7 +36,7 @@ const GESPREK = {
 test('lijst zonder zoekterm vraagt het basispad op', async (t) => {
   stubFetch(t, (url) => {
     assert.equal(url, '/api/conversations')
-    return Response.json([GESPREK])
+    return Response.json([CONVERSATION])
   })
 
   const lijst = await listConversations()
@@ -59,7 +59,7 @@ test('aanmaken stuurt een POST met de titel', async (t) => {
     assert.equal(url, '/api/conversations')
     assert.equal(init?.method, 'POST')
     assert.deepEqual(JSON.parse(String(init?.body)), { title: 'Nieuw' })
-    return Response.json(GESPREK, { status: 201 })
+    return Response.json(CONVERSATION, { status: 201 })
   })
 
   assert.equal((await createConversation('Nieuw')).id, 'abc')
@@ -68,7 +68,7 @@ test('aanmaken stuurt een POST met de titel', async (t) => {
 test('aanmaken zonder titel stuurt een leeg object', async (t) => {
   stubFetch(t, (_url, init) => {
     assert.deepEqual(JSON.parse(String(init?.body)), {})
-    return Response.json(GESPREK, { status: 201 })
+    return Response.json(CONVERSATION, { status: 201 })
   })
 
   await createConversation()
@@ -77,7 +77,7 @@ test('aanmaken zonder titel stuurt een leeg object', async (t) => {
 test('detail ophalen', async (t) => {
   stubFetch(t, (url) => {
     assert.equal(url, '/api/conversations/abc')
-    return Response.json({ ...GESPREK, messages: [] })
+    return Response.json({ ...CONVERSATION, messages: [] })
   })
 
   const detail = await getConversation('abc')
@@ -90,7 +90,7 @@ test('wijzigen stuurt een PATCH', async (t) => {
     assert.equal(url, '/api/conversations/abc')
     assert.equal(init?.method, 'PATCH')
     assert.deepEqual(JSON.parse(String(init?.body)), { pinned: true })
-    return Response.json({ ...GESPREK, pinned: true })
+    return Response.json({ ...CONVERSATION, pinned: true })
   })
 
   assert.equal((await updateConversation('abc', { pinned: true })).pinned, true)
@@ -132,14 +132,14 @@ test('exportUrl bevat formaat en id', () => {
 })
 
 test('titelVoorBericht maakt de titel meteen zichtbaar', () => {
-  assert.equal(titelVoorBericht('  Wat   is FastAPI? '), 'Wat is FastAPI?')
-  assert.equal(titelVoorBericht('   '), 'Nieuw gesprek')
-  assert.equal(titelVoorBericht('x'.repeat(100)).length, 61)
-  assert.equal(titelVoorBericht('x'.repeat(100)).endsWith('…'), true)
+  assert.equal(titleForMessage('  Wat   is FastAPI? '), 'Wat is FastAPI?')
+  assert.equal(titleForMessage('   '), 'Nieuw gesprek')
+  assert.equal(titleForMessage('x'.repeat(100)).length, 61)
+  assert.equal(titleForMessage('x'.repeat(100)).endsWith('…'), true)
 })
 
 test('alsChatBericht vertaalt servervelden', () => {
-  const bericht = alsChatBericht(
+  const message = asChatMessage(
     {
       id: 'm1',
       role: 'assistant',
@@ -154,18 +154,18 @@ test('alsChatBericht vertaalt servervelden', () => {
     0,
   )
 
-  assert.equal(bericht.id, 'm1')
-  assert.equal(bericht.role, 'assistant')
-  assert.equal(bericht.content, 'Hallo')
-  assert.equal(bericht.error, undefined)
-  assert.equal(bericht.stopped, true)
-  assert.equal(bericht.model, 'llama3.2')
-  assert.equal(bericht.createdAt, Date.parse('2026-12-04T10:00:00Z'))
+  assert.equal(message.id, 'm1')
+  assert.equal(message.role, 'assistant')
+  assert.equal(message.content, 'Hallo')
+  assert.equal(message.error, undefined)
+  assert.equal(message.stopped, true)
+  assert.equal(message.model, 'llama3.2')
+  assert.equal(message.createdAt, Date.parse('2026-12-04T10:00:00Z'))
 })
 
 test('alsChatBericht valt terug op nu bij een ongeldige datum', () => {
   const voor = Date.now()
-  const bericht = alsChatBericht(
+  const message = asChatMessage(
     {
       id: '',
       role: 'user',
@@ -180,15 +180,15 @@ test('alsChatBericht valt terug op nu bij een ongeldige datum', () => {
     7,
   )
 
-  assert.equal(bericht.id, 'server-7')
-  assert.equal(bericht.createdAt >= voor, true)
-  assert.equal(bericht.error, 'stuk')
+  assert.equal(message.id, 'server-7')
+  assert.equal(message.createdAt >= voor, true)
+  assert.equal(message.error, 'stuk')
 })
 
 test('wijzigen kan ook alleen het model zijn', async (t) => {
   stubFetch(t, (_url, init) => {
     assert.deepEqual(JSON.parse(String(init?.body)), { model: 'qwen2.5:7b' })
-    return Response.json({ ...GESPREK, model: 'qwen2.5:7b' })
+    return Response.json({ ...CONVERSATION, model: 'qwen2.5:7b' })
   })
 
   const bijgewerkt = await updateConversation('abc', { model: 'qwen2.5:7b' })

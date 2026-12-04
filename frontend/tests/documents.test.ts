@@ -53,9 +53,9 @@ test('fouten worden een ApiError met de servermelding', async (t) => {
     stub(Response.json({ detail: 'Embedding-model ontbreekt' }, { status: 503 })),
   )
 
-  await assert.rejects(uploadDocument(new File(['tekst'], 'x.txt')), (fout: unknown) => {
-    assert.ok(fout instanceof ApiError)
-    assert.equal(fout.message, 'Embedding-model ontbreekt')
+  await assert.rejects(uploadDocument(new File(['tekst'], 'x.txt')), (error: unknown) => {
+    assert.ok(error instanceof ApiError)
+    assert.equal(error.message, 'Embedding-model ontbreekt')
     return true
   })
 })

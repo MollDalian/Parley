@@ -20,7 +20,7 @@ export function saveTheme(theme: Theme): void {
   }
 }
 
-export function loadLaatsteGesprek(): string | null {
+export function loadLastConversation(): string | null {
   try {
     return localStorage.getItem(LAATSTE_KEY)
   } catch {
@@ -28,7 +28,7 @@ export function loadLaatsteGesprek(): string | null {
   }
 }
 
-export function saveLaatsteGesprek(id: string | null): void {
+export function saveLastConversation(id: string | null): void {
   try {
     if (id) localStorage.setItem(LAATSTE_KEY, id)
     else localStorage.removeItem(LAATSTE_KEY)
