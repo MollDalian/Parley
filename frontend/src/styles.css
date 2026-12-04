@@ -1386,9 +1386,121 @@ textarea {
   text-overflow: ellipsis;
 }
 
-/* Modelkeuze onder het invoerveld */
-.model-picker--composer select {
-  padding: 3px 22px 3px 8px;
+/* Modelkeuze onder het invoerveld: trigger + popover */
+.model-menu-wrap {
+  position: relative;
+  flex: none;
+}
+
+.model-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background var(--speed),
+    color var(--speed);
+}
+
+.model-trigger:hover,
+.model-trigger.is-open {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.model-trigger__naam {
+  max-width: 180px;
+  color: var(--text);
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.model-trigger__meta {
+  color: var(--text-faint);
+}
+
+.model-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  min-width: 250px;
+  max-width: 320px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow);
+}
+
+.model-menu__groep + .model-menu__groep {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.model-menu__kop {
+  display: block;
+  padding: 4px 10px 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.model-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.model-menu__item:hover,
+.model-menu__item:focus-visible {
+  background: var(--surface-2);
+  outline: none;
+}
+
+.model-menu__voet {
+  margin: 6px 4px 2px;
+  padding: 8px 6px 2px;
+  border-top: 1px solid var(--border);
   font-size: 11.5px;
-  background-position: right 7px center;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.model-menu__voet code {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.model-menu__item[aria-checked='true'] {
+  color: var(--accent);
+  font-weight: 550;
 }

@@ -1,54 +1,8 @@
 import { useEffect } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 import type { ProviderInfo } from '../lib/types'
+import { ModelMenu } from './ModelMenu'
 import { SendIcon, StopIcon } from './icons'
-
-interface ModelKiezerProps {
-  providers: ProviderInfo[]
-  provider: string
-  model: string
-  onModelChange: (provider: string, model: string) => void
-}
-
-/** Compacte modelkeuze, direct onder het invoerveld. */
-function ModelKiezer({ providers, provider, model, onModelChange }: ModelKiezerProps) {
-  const opties = providers.flatMap((item) => item.models.map((naam) => ({ item, naam })))
-
-  if (opties.length === 0) {
-    return null
-  }
-
-  if (opties.length === 1) {
-    return (
-      <span className="model-pill" title={`Provider: ${opties[0].item.label}`}>
-        {opties[0].naam}
-      </span>
-    )
-  }
-
-  return (
-    <label className="model-picker model-picker--composer">
-      <span className="sr-only">Model</span>
-      <select
-        value={`${provider}::${model}`}
-        onChange={(event) => {
-          const [gekozenProvider, ...rest] = event.target.value.split('::')
-          onModelChange(gekozenProvider, rest.join('::'))
-        }}
-      >
-        {providers.map((item) => (
-          <optgroup key={item.name} label={item.reachable ? item.label : `${item.label} (offline)`}>
-            {item.models.map((naam) => (
-              <option key={`${item.name}::${naam}`} value={`${item.name}::${naam}`}>
-                {naam}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-    </label>
-  )
-}
 
 interface ComposerProps {
   value: string
@@ -140,7 +94,7 @@ export function Composer({
       </form>
 
       <div className="composer__meta">
-        <ModelKiezer
+        <ModelMenu
           providers={providers}
           provider={provider}
           model={model}
