@@ -81,10 +81,18 @@ Opties (werken met `start.cmd` en met `start.ps1`):
 | Optie | Effect |
 | --- | --- |
 | `-BackendOnly` | alleen de API starten |
-| `-Reload` | backend herstart bij codewijzigingen (uvicorn `--reload`) |
+| `-NoReload` | backend niet automatisch herstarten bij codewijzigingen |
 | `-NoBrowser` | de browser niet openen |
 | `-BackendPort 8001` | andere API-poort |
 | `-FrontendPort 5174` | andere frontend-poort |
+
+### Tijdens het ontwikkelen
+
+De backend herstart automatisch bij een wijziging in `backend/app` (uvicorn
+`--reload`, alleen die map). De frontend heeft HMR via Vite: wijzigingen in
+componenten en CSS verschijnen zonder herladen. Een herstart is dus alleen nodig
+bij wijzigingen in `backend/requirements.txt`, `frontend/package.json` of
+`vite.config.ts`.
 
 ## Handmatig starten
 
