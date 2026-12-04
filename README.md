@@ -373,6 +373,7 @@ frontend/
 | `start.cmd is not recognized` | PowerShell start niets uit de huidige map; typ `.\start.cmd` of dubbelklik het bestand. |
 | `... .ps1 cannot be loaded` / scripts zijn uitgeschakeld | Scriptbeleid staat op `Restricted`; gebruik `.\start.cmd`, of `powershell -ExecutionPolicy Bypass -File .\start.ps1`. |
 | `ollama is not recognized` | Ollama is niet geïnstalleerd of staat niet op het pad. Installeer met `winget install --id Ollama.Ollama -e` en open een nieuw terminalvenster. |
+| "Kon geen nieuw gesprek aanmaken" | De backend is ouder dan de frontend: de route `/api/conversations` ontbreekt. Herstart met `.\stop.cmd` en `.\start.cmd`. |
 | "Ollama is niet bereikbaar" | `ollama serve` draait niet, of `OLLAMA_BASE_URL` wijst verkeerd. |
 | "Model … is niet gevonden" | `ollama pull <model>` of kies een ander model in de topbar. |
 | Poort is al in gebruik | `.\stop.cmd`, of start met `-BackendPort` / `-FrontendPort`. |
