@@ -40,6 +40,9 @@ class FakeOllama:
         self.chat_status = 200
         self.chat_lines: list[bytes] | None = None
         self.delay_before_first = 0.0
+        self.embed_status = 200
+        self.embed_raw: bytes | None = None
+        self.embed_tekort = False
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -98,6 +101,34 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(404, {"error": "not found"})
 
     def do_POST(self) -> None:
+        if self.path == "/api/embed":
+            length = int(self.headers.get("Content-Length") or 0)
+            payload = json.loads(self.rfile.read(length) or b"{}")
+
+            if self.fake.embed_status != 200:
+                self._json(self.fake.embed_status, {"error": "stuk"})
+                return
+
+            if self.fake.embed_raw is not None:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(self.fake.embed_raw)))
+                self.end_headers()
+                self.wfile.write(self.fake.embed_raw)
+                return
+
+            invoer = payload.get("input") or []
+            if isinstance(invoer, str):
+                invoer = [invoer]
+            if self.fake.embed_tekort:
+                invoer = invoer[: max(len(invoer) - 1, 0)]
+
+            self._json(
+                200,
+                {"embeddings": [[float(len(tekst) % 5), 1.0, 0.0] for tekst in invoer]},
+            )
+            return
+
         if self.path != "/api/chat":
             self._json(404, {"error": "not found"})
             return
@@ -168,9 +199,11 @@ def werkmap() -> Path:
 
 
 @pytest.fixture()
-def fake_ollama() -> FakeOllama:
+def fake_ollama(monkeypatch) -> FakeOllama:
     server = FakeOllama()
     server.start()
+    # Alle modules die naar Ollama praten wijzen naar de nep-server.
+    use_settings(monkeypatch, ollama_base_url=server.base_url)
     yield server
     server.stop()
 
@@ -182,6 +215,7 @@ def use_settings(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> None:
     # De provider- en ratelimit-laag lezen hun eigen verwijzing naar settings.
     monkeypatch.setattr("app.providers.settings", patched)
     monkeypatch.setattr("app.ratelimit.settings", patched)
+    monkeypatch.setattr("app.embeddings.settings", patched)
 
 
 @pytest.fixture()
