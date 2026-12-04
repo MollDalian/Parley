@@ -47,8 +47,6 @@ interface TopBarProps {
   health: HealthInfo | null
   healthError: string | null
   provider: string
-  model: string
-  onModelChange: (provider: string, model: string) => void
   theme: Theme
   onToggleTheme: () => void
   onNewChat: () => void
@@ -60,8 +58,6 @@ export function TopBar({
   health,
   healthError,
   provider,
-  model,
-  onModelChange,
   theme,
   onToggleTheme,
   onNewChat,
@@ -69,9 +65,6 @@ export function TopBar({
   hasMessages,
 }: TopBarProps) {
   const status = statusOf(health, healthError, provider)
-  const providers = health?.providers ?? []
-  const opties = providers.flatMap((item) => item.models.map((naam) => ({ item, naam })))
-  const waarde = `${provider}::${model}`
 
   return (
     <header className="topbar">
@@ -98,38 +91,6 @@ export function TopBar({
             <span className="status__dot" aria-hidden="true" />
             <span className="status__label">{status.label}</span>
           </span>
-
-          {opties.length === 1 && (
-            <span className="model-pill" title={`Provider: ${opties[0].item.label}`}>
-              {opties[0].naam}
-            </span>
-          )}
-
-          {opties.length > 1 && (
-            <label className="model-picker">
-              <span className="sr-only">Model</span>
-              <select
-                value={waarde}
-                onChange={(event) => {
-                  const [gekozenProvider, ...rest] = event.target.value.split('::')
-                  onModelChange(gekozenProvider, rest.join('::'))
-                }}
-              >
-                {providers.map((item) => (
-                  <optgroup
-                    key={item.name}
-                    label={item.reachable ? item.label : `${item.label} (offline)`}
-                  >
-                    {item.models.map((naam) => (
-                      <option key={`${item.name}::${naam}`} value={`${item.name}::${naam}`}>
-                        {naam}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-          )}
         </div>
 
         <div className="topbar__actions">
