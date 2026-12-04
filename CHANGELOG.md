@@ -8,6 +8,12 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ### Added
 
+- **Alembic-migraties** (`backend/migrations/`): het schema wordt bij het starten
+  bijgewerkt in plaats van met `create_all`.
+- **Model per antwoord** — elk assistant-bericht bewaart provider en model, en de
+  UI toont dat als chip.
+- **Opnieuw genereren** — vervangt het laatste antwoord; de backend verwijdert
+  daarvoor het oude antwoord in plaats van er een toe te voegen.
 - **Provider-abstractie**: `LLMProvider` met een Ollama- en een
   OpenAI-compatibele implementatie (LM Studio, vLLM, OpenRouter, Groq), elk met
   genormaliseerde stream-chunks.

@@ -366,6 +366,8 @@ backend/
     schemas.py       # pydantic-modellen voor de API
     config.py        # instellingen uit .env
   tests/             # pytest-suite met neppe Ollama
+  migrations/        # Alembic-revisies
+  alembic.ini
   pyproject.toml     # ruff- en mypy-instellingen
   requirements.txt
   requirements-dev.txt
@@ -386,6 +388,8 @@ frontend/
 - Streaming antwoorden met stop-knop en automatisch scrollen.
 - **Gesprekken in SQLite**: zijbalk met zoeken, hernoemen, vastpinnen, verwijderen
   en exporteren naar Markdown of JSON; de titel komt uit het eerste bericht.
+- Elk antwoord toont welk model het gaf; het laatste antwoord kun je opnieuw
+  genereren.
 - Markdown, tabellen, codeblokken met taallabel en kopieerknop.
 - Foutmeldingen met "opnieuw proberen" en een duidelijke offline-melding.
 - Thema blijft bewaard in de browser; het laatste gesprek opent automatisch.

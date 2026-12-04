@@ -178,3 +178,33 @@ def test_model_per_gesprek_wijzigen(test_client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json()["model"] == "qwen2.5:7b"
+
+
+def test_regenerate_vervangt_het_antwoord(test_client: TestClient) -> None:
+    gesprek = maak_gesprek(test_client)
+    vraag = {"role": "user", "content": "Wat is FastAPI?"}
+
+    with test_client.stream(
+        "POST",
+        "/api/chat",
+        json={"conversation_id": gesprek["id"], "messages": [vraag]},
+    ) as response:
+        list(response.iter_lines())
+
+    with test_client.stream(
+        "POST",
+        "/api/chat",
+        json={
+            "conversation_id": gesprek["id"],
+            "messages": [vraag],
+            "regenerate": True,
+        },
+    ) as response:
+        list(response.iter_lines())
+
+    detail = test_client.get(f"/api/conversations/{gesprek['id']}").json()
+    berichten = detail["messages"]
+
+    assert [bericht["role"] for bericht in berichten] == ["user", "assistant"]
+    assert berichten[1]["model"] == MODEL
+    assert berichten[1]["provider"] == "ollama"

@@ -10,6 +10,8 @@ export interface ChatMessage {
   error?: string
   /** Gebruiker stopte de generatie halverwege. */
   stopped?: boolean
+  /** Welk model dit antwoord gaf. */
+  model?: string
 }
 
 export interface ProviderInfo {

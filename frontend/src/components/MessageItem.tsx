@@ -38,9 +38,10 @@ interface MessageItemProps {
   message: ChatMessage
   streaming: boolean
   onRetry: (id: string) => void
+  onRegenerate?: (id: string) => void
 }
 
-export function MessageItem({ message, streaming, onRetry }: MessageItemProps) {
+export function MessageItem({ message, streaming, onRetry, onRegenerate }: MessageItemProps) {
   const isUser = message.role === 'user'
 
   return (
@@ -53,6 +54,11 @@ export function MessageItem({ message, streaming, onRetry }: MessageItemProps) {
         <div className="msg__head">
           <span className="msg__author">{isUser ? 'Jij' : 'AI'}</span>
           {message.stopped && <span className="chip">Gestopt</span>}
+          {!isUser && message.model && (
+            <span className="chip chip--model" title={`Model: ${message.model}`}>
+              {message.model}
+            </span>
+          )}
           {message.error && (
             <span className="chip chip--error">
               <AlertIcon size={11} /> Fout
@@ -81,6 +87,17 @@ export function MessageItem({ message, streaming, onRetry }: MessageItemProps) {
         {!isUser && !streaming && message.content.length > 0 && (
           <div className="msg__actions">
             <CopyButton text={message.content} />
+            {onRegenerate && (
+              <button
+                type="button"
+                className="ghost-btn"
+                onClick={() => onRegenerate(message.id)}
+                title="Opnieuw genereren"
+              >
+                <RefreshIcon size={13} />
+                <span>Opnieuw genereren</span>
+              </button>
+            )}
           </div>
         )}
       </div>

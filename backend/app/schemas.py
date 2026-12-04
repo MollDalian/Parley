@@ -28,6 +28,8 @@ class MessageOut(BaseModel):
     created_at: datetime
     error: str | None = None
     stopped: bool = False
+    provider: str | None = None
+    model: str | None = None
 
 
 class ConversationOut(BaseModel):

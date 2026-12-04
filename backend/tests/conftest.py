@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app import db
 from app.config import settings as real_settings
-from app.db import Base, get_session
+from app.db import get_session, upgrade_database
 from app.main import app
 
 MODEL = "llama3.2"
@@ -187,13 +187,9 @@ def use_settings(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> None:
 @pytest.fixture()
 def db_fabriek(werkmap, monkeypatch) -> async_sessionmaker:
     """Eigen SQLite-database per test, zodat tests elkaar niet beïnvloeden."""
-    engine = create_async_engine(f"sqlite+aiosqlite:///{(werkmap / 'test.db').as_posix()}")
-
-    async def _tabellen() -> None:
-        async with engine.begin() as verbinding:
-            await verbinding.run_sync(Base.metadata.create_all)
-
-    asyncio.run(_tabellen())
+    url = f"sqlite+aiosqlite:///{(werkmap / 'test.db').as_posix()}"
+    upgrade_database(url)
+    engine = create_async_engine(url)
 
     fabriek = async_sessionmaker(engine, expire_on_commit=False)
     monkeypatch.setattr(db, "engine", engine)

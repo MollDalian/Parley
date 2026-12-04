@@ -17,6 +17,8 @@ export interface ServerMessage {
   created_at: string
   error: string | null
   stopped: boolean
+  provider: string | null
+  model: string | null
 }
 
 export interface ConversationDetail extends ConversationSummary {
@@ -101,5 +103,6 @@ export function alsChatBericht(bericht: ServerMessage, index: number): ChatMessa
     createdAt: Number.isNaN(tijd) ? Date.now() : tijd,
     error: bericht.error ?? undefined,
     stopped: bericht.stopped,
+    model: bericht.model ?? undefined,
   }
 }
