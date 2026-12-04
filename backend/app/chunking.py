@@ -1,4 +1,4 @@
-"""Documenten in stukken hakken voor retrieval."""
+"""Chunk documents for retrieval."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ OVERLAP = 100
 
 
 def split_into_chunks(text: str, *, size: int = CHUNK_SIZE, overlap: int = OVERLAP) -> list[str]:
-    """Splitst tekst in overlappende stukken van ongeveer ``grootte`` tekens.
+    """Split text into overlapping chunks of roughly ``size`` characters.
 
-    Er wordt bij voorkeur op een regel- of zinsgrens geknipt, zodat een stuk
-    zelden midden in een woord begint.
+    Chunks prefer a line or sentence boundary, so a chunk rarely starts in
+    the middle of a word.
     """
     schoon = text.replace("\r\n", "\n").strip()
     if not schoon:

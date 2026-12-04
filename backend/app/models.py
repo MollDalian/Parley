@@ -1,4 +1,4 @@
-"""ORM-modellen: gesprekken en berichten."""
+"""ORM models: conversations and messages."""
 
 from __future__ import annotations
 

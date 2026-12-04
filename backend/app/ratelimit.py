@@ -1,7 +1,7 @@
-"""Eenvoudige rate limiting per client, in het geheugen.
+"""Simple per-client rate limiting, in memory.
 
-Genoeg voor een demo op één instantie: geen Redis, geen extra dienst.
-Bij meerdere workers of servers zou dit naar Redis moeten.
+Enough for a demo on one instance: no Redis, no extra service.
+With several workers or servers this should move to Redis.
 """
 
 from __future__ import annotations
@@ -19,12 +19,12 @@ _history: dict[str, deque[float]] = defaultdict(deque)
 
 
 def reset() -> None:
-    """Leegt de tellers; handig in tests."""
+    """Clear the counters; handy in tests."""
     _history.clear()
 
 
 def client_key(request: Request) -> str:
-    """Achter een proxy is X-Forwarded-For de echte client."""
+    """Behind a proxy, X-Forwarded-For is the real client."""
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
         eerste = forwarded.split(",")[0].strip()

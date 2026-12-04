@@ -1,4 +1,4 @@
-"""HTTP-laag: health, modellen en de streaming chat-endpoint."""
+"""HTTP layer: health, models and the streaming chat endpoint."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ app = FastAPI(title="Chat AI API", version=__version__, lifespan=lifespan)
 async def beveiligingsheaders(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    """Basishygiëne voor een publiek bereikbare demo."""
+    """Basic hygiene for a publicly reachable demo."""
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
@@ -72,7 +72,7 @@ app.add_middleware(
 
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant", "system"]
-    # Ruime harde grens; de vriendelijke limiet loopt via MAX_INPUT_CHARS (413).
+    # Generous hard limit; the friendly limit runs through MAX_INPUT_CHARS.
     content: str = Field(min_length=1, max_length=50_000)
 
 
@@ -81,16 +81,16 @@ class ChatRequest(BaseModel):
     model: str | None = None
     provider: str | None = None
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
-    # Bij opnieuw genereren vervangt het antwoord het vorige in plaats van erbij te komen.
+    # On regenerate the answer replaces the previous one instead of adding.
     regenerate: bool = False
-    # Gebruik de geüploade documenten als context (RAG).
+    # Use the uploaded documents as context (RAG)..
     use_documents: bool = False
-    # Met een conversation_id wordt het gesprek in de database bijgehouden.
+    # With a conversation_id the conversation is tracked in the database.
     conversation_id: str | None = None
 
 
 def _sse(event: str, data: dict[str, Any]) -> str:
-    """Eén Server-Sent Event. JSON voorkomt dat newlines het frame breken."""
+    """One Server-Sent Event. JSON keeps newlines from breaking the frame."""
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
@@ -164,12 +164,12 @@ async def _event_stream(
     conversation_id: str | None = None,
     sources: list[dict[str, Any]] | None = None,
 ) -> AsyncIterator[str]:
-    """Zet de stream van de provider om naar SSE-events."""
+    """Turn the provider stream into SSE events."""
     produced = 0
     answer = ""
 
     async def save(*, stopped: bool = False) -> None:
-        """Slaat het antwoord op; een fout hier mag de stream niet breken."""
+        """Save the answer; an error here must not break the stream."""
         if session is None or conversation_id is None or not answer.strip():
             return
         try:
@@ -214,13 +214,13 @@ async def _event_stream(
                     },
                 )
                 return
-        # Upstream sloot af zonder expliciete done-chunk.
+        # Upstream closed without an explicit done chunk.
         await save()
         yield _sse("done", {"model": model, "provider": provider.name, "chars": produced})
     except asyncio.CancelledError:
-        # Client stopte met streamen of verbrak de verbinding. De taak is al
-        # geannuleerd, dus de opslag moet tegen die annulering beschermd worden;
-        # anders gaat het deelantwoord verloren.
+        # The client stopped streaming or dropped the connection. The task
+        # is already cancelled, so the save must be shielded from that
+        # cancellation; otherwise the partial answer is lost.
         logger.info("Chat-stream geannuleerd door de client.")
         with anyio.CancelScope(shield=True):
             await save(stopped=True)
@@ -449,7 +449,7 @@ async def upload_document(
     except DocumentError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
-    # Te lange tekst knippen we af; dat is vriendelijker dan het hele bestand weigeren.
+    # Long text is truncated; friendlier than rejecting the whole file.
     ingekort = len(text) > settings.max_document_chars
     if ingekort:
         text = text[: settings.max_document_chars]
@@ -488,7 +488,7 @@ async def delete_document_endpoint(
 
 @app.get("/")
 async def root() -> Response:
-    """In productie de gebouwde frontend; in dev een verwijzing naar de API."""
+    """The built frontend in production; a pointer to the API in development."""
     index = settings.frontend_dist / "index.html"
     if index.is_file():
         return FileResponse(index, media_type="text/html")
@@ -503,7 +503,7 @@ async def root() -> Response:
 
 
 def mount_frontend(application: FastAPI, dist: Path) -> bool:
-    """Serveert de gebouwde frontend als die bestaat (productiemodus, één poort)."""
+    """Serve the built frontend when it exists (production, one port)."""
     if not dist.is_dir():
         return False
     application.mount("/", StaticFiles(directory=dist, html=True), name="frontend")

@@ -1,4 +1,4 @@
-"""Pydantic-modellen voor de gesprekken-API."""
+"""Pydantic models for the conversations API."""
 
 from __future__ import annotations
 
