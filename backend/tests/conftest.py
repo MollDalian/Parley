@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import shutil
 import threading
 import time
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -27,6 +30,11 @@ class FakeOllama:
         self.models = [MODEL, "qwen2.5:7b"]
         self.last_payload: dict | None = None
         self.delay = 0.005
+        # Foutmodi voor de tests
+        self.tags_status = 200
+        self.chat_status = 200
+        self.chat_lines: list[bytes] | None = None
+        self.delay_before_first = 0.0
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -38,7 +46,7 @@ class FakeOllama:
         return f"http://{host}:{port}"
 
     def start(self) -> None:
-        self._httpd = ThreadingHTTPServer(("127.0.0.1", 0), partial(_Handler, fake=self))
+        self._httpd = _StilleServer(("127.0.0.1", 0), partial(_Handler, fake=self))
         self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True)
         self._thread.start()
 
@@ -48,6 +56,13 @@ class FakeOllama:
             self._httpd.server_close()
         if self._thread is not None:
             self._thread.join(timeout=2)
+
+
+class _StilleServer(ThreadingHTTPServer):
+    """Server die afgebroken verbindingen (timeout-tests) niet luidruchtig meldt."""
+
+    def handle_error(self, request, client_address) -> None:
+        pass
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -70,6 +85,9 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/api/tags":
+            if self.fake.tags_status != 200:
+                self._json(self.fake.tags_status, {"error": "serverfout"})
+                return
             self._json(200, {"models": [{"name": name} for name in self.fake.models]})
         else:
             self._json(404, {"error": "not found"})
@@ -88,9 +106,24 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(404, {"error": f"model '{model}' not found, try pulling it first"})
             return
 
+        if self.fake.chat_status != 200:
+            self._json(self.fake.chat_status, {"error": "serverfout"})
+            return
+
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson")
         self.end_headers()
+
+        if self.fake.delay_before_first:
+            time.sleep(self.fake.delay_before_first)
+
+        # Expliciete regels: lege regels, kapotte JSON en error-chunks testen.
+        if self.fake.chat_lines is not None:
+            for raw in self.fake.chat_lines:
+                self.wfile.write(raw + b"\n")
+                self.wfile.flush()
+                time.sleep(self.fake.delay)
+            return
 
         for part in DELTAS:
             chunk = {
@@ -112,6 +145,21 @@ class _Handler(BaseHTTPRequestHandler):
         }
         self.wfile.write((json.dumps(final) + "\n").encode())
         self.wfile.flush()
+
+
+@pytest.fixture()
+def werkmap() -> Path:
+    """Tijdelijke map binnen de repo.
+
+    Bewust geen tmp_path: dat maakt mappen met mode 0o700, wat op sommige
+    (sandbox-)Windows-omgevingen niet beschrijfbaar blijkt.
+    """
+    basis = Path(__file__).resolve().parent / "_werk"
+    basis.mkdir(exist_ok=True)
+    map_ = basis / uuid4().hex
+    map_.mkdir()
+    yield map_
+    shutil.rmtree(map_, ignore_errors=True)
 
 
 @pytest.fixture()
