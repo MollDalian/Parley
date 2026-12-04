@@ -12,6 +12,8 @@ export interface ChatMessage {
   stopped?: boolean
   /** Welk model dit antwoord gaf. */
   model?: string
+  /** Documentfragmenten waarop het antwoord is gebaseerd. */
+  sources?: Source[]
 }
 
 export interface ProviderInfo {
@@ -35,4 +37,17 @@ export interface HealthInfo {
   max_input_chars?: number
   max_messages?: number
   detail?: string
+}
+
+export interface Source {
+  document: string
+  positie: number
+  snippet: string
+}
+
+export interface DocumentInfo {
+  id: string
+  name: string
+  size: number
+  created_at: string
 }

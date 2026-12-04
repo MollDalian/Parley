@@ -149,6 +149,7 @@ test('alsChatBericht vertaalt servervelden', () => {
       stopped: true,
       provider: 'ollama',
       model: 'llama3.2',
+      sources: [],
     },
     0,
   )
@@ -174,6 +175,7 @@ test('alsChatBericht valt terug op nu bij een ongeldige datum', () => {
       stopped: false,
       provider: null,
       model: null,
+      sources: null,
     },
     7,
   )

@@ -1511,3 +1511,44 @@ textarea {
   color: var(--text-faint);
   background: transparent;
 }
+
+.composer__bijlage {
+  flex: none;
+  align-self: flex-end;
+  margin-bottom: 2px;
+}
+
+.composer__docs {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-faint);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.composer__docs.is-on {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.msg__sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.msg__sources-label {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.chip--bron {
+  cursor: help;
+}
