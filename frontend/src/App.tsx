@@ -16,9 +16,10 @@ import {
   updateConversation,
 } from './lib/conversations'
 import type { ConversationSummary } from './lib/conversations'
+import { listDocuments, uploadDocument } from './lib/documents'
 import { pickModel, providerVoorModel } from './lib/models'
 import { loadLaatsteGesprek, loadTheme, saveLaatsteGesprek, saveTheme } from './lib/storage'
-import type { ChatMessage, HealthInfo, Theme } from './lib/types'
+import type { ChatMessage, DocumentInfo, HealthInfo, Theme } from './lib/types'
 
 const FALLBACK_MAX_INPUT_CHARS = 24_000
 
@@ -53,6 +54,8 @@ export default function App() {
 
   const [gesprekken, setGesprekken] = useState<ConversationSummary[]>([])
   const [actiefId, setActiefId] = useState<string | null>(null)
+  const [documenten, setDocumenten] = useState<DocumentInfo[]>([])
+  const [documentsOn, setDocumentsOn] = useState(false)
   const [zoekterm, setZoekterm] = useState('')
   const [ladenLijst, setLadenLijst] = useState(true)
   const [zijbalkOpen, setZijbalkOpen] = useState(false)
@@ -114,6 +117,31 @@ export default function App() {
   useEffect(() => {
     textareaRef.current?.focus()
   }, [])
+
+  const laadDocumenten = useCallback(async () => {
+    try {
+      setDocumenten(await listDocuments())
+    } catch {
+      setDocumenten([])
+    }
+  }, [])
+
+  const uploadDocument_ = useCallback(
+    async (bestand: File) => {
+      try {
+        await uploadDocument(bestand.name, await bestand.text())
+        await laadDocumenten()
+        setDocumentsOn(true)
+      } catch (error) {
+        const tekst = error instanceof ApiError ? error.message : 'Uploaden is mislukt.'
+        setMessages((vorige) => [
+          ...vorige,
+          { id: newId(), role: 'assistant', content: '', createdAt: Date.now(), error: tekst },
+        ])
+      }
+    },
+    [laadDocumenten],
+  )
 
   const laadGesprekken = useCallback(async (zoek: string) => {
     try {
@@ -240,6 +268,7 @@ export default function App() {
           provider: provider || undefined,
           model: model || undefined,
           conversationId: gesprekId,
+          useDocuments: documentsOn,
           callbacks: {
             onDelta: (chunk) => {
               received += chunk
@@ -286,7 +315,7 @@ export default function App() {
         void laadGesprekken(zoekterm)
       }
     },
-    [actiefId, messages, model, provider, zoekterm, laadGesprekken],
+    [actiefId, messages, model, provider, zoekterm, laadGesprekken, documentsOn],
   )
 
   const handleSend = useCallback(() => {
@@ -349,6 +378,7 @@ export default function App() {
           provider: provider || undefined,
           conversationId: actiefId,
           regenerate: true,
+          useDocuments: documentsOn,
           callbacks: {
             onDelta: (chunk) => {
               received += chunk
@@ -385,7 +415,7 @@ export default function App() {
         void laadGesprekken(zoekterm)
       }
     },
-    [actiefId, messages, model, provider, zoekterm, laadGesprekken],
+    [actiefId, messages, model, provider, zoekterm, laadGesprekken, documentsOn],
   )
 
   const handleStop = useCallback(() => {
@@ -582,6 +612,10 @@ export default function App() {
           provider={provider}
           model={model}
           onModelChange={kiesModel}
+          documentCount={documenten.length}
+          documentsOn={documentsOn}
+          onToggleDocuments={() => setDocumentsOn((huidig) => !huidig)}
+          onUpload={(bestand) => void uploadDocument_(bestand)}
         />
       </div>
     </div>

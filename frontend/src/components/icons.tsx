@@ -176,6 +176,14 @@ export function MenuIcon(props: IconProps) {
   )
 }
 
+export function PaperclipIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M21 12.5 12.5 21a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7" />
+    </Icon>
+  )
+}
+
 export function ChevronDownIcon(props: IconProps) {
   return (
     <Icon {...props}>

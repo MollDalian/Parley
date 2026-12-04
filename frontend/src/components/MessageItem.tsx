@@ -84,6 +84,21 @@ export function MessageItem({ message, streaming, onRetry, onRegenerate }: Messa
           </div>
         )}
 
+        {!isUser && message.sources && message.sources.length > 0 && (
+          <div className="msg__sources">
+            <span className="msg__sources-label">Bronnen</span>
+            {message.sources.map((bron) => (
+              <span
+                key={`${bron.document}-${bron.positie}`}
+                className="chip chip--bron"
+                title={bron.snippet}
+              >
+                {bron.document} #{bron.positie}
+              </span>
+            ))}
+          </div>
+        )}
+
         {!isUser && !streaming && message.content.length > 0 && (
           <div className="msg__actions">
             <CopyButton text={message.content} />

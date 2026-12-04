@@ -1,8 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 import type { ProviderInfo } from '../lib/types'
 import { ModelMenu } from './ModelMenu'
-import { SendIcon, StopIcon } from './icons'
+import { PaperclipIcon, SendIcon, StopIcon } from './icons'
 
 interface ComposerProps {
   value: string
@@ -16,6 +16,10 @@ interface ComposerProps {
   provider: string
   model: string
   onModelChange: (provider: string, model: string) => void
+  documentCount: number
+  documentsOn: boolean
+  onToggleDocuments: () => void
+  onUpload: (file: File) => void
 }
 
 export function Composer({
@@ -30,7 +34,12 @@ export function Composer({
   provider,
   model,
   onModelChange,
+  documentCount,
+  documentsOn,
+  onToggleDocuments,
+  onUpload,
 }: ComposerProps) {
+  const bestandRef = useRef<HTMLInputElement>(null)
   // Tekstveld groeit mee met de inhoud, tot een maximum.
   useEffect(() => {
     const element = textareaRef.current
@@ -57,6 +66,26 @@ export function Composer({
           if (!streaming && !tooLong) onSubmit()
         }}
       >
+        <button
+          type="button"
+          className="icon-btn composer__bijlage"
+          onClick={() => bestandRef.current?.click()}
+          title="Document toevoegen (.txt of .md)"
+          aria-label="Document toevoegen"
+        >
+          <PaperclipIcon size={15} />
+        </button>
+        <input
+          ref={bestandRef}
+          type="file"
+          accept=".txt,.md,.markdown,text/plain,text/markdown"
+          className="sr-only"
+          onChange={(event) => {
+            const bestand = event.target.files?.[0]
+            if (bestand) onUpload(bestand)
+            event.target.value = ''
+          }}
+        />
         <label className="sr-only" htmlFor="prompt">
           Bericht
         </label>
@@ -100,6 +129,17 @@ export function Composer({
           model={model}
           onModelChange={onModelChange}
         />
+        {documentCount > 0 && (
+          <button
+            type="button"
+            className={`composer__docs${documentsOn ? ' is-on' : ''}`}
+            onClick={onToggleDocuments}
+            aria-pressed={documentsOn}
+            title={documentsOn ? 'Antwoorden baseren op je documenten' : 'Documenten staan uit'}
+          >
+            Documenten ({documentCount})
+          </button>
+        )}
         <span className="composer__hint">
           Enter om te sturen · Shift+Enter voor een nieuwe regel
         </span>

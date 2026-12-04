@@ -8,6 +8,9 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ### Added
 
+- **Documenten-chat (RAG)**: `.txt`/`.md` uploaden, chunking, embeddings via
+  Ollama, retrieval met cosine-similariteit en bronnen bij elk antwoord
+  (`POST /api/documents`, `use_documents` in `/api/chat`).
 - **Alembic-migraties** (`backend/migrations/`): het schema wordt bij het starten
   bijgewerkt in plaats van met `create_all`.
 - **Model per antwoord** — elk assistant-bericht bewaart provider en model, en de

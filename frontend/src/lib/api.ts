@@ -57,6 +57,7 @@ export async function streamChat(
     provider?: string
     conversationId?: string
     regenerate?: boolean
+    useDocuments?: boolean
     callbacks: StreamCallbacks
   },
 ): Promise<void> {
@@ -68,6 +69,7 @@ export async function streamChat(
     ...(options.provider ? { provider: options.provider } : {}),
     ...(options.conversationId ? { conversation_id: options.conversationId } : {}),
     ...(options.regenerate ? { regenerate: true } : {}),
+    ...(options.useDocuments ? { use_documents: true } : {}),
   }
 
   const response = await fetch('/api/chat', {

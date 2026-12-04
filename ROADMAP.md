@@ -139,6 +139,20 @@ B is een mooie opvulling als je tijd over hebt.
 
 ---
 
+## Fase 4A — Documenten-chat (RAG) *(Loopt)*
+
+- [x] **Opslag en migratie** — `documents` en `document_chunks`, plus `sources`
+  per bericht (revisie 0003).
+- [x] **Verwerking** — chunking met overlap, embeddings via Ollama
+  (`/api/embed`), cosine-similariteit en de beste stukken in de prompt.
+- [x] **API** — uploaden, lijst, verwijderen; `use_documents` in `/api/chat`.
+- [x] **UI** — paperclip, aan/uit-schakelaar en bronchips bij het antwoord.
+- [ ] **PDF** — `pypdf` erbij voor echte documenten.
+- [ ] **Beheer** — documentenlijst met verwijderen in de zijbalk.
+- [ ] **Kwaliteit** — een kleine evaluatieset om retrieval te meten.
+
+---
+
 ## Fase 5 — Demo en productie *(M · ±3 dagen)*
 
 - [x] **Deploy** — Docker-image en een `render.yaml`-blueprint; de live link volgt
