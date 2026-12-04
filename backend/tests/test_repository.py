@@ -194,3 +194,24 @@ def test_export_als_markdown_en_json(db_fabriek) -> None:
             assert data["messages"][1]["content"] == "Hallo daar"
 
     asyncio.run(scenario())
+
+
+def test_laatste_antwoord_verwijderen(db_fabriek) -> None:
+    async def scenario() -> None:
+        async with db_fabriek() as sessie:
+            gesprek = await repository.create_conversation(sessie)
+
+            # Geen berichten: niets te verwijderen.
+            assert await repository.verwijder_laatste_antwoord(sessie, gesprek.id) is False
+
+            await repository.add_message(sessie, gesprek.id, "user", "Hoi")
+            # Laatste bericht is van de gebruiker: blijft staan.
+            assert await repository.verwijder_laatste_antwoord(sessie, gesprek.id) is False
+
+            await repository.add_message(sessie, gesprek.id, "assistant", "Hallo")
+            assert await repository.verwijder_laatste_antwoord(sessie, gesprek.id) is True
+
+            berichten = await repository.list_messages(sessie, gesprek.id)
+            assert [bericht.role for bericht in berichten] == ["user"]
+
+    asyncio.run(scenario())

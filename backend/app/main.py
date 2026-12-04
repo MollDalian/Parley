@@ -71,6 +71,8 @@ class ChatRequest(BaseModel):
     model: str | None = None
     provider: str | None = None
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
+    # Bij opnieuw genereren vervangt het antwoord het vorige in plaats van erbij te komen.
+    regenerate: bool = False
     # Met een conversation_id wordt het gesprek in de database bijgehouden.
     conversation_id: str | None = None
 
@@ -159,7 +161,13 @@ async def _event_stream(
             return
         try:
             await repository.add_message(
-                sessie, conversation_id, "assistant", antwoord, stopped=gestopt
+                sessie,
+                conversation_id,
+                "assistant",
+                antwoord,
+                stopped=gestopt,
+                provider=provider.name,
+                model=model,
             )
         except Exception:
             logger.exception("Kon het antwoord niet opslaan")
@@ -254,12 +262,15 @@ async def chat(
         if gesprek is None:
             raise HTTPException(status_code=404, detail="Gesprek niet gevonden.")
 
-        is_nieuw = not await repository.heeft_berichten(sessie, gesprek.id)
-        await repository.add_message(sessie, gesprek.id, "user", payload.messages[-1].content)
-        if is_nieuw:
-            gesprek.title = repository.titel_uit_bericht(payload.messages[-1].content)
-        gesprek.model = model
-        await sessie.commit()
+        if payload.regenerate:
+            await repository.verwijder_laatste_antwoord(sessie, gesprek.id)
+        else:
+            is_nieuw = not await repository.heeft_berichten(sessie, gesprek.id)
+            await repository.add_message(sessie, gesprek.id, "user", payload.messages[-1].content)
+            if is_nieuw:
+                gesprek.title = repository.titel_uit_bericht(payload.messages[-1].content)
+            gesprek.model = model
+            await sessie.commit()
 
     upstream: list[dict[str, str]] = [{"role": "system", "content": settings.system_prompt}]
     upstream.extend({"role": m.role, "content": m.content} for m in payload.messages)

@@ -12,6 +12,7 @@ type SentBody = {
   model?: string
   provider?: string
   conversation_id?: string
+  regenerate?: boolean
 }
 
 type FetchHandler = (url: string, init?: RequestInit) => Response | Promise<Response>
@@ -202,6 +203,23 @@ test('streamChat stuurt de provider mee', async (t) => {
 
   assert.equal(bodies[0].provider, 'openai')
 })
+test('streamChat stuurt regenerate mee', async (t) => {
+  const bodies: SentBody[] = []
+  stubFetch(t, (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body)) as SentBody)
+    return streamResponse(FRAMES)
+  })
+
+  await streamChat([USER], {
+    signal: new AbortController().signal,
+    conversationId: 'abc',
+    regenerate: true,
+    callbacks: { onDelta: () => {} },
+  })
+
+  assert.equal(bodies[0].regenerate, true)
+})
+
 test('streamChat vertaalt een error-event naar ApiError', async (t) => {
   stubFetch(t, () =>
     streamResponse(['event: error\ndata: {"message":"Model is niet geïnstalleerd."}\n\n']),

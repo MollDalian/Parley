@@ -18,6 +18,7 @@ Huidige stand: streaming chat met Ollama, 49 backend-tests met 100% dekking
 | --- | --- | --- |
 | 0 — Kwaliteitsfundament | **Klaar** | linting en types; pre-commit; CI; Docker; documentatie |
 | 1 — Gesprekken en geschiedenis | **Klaar** | database, API, opslag en zijbalk |
+| 1b — Model per bericht | **Klaar** | migraties, model per antwoord, opnieuw genereren |
 | 2 — Modelselector en providers | **Klaar** | provider-abstractie en gegroepeerde selector |
 | 3 — UX, toegankelijkheid en snelheid | Open | — |
 | 4 — Showcase-feature | Open | — |
@@ -71,6 +72,19 @@ noem het bewust "local-first" in de README in plaats van te doen alsof het multi
 
 ---
 
+## Fase 1b — Model per bericht en opnieuw genereren *(Klaar)*
+
+- [x] **Alembic** — `backend/migrations/` met revisies 0001 (schema) en 0002
+  (provider en model per bericht); bij het starten draait `upgrade head`.
+- [x] **Model per antwoord** — elk assistant-bericht bewaart welk model het gaf;
+  de UI toont dat als chip bij het antwoord.
+- [x] **Opnieuw genereren** — vervangt het laatste antwoord in plaats van er een
+  toe te voegen, zodat de geschiedenis niet volloopt.
+- [x] **Tests** — 120 backend-tests, 100% dekking, plus een migratietest op een
+  database met bestaande gegevens.
+
+---
+
 ## Fase 2 — Modelselector en providers *(M · ±2 dagen)*
 
 Jouw tweede idee, maar ik zou het breder trekken dan alleen "welk Ollama-model".
@@ -103,6 +117,9 @@ architectuurverhaal, niet alleen een dropdown.
 - **i18n**: Nederlands en Engels (klein, maar een sterk signaal).
 - **Thema**: systeem/licht/donker in plaats van alleen licht/donker.
 - **Lange gesprekken**: virtualisatie van de berichtenlijst vanaf ~200 berichten.
+- [ ] **Temperatuur-presets** — Nauwkeurig / Gebalanceerd / Creatief in het
+  modelmenu, per gesprek bewaard. Extra waardevol zodra je tussen providers en
+  modellen wisselt. *Gepland, nog niet gebouwd.*
 
 ---
 
