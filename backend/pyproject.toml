@@ -24,6 +24,11 @@ plugins = ["pydantic.mypy"]
 warn_unused_ignores = true
 show_error_codes = true
 
+[[tool.mypy.overrides]]
+module = ["pypdfium2.*", "pytesseract.*"]
+ignore_missing_imports = true
+
+
 [tool.coverage.run]
 # SQLAlchemy's async-laag wisselt van greenlet; zonder deze regel raakt
 # coverage de tel kwijt na een database-await en lijkt code ongedekt.
