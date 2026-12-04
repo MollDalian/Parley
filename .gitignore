@@ -16,6 +16,7 @@ pytest-cache-files-*/
 .mypy_cache/
 /backend/tests/_werk/
 *.db
+*.db.bak
 *.db-journal
 .coverage
 .coverage.*

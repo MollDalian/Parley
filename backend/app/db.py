@@ -66,16 +66,27 @@ def _sqlite_pad(url: str) -> Path | None:
 
 
 def _is_oude_database(url: str) -> bool:
-    """Een database van vóór Alembic: tabellen bestaan, maar er is geen revisie."""
+    """Tabellen bestaan al, maar er is nog geen revisie vastgelegd.
+
+    Dat is de situatie van een database die met ``create_all`` is gemaakt, en ook
+    van een migratie die halverwege is afgebroken (lege ``alembic_version``).
+    """
     pad = _sqlite_pad(url)
     if pad is None or not pad.exists():
         return False
+
     with sqlite3.connect(pad) as verbinding:
         tabellen = {
             rij[0]
             for rij in verbinding.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
-    return "conversations" in tabellen and "alembic_version" not in tabellen
+        if "conversations" not in tabellen:
+            return False
+        if "alembic_version" not in tabellen:
+            return True
+        rij = verbinding.execute("SELECT version_num FROM alembic_version LIMIT 1").fetchone()
+
+    return rij is None or not rij[0]
 
 
 def upgrade_database(url: str) -> None:
