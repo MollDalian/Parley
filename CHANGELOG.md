@@ -64,6 +64,11 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ### Fixed
 
+- Een PDF die alleen afbeeldingen bevat (een scan) of met een wachtwoord beveiligd
+  is, geeft nu een gerichte melding in plaats van "geen leesbare tekst".
+
+### Fixed
+
 - Een gestopt of afgebroken antwoord wordt nu bewaard met een `stopped`-markering;
   voorheen ging het deelantwoord verloren. De opslag is afgeschermd tegen de
   annulering, en het wisselen van gesprek stopt de lopende generatie netjes.
