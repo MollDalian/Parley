@@ -1,0 +1,38 @@
+# Alles wat de image niet nodig heeft, houdt de build-context klein.
+
+# Versiebeheer en tooling
+.git
+.gitignore
+.github
+.vscode
+.idea
+.pre-commit-config.yaml
+scripts/
+ROADMAP.md
+
+# Lokale omgevingen en caches
+**/.venv
+**/node_modules
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/tests/_werk
+.run
+.tmp
+.npm-cache
+.pip-cache
+
+# Buildresultaten: de frontend wordt in de image zelf gebouwd
+frontend/dist
+frontend/.vite
+frontend/.ssr-build
+backend/coverage.xml
+.coverage
+
+# Tests en ontwikkelbestanden horen niet in de runtime-image
+backend/tests
+backend/pytest.ini
+backend/pyproject.toml
+backend/requirements-dev.txt
