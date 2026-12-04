@@ -37,7 +37,8 @@ function streamResponse(chunks: string[], init: ResponseInit = {}): Response {
 
 function splitEvery(text: string, size: number): string[] {
   const parts: string[] = []
-  for (let index = 0; index < text.length; index += size) parts.push(text.slice(index, index + size))
+  for (let index = 0; index < text.length; index += size)
+    parts.push(text.slice(index, index + size))
   return parts
 }
 

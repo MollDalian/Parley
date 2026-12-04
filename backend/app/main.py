@@ -5,8 +5,9 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import AsyncIterator, Literal
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -42,7 +43,7 @@ class ChatRequest(BaseModel):
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
 
 
-def _sse(event: str, data: dict) -> str:
+def _sse(event: str, data: dict[str, Any]) -> str:
     """Eén Server-Sent Event. JSON voorkomt dat newlines het frame breken."""
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -56,8 +57,8 @@ def model_beschikbaar(geconfigureerd: str, modellen: list[str]) -> bool:
 
 
 @app.get("/api/health")
-async def health() -> dict:
-    payload: dict = {
+async def health() -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "status": "ok",
         "version": __version__,
         "model": settings.ollama_model,
@@ -88,7 +89,7 @@ async def health() -> dict:
 
 
 @app.get("/api/models")
-async def models() -> dict:
+async def models() -> dict[str, Any]:
     try:
         available = await list_models(settings.ollama_base_url)
     except OllamaError as exc:
@@ -125,9 +126,7 @@ async def _event_stream(
                         "chars": produced,
                         "eval_count": chunk.get("eval_count"),
                         "prompt_eval_count": chunk.get("prompt_eval_count"),
-                        "total_duration_ms": round(
-                            (chunk.get("total_duration") or 0) / 1_000_000
-                        ),
+                        "total_duration_ms": round((chunk.get("total_duration") or 0) / 1_000_000),
                     },
                 )
                 return
@@ -140,7 +139,7 @@ async def _event_stream(
     except OllamaError as exc:
         logger.warning("Ollama-fout tijdens stream: %s", exc)
         yield _sse("error", {"message": str(exc)})
-    except Exception as exc:  # noqa: BLE001 - laatste vangnet voor de stream
+    except Exception as exc:
         logger.exception("Onverwachte fout tijdens stream")
         yield _sse("error", {"message": f"Onverwachte fout: {exc}"})
 
@@ -171,9 +170,7 @@ async def chat(payload: ChatRequest) -> StreamingResponse:
     model = (payload.model or settings.ollama_model).strip() or settings.ollama_model
     temperature = settings.temperature if payload.temperature is None else payload.temperature
 
-    upstream: list[dict[str, str]] = [
-        {"role": "system", "content": settings.system_prompt}
-    ]
+    upstream: list[dict[str, str]] = [{"role": "system", "content": settings.system_prompt}]
     upstream.extend({"role": m.role, "content": m.content} for m in payload.messages)
 
     return StreamingResponse(

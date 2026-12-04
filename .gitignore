@@ -12,6 +12,8 @@ npm-debug.log*
 *.py[cod]
 .pytest_cache/
 pytest-cache-files-*/
+.ruff_cache/
+.mypy_cache/
 /backend/tests/_werk/
 .coverage
 .coverage.*

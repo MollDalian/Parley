@@ -71,7 +71,9 @@ test('lege en foutieve berichten worden niet bewaard', () => {
 
 test('hoogstens 60 berichten worden bewaard', () => {
   installStorage()
-  const messages = Array.from({ length: 75 }, (_, index) => message(String(index), `bericht ${index}`))
+  const messages = Array.from({ length: 75 }, (_, index) =>
+    message(String(index), `bericht ${index}`),
+  )
 
   saveConversation(messages)
 

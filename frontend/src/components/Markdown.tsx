@@ -47,10 +47,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
 function ExternalLink({ href = '', children }: { href?: string; children?: ReactNode }) {
   const isExternal = /^https?:\/\//i.test(href)
   return (
-    <a
-      href={href}
-      {...(isExternal ? { target: '_blank', rel: 'noreferrer noopener' } : {})}
-    >
+    <a href={href} {...(isExternal ? { target: '_blank', rel: 'noreferrer noopener' } : {})}>
       {children}
     </a>
   )

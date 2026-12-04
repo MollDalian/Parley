@@ -141,6 +141,23 @@ cd frontend
 npm run build
 ```
 
+## Kwaliteit
+
+Naast de tests:
+
+| Onderdeel | Commando (vanuit de betreffende map) |
+| --- | --- |
+| Backend lint | `ruff check app tests` |
+| Backend opmaak | `ruff format --check app tests` |
+| Backend types | `mypy` (strict) |
+| Frontend lint | `npm run lint` |
+| Frontend opmaak | `npm run format:check` |
+| Frontend types | `npm run typecheck` |
+
+Alle tools komen mee met `pip install -r requirements-dev.txt` en `npm install`.
+De regels staan in `backend/pyproject.toml`, `frontend/eslint.config.js` en
+`frontend/.prettierrc.json`.
+
 ## Configuratie
 
 Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).
@@ -204,6 +221,7 @@ backend/
     llm.py           # Ollama-client (NDJSON-stream)
     config.py        # instellingen uit .env
   tests/             # pytest-suite met neppe Ollama
+  pyproject.toml     # ruff- en mypy-instellingen
   requirements.txt
   requirements-dev.txt
 frontend/
