@@ -21,6 +21,7 @@ services:
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
       LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.7}
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
+      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-16384}
       REQUEST_TIMEOUT: ${REQUEST_TIMEOUT:-180}
       DATABASE_URL: ${DATABASE_URL:-sqlite+aiosqlite:////data/chat.db}
     volumes:
