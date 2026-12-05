@@ -22,14 +22,6 @@ function Icon({ size = 16, children, ...rest }: IconProps & { children: ReactNod
   )
 }
 
-export function SparkIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M12 3.5 13.9 9l5.6 2-5.6 2-1.9 5.5L10.1 13 4.5 11l5.6-2z" />
-    </Icon>
-  )
-}
-
 export function SunIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -188,6 +180,23 @@ export function ChevronDownIcon(props: IconProps) {
   return (
     <Icon {...props}>
       <path d="m6 9 6 6 6-6" />
+    </Icon>
+  )
+}
+
+export function PanelIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+    </Icon>
+  )
+}
+
+export function DotsIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3} />
     </Icon>
   )
 }
