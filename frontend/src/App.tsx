@@ -18,8 +18,19 @@ import {
 import type { ConversationSummary } from './lib/conversations'
 import { deleteDocument, listDocuments, uploadDocument } from './lib/documents'
 import { pickModel, providerForModel } from './lib/models'
-import { loadLastConversation, loadTheme, saveLastConversation, saveTheme } from './lib/storage'
-import type { ChatMessage, DocumentInfo, HealthInfo, Theme } from './lib/types'
+import {
+  loadLastConversation,
+  loadPalette,
+  loadSidebarCollapsed,
+  loadStyle,
+  loadTheme,
+  saveLastConversation,
+  savePalette,
+  saveSidebarCollapsed,
+  saveStyle,
+  saveTheme,
+} from './lib/storage'
+import type { ChatMessage, DocumentInfo, HealthInfo, Palette, Style, Theme } from './lib/types'
 
 const FALLBACK_MAX_INPUT_CHARS = 24_000
 
@@ -50,6 +61,10 @@ export default function App() {
   const [model, setModel] = useState('')
   const [provider, setProvider] = useState('ollama')
   const [theme, setTheme] = useState<Theme>(() => loadTheme() ?? systemTheme())
+  const [style, setStyle] = useState<Style>(() => loadStyle() ?? 'line')
+  const [palette, setPalette] = useState<Palette>(() => loadPalette() ?? 'style')
+  const [collapsed, setCollapsed] = useState(loadSidebarCollapsed)
+  const [activeTitle, setActiveTitle] = useState('')
   const [atBottom, setAtBottom] = useState(true)
 
   const [conversations, setConversations] = useState<ConversationSummary[]>([])
@@ -71,6 +86,20 @@ export default function App() {
     document.documentElement.dataset.theme = theme
     saveTheme(theme)
   }, [theme])
+
+  useEffect(() => {
+    document.documentElement.dataset.style = style
+    saveStyle(style)
+  }, [style])
+
+  useEffect(() => {
+    document.documentElement.dataset.palette = palette
+    savePalette(palette)
+  }, [palette])
+
+  useEffect(() => {
+    saveSidebarCollapsed(collapsed)
+  }, [collapsed])
 
   const checkHealth = useCallback(async () => {
     try {
@@ -125,6 +154,10 @@ export default function App() {
       setDocumenten([])
     }
   }, [])
+
+  useEffect(() => {
+    void loadDocuments()
+  }, [loadDocuments])
 
   const uploadDocument_ = useCallback(
     async (bestand: File) => {
@@ -181,6 +214,7 @@ export default function App() {
     try {
       const detail = await getConversation(id)
       setActiveId(detail.id)
+      setActiveTitle(detail.title)
       setMessages(detail.messages.map(asChatMessage))
       if (detail.model) {
         const naam = providerForModel(healthRef.current?.providers ?? [], detail.model)
@@ -230,6 +264,7 @@ export default function App() {
           const next = await createConversation()
           conversationId = next.id
           setActiveId(next.id)
+          setActiveTitle(titleForMessage(tekst))
           saveLastConversation(next.id)
           // Show the title right away; the server sets the same title on the first message.
           setConversations((huidig) =>
@@ -437,6 +472,7 @@ export default function App() {
   const newConversation = useCallback(() => {
     abortRef.current?.abort()
     setActiveId(null)
+    setActiveTitle('')
     setMessages([])
     setDraft('')
     saveLastConversation(null)
@@ -457,16 +493,23 @@ export default function App() {
     [activeId],
   )
 
+  // The title in the top bar only changes when the open conversation was renamed.
+  const activeIdRef = useRef<string | null>(null)
+  useEffect(() => {
+    activeIdRef.current = activeId
+  }, [activeId])
+
   const rename = useCallback(async (id: string, title: string) => {
     try {
       const bijgewerkt = await updateConversation(id, { title: title })
+      if (id === activeIdRef.current) setActiveTitle(bijgewerkt.title)
       setConversations((huidig) =>
         sortConversations(
           huidig.map((conversation) => (conversation.id === id ? bijgewerkt : conversation)),
         ),
       )
     } catch {
-      /* titel blijft zoals hij was */
+      /* the title stays as it was */
     }
   }, [])
 
@@ -493,6 +536,7 @@ export default function App() {
       setConversations((huidig) => huidig.filter((conversation) => conversation.id !== id))
       if (id === activeId) {
         setActiveId(null)
+        setActiveTitle('')
         setMessages([])
         saveLastConversation(null)
       }
@@ -510,7 +554,7 @@ export default function App() {
   const maxChars = health?.max_input_chars ?? FALLBACK_MAX_INPUT_CHARS
 
   return (
-    <div className="app">
+    <div className={`app${collapsed ? ' is-collapsed' : ''}`}>
       <Sidebar
         conversations={conversations}
         documenten={documenten}
@@ -526,6 +570,7 @@ export default function App() {
         onPin={(id, pinned) => void pin(id, pinned)}
         onDelete={(id) => void remove(id)}
         onClose={() => setSidebarOpen(false)}
+        onCollapse={() => setCollapsed(true)}
       />
 
       <div className="app__hoofd">
@@ -534,6 +579,12 @@ export default function App() {
           healthError={healthError}
           provider={provider}
           theme={theme}
+          style={style}
+          title={activeTitle || 'Nieuw gesprek'}
+          onStyle={setStyle}
+          palette={palette}
+          onPalette={setPalette}
+          onExpand={() => setCollapsed(false)}
           onToggleTheme={toggleTheme}
           onNewChat={newConversation}
           onToggleSidebar={() => setSidebarOpen((open) => !open)}

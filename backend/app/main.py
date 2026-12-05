@@ -46,7 +46,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await db.close_db()
 
 
-app = FastAPI(title="Chat AI API", version=__version__, lifespan=lifespan)
+app = FastAPI(title="Parley API", version=__version__, lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -494,7 +494,7 @@ async def root() -> Response:
         return FileResponse(index, media_type="text/html")
     return JSONResponse(
         {
-            "name": "Chat AI API",
+            "name": "Parley API",
             "version": __version__,
             "docs": "/docs",
             "frontend": "Start de frontend met: cd frontend && npm run dev",

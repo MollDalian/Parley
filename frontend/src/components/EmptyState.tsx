@@ -1,5 +1,3 @@
-import { SparkIcon } from './icons'
-
 const SUGGESTIONS = [
   {
     title: 'Leg WebSockets uit',
@@ -25,9 +23,6 @@ const SUGGESTIONS = [
 export function EmptyState({ onPick }: { onPick: (prompt: string) => void }) {
   return (
     <div className="empty">
-      <span className="empty__mark" aria-hidden="true">
-        <SparkIcon size={22} />
-      </span>
       <h1 className="empty__title">Waar wil je aan werken?</h1>
       <p className="empty__subtitle">
         Stel een vraag, plak code of begin met een van de voorbeelden hieronder.

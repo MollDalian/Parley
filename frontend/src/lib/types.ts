@@ -1,5 +1,7 @@
 export type Role = 'user' | 'assistant'
 export type Theme = 'light' | 'dark'
+export type Style = 'line' | 'salon' | 'deepsea'
+export type Palette = 'style' | 'ink' | 'marine' | 'forest' | 'bordeaux' | 'petrol' | 'ochre'
 
 export interface ChatMessage {
   id: string

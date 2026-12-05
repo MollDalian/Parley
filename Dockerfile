@@ -20,7 +20,7 @@ RUN npm run build
 # ---------------------------------------------------------------- runtime
 FROM python:3.13-slim AS runtime
 
-LABEL org.opencontainers.image.title="Chat AI" \
+LABEL org.opencontainers.image.title="Parley" \
       org.opencontainers.image.description="Lokale LLM-chat met streaming antwoorden" \
       org.opencontainers.image.source="https://github.com/MollDalian/Chat-Websocket"
 

@@ -66,26 +66,6 @@ export function Composer({
           if (!streaming && !tooLong) onSubmit()
         }}
       >
-        <button
-          type="button"
-          className="icon-btn composer__bijlage"
-          onClick={() => bestandRef.current?.click()}
-          title="Document toevoegen (.txt, .md of .pdf)"
-          aria-label="Document toevoegen"
-        >
-          <PaperclipIcon size={15} />
-        </button>
-        <input
-          ref={bestandRef}
-          type="file"
-          accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf"
-          className="sr-only"
-          onChange={(event) => {
-            const bestand = event.target.files?.[0]
-            if (bestand) onUpload(bestand)
-            event.target.value = ''
-          }}
-        />
         <label className="sr-only" htmlFor="prompt">
           Bericht
         </label>
@@ -99,56 +79,76 @@ export function Composer({
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
         />
-        {streaming ? (
+        <div className="composer__meta">
           <button
             type="button"
-            className="send send--stop"
-            onClick={onStop}
-            title="Stop met genereren"
-            aria-label="Stop met genereren"
+            className="icon-btn composer__attach"
+            onClick={() => bestandRef.current?.click()}
+            title="Document toevoegen (.txt, .md of .pdf)"
+            aria-label="Document toevoegen"
           >
-            <StopIcon size={14} />
+            <PaperclipIcon size={15} />
           </button>
-        ) : (
-          <button
-            type="submit"
-            className="send"
-            disabled={value.trim().length === 0 || tooLong}
-            title="Verstuur (Enter)"
-            aria-label="Verstuur bericht"
-          >
-            <SendIcon size={16} />
-          </button>
-        )}
-      </form>
-
-      <div className="composer__meta">
-        <ModelMenu
-          providers={providers}
-          provider={provider}
-          model={model}
-          onModelChange={onModelChange}
-        />
-        {documentCount > 0 && (
-          <button
-            type="button"
-            className={`composer__docs${documentsOn ? ' is-on' : ''}`}
-            onClick={onToggleDocuments}
-            aria-pressed={documentsOn}
-            title={documentsOn ? 'Antwoorden baseren op je documenten' : 'Documenten staan uit'}
-          >
-            Documenten ({documentCount})
-          </button>
-        )}
-        <span className="composer__hint">
-          Enter om te sturen · Shift+Enter voor een nieuwe regel
-        </span>
-        {showCounter && (
-          <span className={`composer__count${tooLong ? ' is-over' : ''}`}>
-            {value.length}/{maxChars}
+          <input
+            ref={bestandRef}
+            type="file"
+            accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf"
+            className="sr-only"
+            onChange={(event) => {
+              const bestand = event.target.files?.[0]
+              if (bestand) onUpload(bestand)
+              event.target.value = ''
+            }}
+          />
+          <ModelMenu
+            providers={providers}
+            provider={provider}
+            model={model}
+            onModelChange={onModelChange}
+          />
+          {documentCount > 0 && (
+            <button
+              type="button"
+              className={`composer__docs${documentsOn ? ' is-on' : ''}`}
+              onClick={onToggleDocuments}
+              aria-pressed={documentsOn}
+              title={documentsOn ? 'Antwoorden baseren op je documenten' : 'Documenten staan uit'}
+            >
+              Documenten ({documentCount})
+            </button>
+          )}
+          <span className="composer__hint">
+            Enter om te sturen · Shift+Enter voor een nieuwe regel
           </span>
-        )}
-      </div>
+          {showCounter && (
+            <span className={`composer__count${tooLong ? ' is-over' : ''}`}>
+              {value.length}/{maxChars}
+            </span>
+          )}
+          {streaming ? (
+            <button
+              type="button"
+              className="send send--stop"
+              onClick={onStop}
+              title="Stop met genereren"
+              aria-label="Stop met genereren"
+            >
+              <StopIcon size={14} />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="send"
+              disabled={value.trim().length === 0 || tooLong}
+              title="Verstuur (Enter)"
+              aria-label="Verstuur bericht"
+            >
+              <span className="send__label">Verstuur</span>
+              <SendIcon size={16} />
+            </button>
+          )}
+        </div>
+      </form>
     </div>
   )
 }
