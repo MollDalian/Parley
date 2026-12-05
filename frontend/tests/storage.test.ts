@@ -2,8 +2,14 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   loadLastConversation,
+  loadPalette,
+  loadSidebarCollapsed,
+  loadStyle,
   loadTheme,
   saveLastConversation,
+  savePalette,
+  saveSidebarCollapsed,
+  saveStyle,
   saveTheme,
 } from '../src/lib/storage.ts'
 
@@ -51,6 +57,28 @@ test('theme is stored and validated', () => {
   assert.equal(loadTheme(), null)
 })
 
+test('style, palette and sidebar are stored and validated', () => {
+  const storage = installStorage()
+
+  assert.equal(loadStyle(), null)
+  saveStyle('salon')
+  assert.equal(loadStyle(), 'salon')
+  storage.setItem('chatai.style', 'neon')
+  assert.equal(loadStyle(), null)
+
+  assert.equal(loadPalette(), null)
+  savePalette('forest')
+  assert.equal(loadPalette(), 'forest')
+  storage.setItem('chatai.palette', 'neon')
+  assert.equal(loadPalette(), null)
+
+  assert.equal(loadSidebarCollapsed(), false)
+  saveSidebarCollapsed(true)
+  assert.equal(loadSidebarCollapsed(), true)
+  saveSidebarCollapsed(false)
+  assert.equal(loadSidebarCollapsed(), false)
+})
+
 test('last conversation is stored and cleared', () => {
   installStorage()
 
@@ -83,7 +111,13 @@ test('broken storage returns null instead of crashing', () => {
   } as Storage)
 
   assert.equal(loadTheme(), null)
+  assert.equal(loadStyle(), null)
+  assert.equal(loadPalette(), null)
+  assert.equal(loadSidebarCollapsed(), false)
   assert.equal(loadLastConversation(), null)
+  saveStyle('line')
+  savePalette('ink')
+  saveSidebarCollapsed(true)
   saveTheme('light')
   saveLastConversation('x')
 })
