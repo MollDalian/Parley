@@ -8,6 +8,7 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ### Added
 
+- "Weergave" opent een venster met voorbeelden van elke stijl en kleurcombinatie.
 - Zes kleurcombinaties, los van de stijl te kiezen onder "Weergave".
 - De app heet nu **Parley** en heeft een eigen logo in zijbalk en browsertab.
 - **Drie stijlen** (Lijn, Salon, Diepzee), elk licht en donker, met een kiezer in

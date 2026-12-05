@@ -1,6 +1,6 @@
 import type { HealthInfo, Palette, ProviderInfo, Style, Theme } from '../lib/types'
 import { MenuIcon, MoonIcon, PanelIcon, PlusIcon, SunIcon } from './icons'
-import { ViewMenu } from './ViewMenu'
+import { ViewDialog } from './ViewDialog'
 
 type Status = {
   tone: 'ok' | 'warn' | 'off' | 'idle'
@@ -56,6 +56,7 @@ interface TopBarProps {
   onPalette: (palette: Palette) => void
   onExpand: () => void
   onToggleTheme: () => void
+  onTheme: (theme: Theme) => void
   onNewChat: () => void
   onToggleSidebar: () => void
   hasMessages: boolean
@@ -73,6 +74,7 @@ export function TopBar({
   onPalette,
   onExpand,
   onToggleTheme,
+  onTheme,
   onNewChat,
   onToggleSidebar,
   hasMessages,
@@ -114,7 +116,14 @@ export function TopBar({
         </div>
 
         <div className="topbar__actions">
-          <ViewMenu style={style} palette={palette} onStyle={onStyle} onPalette={onPalette} />
+          <ViewDialog
+            style={style}
+            palette={palette}
+            theme={theme}
+            onStyle={onStyle}
+            onPalette={onPalette}
+            onTheme={onTheme}
+          />
           <button
             type="button"
             className="icon-btn topbar__new"
