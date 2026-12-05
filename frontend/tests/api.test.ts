@@ -5,7 +5,7 @@ import { ApiError, fetchHealth, streamChat } from '../src/lib/api.ts'
 import type { DoneInfo } from '../src/lib/api.ts'
 import type { ChatMessage, HealthInfo } from '../src/lib/types.ts'
 
-const USER: ChatMessage = { id: 'u1', role: 'user', content: 'Hoi', createdAt: 0 }
+const USER: ChatMessage = { id: 'u1', role: 'user', content: 'Hi', createdAt: 0 }
 
 type SentBody = {
   messages: ChatMessage[]
@@ -50,9 +50,9 @@ function splitEvery(text: string, size: number): string[] {
 
 const FRAMES = [
   'event: start\ndata: {"model":"llama3.2"}\n\n',
-  'event: delta\ndata: {"text":"Hallo"}\n\n',
-  'event: delta\ndata: {"text":" wereld"}\n\n',
-  'event: done\ndata: {"model":"llama3.2","chars":12,"eval_count":7}\n\n',
+  'event: delta\ndata: {"text":"Hello"}\n\n',
+  'event: delta\ndata: {"text":" world"}\n\n',
+  'event: done\ndata: {"model":"llama3.2","chars":11,"eval_count":7}\n\n',
 ]
 
 test('fetchHealth returns the JSON status', async (t) => {
@@ -77,7 +77,7 @@ test('fetchHealth returns the JSON status', async (t) => {
 })
 
 test('fetchHealth throws ApiError on an error status', async (t) => {
-  stubFetch(t, () => new Response('kapot', { status: 500 }))
+  stubFetch(t, () => new Response('broken', { status: 500 }))
   await assert.rejects(fetchHealth(), (error: unknown) => {
     assert.ok(error instanceof ApiError)
     assert.match(error.message, /500/)
@@ -109,7 +109,7 @@ test('streamChat reads frames split across chunk boundaries', async (t) => {
   })
 
   assert.equal(model, 'llama3.2')
-  assert.equal(text, 'Hallo wereld')
+  assert.equal(text, 'Hello world')
   assert.equal(doneCalls.length, 1)
   assert.equal(doneCalls[0].eval_count, 7)
 })
@@ -124,7 +124,7 @@ test('streamChat accepts CRLF frames', async (t) => {
     callbacks: { onDelta: (chunk) => (text += chunk) },
   })
 
-  assert.equal(text, 'Hallo wereld')
+  assert.equal(text, 'Hello world')
 })
 
 test('streamChat sends only valid messages and the chosen model', async (t) => {
@@ -136,10 +136,10 @@ test('streamChat sends only valid messages and the chosen model', async (t) => {
 
   await streamChat(
     [
-      { id: '1', role: 'user', content: 'Eerste', createdAt: 0 },
+      { id: '1', role: 'user', content: 'First', createdAt: 0 },
       { id: '2', role: 'assistant', content: '', createdAt: 0 },
-      { id: '3', role: 'assistant', content: 'mislukt', createdAt: 0, error: 'stuk' },
-      { id: '4', role: 'user', content: 'Tweede', createdAt: 0 },
+      { id: '3', role: 'assistant', content: 'failed', createdAt: 0, error: 'broken' },
+      { id: '4', role: 'user', content: 'Second', createdAt: 0 },
     ],
     {
       signal: new AbortController().signal,
@@ -152,7 +152,7 @@ test('streamChat sends only valid messages and the chosen model', async (t) => {
   assert.equal(bodies[0].model, 'qwen2.5:7b')
   assert.deepEqual(
     bodies[0].messages.map((message) => message.content),
-    ['Eerste', 'Tweede'],
+    ['First', 'Second'],
   )
 })
 
@@ -222,14 +222,14 @@ test('streamChat sends regenerate', async (t) => {
 
 test('streamChat turns an error event into ApiError', async (t) => {
   stubFetch(t, () =>
-    streamResponse(['event: error\ndata: {"message":"Model is niet geïnstalleerd."}\n\n']),
+    streamResponse(['event: error\ndata: {"message":"Model is not installed."}\n\n']),
   )
 
   await assert.rejects(
     streamChat([USER], { signal: new AbortController().signal, callbacks: { onDelta: () => {} } }),
     (error: unknown) => {
       assert.ok(error instanceof ApiError)
-      assert.equal(error.message, 'Model is niet geïnstalleerd.')
+      assert.equal(error.message, 'Model is not installed.')
       return true
     },
   )
@@ -238,21 +238,22 @@ test('streamChat turns an error event into ApiError', async (t) => {
 test('streamChat uses the detail text from a JSON error response', async (t) => {
   stubFetch(
     t,
-    () => new Response(JSON.stringify({ detail: 'Het gesprek is te lang.' }), { status: 413 }),
+    () =>
+      new Response(JSON.stringify({ detail: 'The conversation is too long.' }), { status: 413 }),
   )
 
   await assert.rejects(
     streamChat([USER], { signal: new AbortController().signal, callbacks: { onDelta: () => {} } }),
     (error: unknown) => {
       assert.ok(error instanceof ApiError)
-      assert.equal(error.message, 'Het gesprek is te lang.')
+      assert.equal(error.message, 'The conversation is too long.')
       return true
     },
   )
 })
 
 test('streamChat falls back to the status code without a JSON body', async (t) => {
-  stubFetch(t, () => new Response('geen json', { status: 502 }))
+  stubFetch(t, () => new Response('not json', { status: 502 }))
 
   await assert.rejects(
     streamChat([USER], { signal: new AbortController().signal, callbacks: { onDelta: () => {} } }),

@@ -1,9 +1,9 @@
-"""Tests voor de OCR-laag en de fallback bij scans."""
+"""Tests for the OCR layer and the fallback for scans."""
 
 from __future__ import annotations
 
 import pytest
-from tests.pdf import maak_pdf
+from tests.pdf import make_pdf
 
 from app import ocr
 from app.config import _bool
@@ -11,33 +11,34 @@ from app.documents import DocumentError, read_document
 from app.ocr import OcrUnavailable, ocr_text
 from conftest import use_settings
 
-SCAN = maak_pdf("", afbeelding=True)
+SCAN = make_pdf("", image=True)
 
 
-def test_bool_leest_omgevingsvariabele(monkeypatch) -> None:
+def test_bool_reads_environment_variable(monkeypatch) -> None:
     monkeypatch.delenv("DSH_TEST_BOOL", raising=False)
     assert _bool("DSH_TEST_BOOL", True) is True
 
     monkeypatch.setenv("DSH_TEST_BOOL", "  ")
     assert _bool("DSH_TEST_BOOL", False) is False
 
+    # "ja" stays accepted so existing .env files keep working.
     monkeypatch.setenv("DSH_TEST_BOOL", "JA")
     assert _bool("DSH_TEST_BOOL", False) is True
 
-    monkeypatch.setenv("DSH_TEST_BOOL", "nee")
+    monkeypatch.setenv("DSH_TEST_BOOL", "no")
     assert _bool("DSH_TEST_BOOL", True) is False
 
 
-def test_ocr_staat_uit(monkeypatch) -> None:
+def test_ocr_turned_off(monkeypatch) -> None:
     use_settings(monkeypatch, ocr_enabled=False)
 
     with pytest.raises(OcrUnavailable) as info:
         ocr_text(SCAN)
 
-    assert "OCR staat uit" in str(info.value)
+    assert "OCR is turned off" in str(info.value)
 
 
-def test_ocr_zonder_tesseract(monkeypatch) -> None:
+def test_ocr_without_tesseract(monkeypatch) -> None:
     use_settings(monkeypatch, ocr_enabled=True)
     monkeypatch.setattr(ocr, "tesseract_binary", lambda: None)
 
@@ -47,58 +48,58 @@ def test_ocr_zonder_tesseract(monkeypatch) -> None:
     assert "winget" in str(info.value)
 
 
-def test_ocr_leest_de_paginas(monkeypatch) -> None:
+def test_ocr_reads_the_pages(monkeypatch) -> None:
     use_settings(monkeypatch, ocr_enabled=True)
     monkeypatch.setattr(ocr, "tesseract_binary", lambda: "tesseract")
-    monkeypatch.setattr(ocr, "_read_pages", lambda _bytes, _binary: "  Hallo wereld \n")
+    monkeypatch.setattr(ocr, "_read_pages", lambda _bytes, _binary: "  Hello world \n")
 
-    assert ocr_text(SCAN) == "Hallo wereld"
+    assert ocr_text(SCAN) == "Hello world"
 
 
-def test_binary_uit_program_files(monkeypatch, werkmap) -> None:
-    monkeypatch.setattr("app.ocr.shutil.which", lambda _naam: None)
-    nepper = werkmap / "tesseract.exe"
-    nepper.write_text("x", encoding="utf-8")
-    monkeypatch.setattr(ocr, "DEFAULT_BINARIES", (str(nepper),))
+def test_binary_from_program_files(monkeypatch, work_dir) -> None:
+    monkeypatch.setattr("app.ocr.shutil.which", lambda _name: None)
+    fake_binary = work_dir / "tesseract.exe"
+    fake_binary.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(ocr, "DEFAULT_BINARIES", (str(fake_binary),))
 
-    assert ocr.tesseract_binary() == str(nepper)
+    assert ocr.tesseract_binary() == str(fake_binary)
     assert ocr.tesseract_available() is True
 
 
-def test_binary_ontbreekt_overal(monkeypatch) -> None:
-    monkeypatch.setattr("app.ocr.shutil.which", lambda _naam: None)
-    monkeypatch.setattr(ocr, "DEFAULT_BINARIES", ("C:/bestaat/niet/tesseract.exe",))
+def test_binary_missing_everywhere(monkeypatch) -> None:
+    monkeypatch.setattr("app.ocr.shutil.which", lambda _name: None)
+    monkeypatch.setattr(ocr, "DEFAULT_BINARIES", ("C:/does/not/exist/tesseract.exe",))
 
     assert ocr.tesseract_binary() is None
     assert ocr.tesseract_available() is False
 
 
-def test_binary_uit_path(monkeypatch) -> None:
-    monkeypatch.setattr("app.ocr.shutil.which", lambda _naam: "/usr/bin/tesseract")
+def test_binary_from_path(monkeypatch) -> None:
+    monkeypatch.setattr("app.ocr.shutil.which", lambda _name: "/usr/bin/tesseract")
 
     assert ocr.tesseract_binary() == "/usr/bin/tesseract"
 
 
-def test_tessdata_map_wordt_absoluut(monkeypatch, werkmap) -> None:
-    use_settings(monkeypatch, ocr_tessdata_dir=str(werkmap))
-    assert ocr.tessdata_dir() == str(werkmap)
+def test_tessdata_dir_becomes_absolute(monkeypatch, work_dir) -> None:
+    use_settings(monkeypatch, ocr_tessdata_dir=str(work_dir))
+    assert ocr.tessdata_dir() == str(work_dir)
 
-    use_settings(monkeypatch, ocr_tessdata_dir=str(werkmap / "bestaat-niet"))
+    use_settings(monkeypatch, ocr_tessdata_dir=str(work_dir / "does-not-exist"))
     assert ocr.tessdata_dir() is None
 
 
-def test_tessdata_zet_de_omgevingsvariabele(monkeypatch, werkmap) -> None:
+def test_tessdata_sets_the_environment_variable(monkeypatch, work_dir) -> None:
     import os
 
-    use_settings(monkeypatch, ocr_tessdata_dir=str(werkmap))
+    use_settings(monkeypatch, ocr_tessdata_dir=str(work_dir))
     monkeypatch.delenv("TESSDATA_PREFIX", raising=False)
 
     ocr._apply_tessdata()
 
-    assert os.environ["TESSDATA_PREFIX"] == str(werkmap)
+    assert os.environ["TESSDATA_PREFIX"] == str(work_dir)
 
 
-def test_taalkeuze_houdt_alleen_beschikbare_talen(monkeypatch) -> None:
+def test_language_choice_keeps_only_available_languages(monkeypatch) -> None:
     monkeypatch.setattr(ocr, "available_languages", lambda: {"nld", "eng"})
     assert ocr.choose_language("nld+eng") == "nld+eng"
 
@@ -109,26 +110,26 @@ def test_taalkeuze_houdt_alleen_beschikbare_talen(monkeypatch) -> None:
     assert ocr.choose_language("nld") == ""
 
 
-def test_scan_wordt_met_ocr_gelezen(monkeypatch) -> None:
+def test_scan_is_read_with_ocr(monkeypatch) -> None:
     monkeypatch.setattr("app.documents.ocr_text", lambda _bytes: "Zephyr 300")
 
     assert read_document("scan.pdf", SCAN) == "Zephyr 300"
 
 
-def test_scan_zonder_ocr_tekst_geeft_uitleg(monkeypatch) -> None:
+def test_scan_without_ocr_text_explains(monkeypatch) -> None:
     monkeypatch.setattr("app.documents.ocr_text", lambda _bytes: "")
 
     with pytest.raises(DocumentError) as info:
         read_document("scan.pdf", SCAN)
 
-    assert "OCR vond geen tekst" in str(info.value)
+    assert "OCR found no text" in str(info.value)
 
 
-def test_scan_zonder_tesseract_noemt_de_installatie(monkeypatch) -> None:
-    def _faal(_bytes: bytes) -> str:
-        raise OcrUnavailable("Tesseract is niet geinstalleerd.")
+def test_scan_without_tesseract_mentions_installation(monkeypatch) -> None:
+    def _fail(_bytes: bytes) -> str:
+        raise OcrUnavailable("Tesseract is not installed.")
 
-    monkeypatch.setattr("app.documents.ocr_text", _faal)
+    monkeypatch.setattr("app.documents.ocr_text", _fail)
 
     with pytest.raises(DocumentError) as info:
         read_document("scan.pdf", SCAN)
@@ -136,20 +137,20 @@ def test_scan_zonder_tesseract_noemt_de_installatie(monkeypatch) -> None:
     assert "Tesseract" in str(info.value)
 
 
-def test_tessdata_relatief_pad(monkeypatch) -> None:
+def test_tessdata_relative_path(monkeypatch) -> None:
     from pathlib import Path
 
     use_settings(monkeypatch, ocr_tessdata_dir="tessdata")
 
-    uitkomst = ocr.tessdata_dir()
+    outcome = ocr.tessdata_dir()
 
-    assert uitkomst is None or Path(uitkomst).is_absolute()
+    assert outcome is None or Path(outcome).is_absolute()
 
 
-def test_apply_tessdata_zonder_map(monkeypatch) -> None:
+def test_apply_tessdata_without_folder(monkeypatch) -> None:
     import os
 
-    use_settings(monkeypatch, ocr_tessdata_dir="bestaat-niet")
+    use_settings(monkeypatch, ocr_tessdata_dir="does-not-exist")
     monkeypatch.delenv("TESSDATA_PREFIX", raising=False)
 
     ocr._apply_tessdata()
@@ -157,7 +158,7 @@ def test_apply_tessdata_zonder_map(monkeypatch) -> None:
     assert "TESSDATA_PREFIX" not in os.environ
 
 
-def test_available_languages_gebruikt_het_binary(monkeypatch) -> None:
+def test_available_languages_uses_the_binary(monkeypatch) -> None:
     import pytesseract
 
     monkeypatch.setattr(ocr, "tesseract_binary", lambda: "tesseract")
@@ -166,7 +167,7 @@ def test_available_languages_gebruikt_het_binary(monkeypatch) -> None:
     assert ocr.available_languages() == {"eng", "osd"}
 
 
-def test_available_languages_zonder_binary(monkeypatch) -> None:
+def test_available_languages_without_binary(monkeypatch) -> None:
     import pytesseract
 
     monkeypatch.setattr(ocr, "tesseract_binary", lambda: None)
@@ -175,7 +176,7 @@ def test_available_languages_zonder_binary(monkeypatch) -> None:
     assert ocr.available_languages() == set()
 
 
-def test_taalkeuze_valt_terug_op_engels(monkeypatch) -> None:
+def test_language_choice_falls_back_to_english(monkeypatch) -> None:
     monkeypatch.setattr(ocr, "available_languages", lambda: {"eng"})
 
     assert ocr.choose_language("nld") == "eng"

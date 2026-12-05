@@ -1,4 +1,4 @@
-"""Alembic-omgeving voor de async SQLAlchemy-engine."""
+"""Alembic environment for the async SQLAlchemy engine."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from app import models  # noqa: F401  (registreert de tabellen bij Base)
+from app import models  # noqa: F401  (registers the tables on Base)
 from app.config import settings
 from app.db import Base
 
@@ -31,8 +31,8 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
-def _migreer(verbinding: Any) -> None:
-    context.configure(connection=verbinding, target_metadata=target_metadata)
+def _migrate(connection: Any) -> None:
+    context.configure(connection=connection, target_metadata=target_metadata)
     with context.begin_transaction():
         context.run_migrations()
 
@@ -40,8 +40,8 @@ def _migreer(verbinding: Any) -> None:
 async def _run_async() -> None:
     engine = create_async_engine(_url())
     try:
-        async with engine.connect() as verbinding:
-            await verbinding.run_sync(_migreer)
+        async with engine.connect() as connection:
+            await connection.run_sync(_migrate)
     finally:
         await engine.dispose()
 

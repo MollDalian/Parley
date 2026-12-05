@@ -1,17 +1,17 @@
 # Architecture Decision Records
 
-Korte, eerlijke notities over keuzes die het ontwerp bepalen. Elke ADR beschrijft
-de context, de beslissing, de gevolgen en wat we hebben overwogen.
+Short, honest notes on the choices that shape the design. Each ADR describes the
+context, the decision, the consequences and what was considered.
 
-| # | Titel | Status |
+| # | Title | Status |
 | --- | --- | --- |
-| [0001](0001-sse-in-plaats-van-websockets.md) | SSE in plaats van WebSockets | geaccepteerd |
-| [0002](0002-lokaal-eerst-met-ollama.md) | Lokaal-eerst met Ollama | geaccepteerd |
-| [0003](0003-react-zonder-ui-framework.md) | React zonder UI-framework | geaccepteerd |
-| [0004](0004-lokale-pre-commit-hooks.md) | Lokale pre-commit hooks | geaccepteerd |
-| [0005](0005-gesprekken-in-sqlite.md) | Gesprekken in SQLite met SQLAlchemy | geaccepteerd |
-| [0006](0006-provider-abstractie.md) | Provider-abstractie met genormaliseerde streams | geaccepteerd |
-| [0007](0007-eigen-api-sleutels.md) | Cloudproviders met een sleutel van de gebruiker | geaccepteerd |
+| [0001](0001-sse-instead-of-websockets.md) | SSE instead of WebSockets | accepted |
+| [0002](0002-local-first-with-ollama.md) | Local-first with Ollama | accepted |
+| [0003](0003-react-without-ui-framework.md) | React without a UI framework | accepted |
+| [0004](0004-local-pre-commit-hooks.md) | Local pre-commit hooks | accepted |
+| [0005](0005-conversations-in-sqlite.md) | Conversations in SQLite with SQLAlchemy | accepted |
+| [0006](0006-provider-abstraction.md) | Provider abstraction with normalised streams | accepted |
+| [0007](0007-user-api-keys.md) | Cloud providers with the user's own key | accepted |
 
-Nieuwe ADR toevoegen: kopieer de structuur van een bestaande, nummer door en
-zet hem in de tabel.
+Adding an ADR: copy the structure of an existing one, take the next number and add
+it to the table.

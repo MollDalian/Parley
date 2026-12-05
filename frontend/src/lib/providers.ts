@@ -6,7 +6,7 @@ export const KEY_HEADER = 'X-Provider-Key'
 
 export async function fetchCloudVendors(): Promise<CloudVendor[]> {
   const response = await fetch('/api/providers', { headers: { Accept: 'application/json' } })
-  if (!response.ok) throw new ApiError(`De server gaf status ${response.status}.`)
+  if (!response.ok) throw new ApiError(`The server returned status ${response.status}.`)
   return (await response.json()) as CloudVendor[]
 }
 
@@ -16,7 +16,7 @@ export async function fetchCloudProvider(vendor: CloudVendor, key: string): Prom
     headers: { Accept: 'application/json', [KEY_HEADER]: key },
   })
   if (!response.ok) {
-    let detail = `De server gaf status ${response.status}.`
+    let detail = `The server returned status ${response.status}.`
     try {
       const payload = (await response.json()) as { detail?: unknown }
       if (typeof payload.detail === 'string') detail = payload.detail

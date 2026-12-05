@@ -27,14 +27,14 @@ export function ModelMenu({
 }: ModelMenuProps) {
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState('')
-  const wikkelRef = useRef<HTMLDivElement>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  const opties = useMemo(
+  const options = useMemo(
     () =>
       providers.flatMap((item) =>
-        item.models.map((naam) => ({ provider: item.name, model: naam })),
+        item.models.map((name) => ({ provider: item.name, model: name })),
       ),
     [providers],
   )
@@ -44,8 +44,8 @@ export function ModelMenu({
   useEffect(() => {
     if (!open) return
 
-    function buiten(event: PointerEvent) {
-      if (!wikkelRef.current?.contains(event.target as Node)) setOpen(false)
+    function handleOutside(event: PointerEvent) {
+      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false)
     }
 
     function escape(event: globalThis.KeyboardEvent) {
@@ -54,10 +54,10 @@ export function ModelMenu({
       triggerRef.current?.focus()
     }
 
-    document.addEventListener('pointerdown', buiten)
+    document.addEventListener('pointerdown', handleOutside)
     document.addEventListener('keydown', escape)
     return () => {
-      document.removeEventListener('pointerdown', buiten)
+      document.removeEventListener('pointerdown', handleOutside)
       document.removeEventListener('keydown', escape)
     }
   }, [open])
@@ -73,30 +73,30 @@ export function ModelMenu({
     items[index]?.focus()
   }, [open])
 
-  function navigeer(event: KeyboardEvent<HTMLDivElement>) {
+  function handleArrows(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     const items = [
       ...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]') ?? []),
     ]
     if (items.length === 0) return
     event.preventDefault()
-    const huidig = items.indexOf(document.activeElement as HTMLButtonElement)
-    const volgende =
+    const current = items.indexOf(document.activeElement as HTMLButtonElement)
+    const next =
       event.key === 'ArrowDown'
-        ? (huidig + 1 + items.length) % items.length
-        : (huidig - 1 + items.length) % items.length
-    items[volgende]?.focus()
+        ? (current + 1 + items.length) % items.length
+        : (current - 1 + items.length) % items.length
+    items[next]?.focus()
   }
 
-  function choose(naam: string, gekozen: string) {
-    onModelChange(naam, gekozen)
+  function choose(providerName: string, modelName: string) {
+    onModelChange(providerName, modelName)
     setOpen(false)
     triggerRef.current?.focus()
   }
 
   function toggle() {
     setFilter('')
-    setOpen((huidig) => !huidig)
+    setOpen((current) => !current)
   }
 
   function manageKeys() {
@@ -104,10 +104,10 @@ export function ModelMenu({
     onManageKeys()
   }
 
-  if (opties.length === 0) {
+  if (options.length === 0) {
     return (
       <button type="button" className="model-trigger" onClick={onManageKeys}>
-        API-sleutel toevoegen
+        Add API key
       </button>
     )
   }
@@ -115,7 +115,7 @@ export function ModelMenu({
   const needle = filter.trim().toLowerCase()
 
   return (
-    <div className="model-menu-wrap" ref={wikkelRef}>
+    <div className="model-menu-wrap" ref={wrapRef}>
       <button
         ref={triggerRef}
         type="button"
@@ -124,7 +124,7 @@ export function ModelMenu({
         aria-expanded={open}
         onClick={toggle}
       >
-        <span className="model-trigger__naam">{model}</span>
+        <span className="model-trigger__name">{model}</span>
         {activeLabel && <span className="model-trigger__meta">{activeLabel}</span>}
         <ChevronDownIcon size={13} />
       </button>
@@ -134,42 +134,42 @@ export function ModelMenu({
           ref={menuRef}
           className="model-menu"
           role="menu"
-          aria-label="Model kiezen"
-          onKeyDown={navigeer}
+          aria-label="Choose model"
+          onKeyDown={handleArrows}
         >
-          {opties.length >= FILTER_FROM && (
+          {options.length >= FILTER_FROM && (
             <input
               type="search"
               className="model-menu__filter"
               value={filter}
-              placeholder="Zoek een model…"
-              aria-label="Zoek een model"
+              placeholder="Search models…"
+              aria-label="Search models"
               onChange={(event) => setFilter(event.target.value)}
             />
           )}
 
           {providers.map((item) => {
-            const models = item.models.filter((naam) => naam.toLowerCase().includes(needle))
+            const models = item.models.filter((name) => name.toLowerCase().includes(needle))
             if (models.length === 0) return null
             return (
-              <div key={item.name} className="model-menu__groep">
-                <span className="model-menu__kop">
+              <div key={item.name} className="model-menu__group">
+                <span className="model-menu__heading">
                   {item.label}
                   {item.reachable ? '' : ' (offline)'}
                 </span>
-                {models.map((naam) => {
-                  const gekozen = item.name === provider && naam === model
+                {models.map((name) => {
+                  const chosen = item.name === provider && name === model
                   return (
                     <button
-                      key={`${item.name}::${naam}`}
+                      key={`${item.name}::${name}`}
                       type="button"
                       role="menuitemradio"
-                      aria-checked={gekozen}
+                      aria-checked={chosen}
                       className="model-menu__item"
-                      onClick={() => choose(item.name, naam)}
+                      onClick={() => choose(item.name, name)}
                     >
-                      <span>{naam}</span>
-                      {gekozen && <CheckIcon size={15} />}
+                      <span>{name}</span>
+                      {chosen && <CheckIcon size={15} />}
                     </button>
                   )
                 })}
@@ -177,16 +177,15 @@ export function ModelMenu({
             )
           })}
 
-          {opties.length <= 1 && (
-            <p className="model-menu__voet">
-              Meer modellen? Haal er een op met <code>ollama pull &lt;naam&gt;</code> of voeg een
-              API-sleutel toe.
+          {options.length <= 1 && (
+            <p className="model-menu__footer">
+              More models? Pull one with <code>ollama pull &lt;name&gt;</code> or add an API key.
             </p>
           )}
 
-          <div className="model-menu__groep">
+          <div className="model-menu__group">
             <button type="button" role="menuitem" className="model-menu__item" onClick={manageKeys}>
-              API-sleutels beheren…
+              Manage API keys…
             </button>
           </div>
         </div>

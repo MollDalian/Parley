@@ -167,13 +167,13 @@ class AnthropicProvider:
                     headers=self._headers(),
                 )
         except httpx.HTTPError as error:
-            raise ProviderError(f"{self.label} is niet bereikbaar.") from error
+            raise ProviderError(f"{self.label} is not reachable.") from error
 
         check_status(response, self.api_key)
         try:
             return [str(item["id"]) for item in response.json()["data"]]
         except (ValueError, KeyError, TypeError) as error:
-            raise ProviderError(f"{self.label} gaf een onverwacht antwoord.") from error
+            raise ProviderError(f"{self.label} returned an unexpected response.") from error
 
     async def stream(
         self,
@@ -221,16 +221,16 @@ class AnthropicProvider:
                         if kind == "content_block_delta" and delta.get("type") == "text_delta":
                             yield {"text": delta.get("text") or ""}
                         elif kind == "message_delta" and delta.get("stop_reason") == "refusal":
-                            raise ProviderError("Het model weigerde dit verzoek te beantwoorden.")
+                            raise ProviderError("The model declined to answer this request.")
                         elif kind == "message_stop":
                             yield {"done": True}
                             return
                         elif kind == "error":
-                            raise ProviderError(f"{self.label} brak het antwoord af.")
+                            raise ProviderError(f"{self.label} broke off the answer.")
             except httpx.TimeoutException as error:
-                raise ProviderError("De provider reageerde niet op tijd.") from error
+                raise ProviderError("The provider did not respond in time.") from error
             except httpx.HTTPError as error:
-                raise ProviderError(f"Verbinding met de provider mislukt: {error}") from error
+                raise ProviderError(f"Could not connect to the provider: {error}") from error
 
 
 def cloud_provider(name: str, api_key: str) -> LLMProvider:

@@ -58,9 +58,9 @@ function systemTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-/** Vastgepind bovenaan, daarna op laatst bijgewerkt. */
-function sortConversations(lijst: ConversationSummary[]): ConversationSummary[] {
-  return [...lijst].sort((a, b) => {
+/** Pinned first, then most recently updated. */
+function sortConversations(list: ConversationSummary[]): ConversationSummary[] {
+  return [...list].sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
     return b.updated_at.localeCompare(a.updated_at)
   })
@@ -87,10 +87,10 @@ export default function App() {
 
   const [conversations, setConversations] = useState<ConversationSummary[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [documenten, setDocumenten] = useState<DocumentInfo[]>([])
+  const [documents, setDocuments] = useState<DocumentInfo[]>([])
   const [documentsOn, setDocumentsOn] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
-  const [ladenLijst, setLadenLijst] = useState(true)
+  const [listLoading, setListLoading] = useState(true)
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const abortRef = useRef<AbortController | null>(null)
@@ -126,7 +126,7 @@ export default function App() {
       setHealthError(null)
     } catch (error) {
       setHealth(null)
-      setHealthError(error instanceof Error ? error.message : 'Health check mislukt.')
+      setHealthError(error instanceof Error ? error.message : 'Health check failed.')
     }
   }, [])
 
@@ -211,9 +211,9 @@ export default function App() {
 
   const loadDocuments = useCallback(async () => {
     try {
-      setDocumenten(await listDocuments())
+      setDocuments(await listDocuments())
     } catch {
-      setDocumenten([])
+      setDocuments([])
     }
   }, [])
 
@@ -221,17 +221,17 @@ export default function App() {
     void loadDocuments()
   }, [loadDocuments])
 
-  const uploadDocument_ = useCallback(
-    async (bestand: File) => {
+  const handleUpload = useCallback(
+    async (file: File) => {
       try {
-        await uploadDocument(bestand)
+        await uploadDocument(file)
         await loadDocuments()
         setDocumentsOn(true)
       } catch (error) {
-        const tekst = error instanceof ApiError ? error.message : 'Uploaden is mislukt.'
-        setMessages((vorige) => [
-          ...vorige,
-          { id: newId(), role: 'assistant', content: '', createdAt: Date.now(), error: tekst },
+        const text = error instanceof ApiError ? error.message : 'Upload failed.'
+        setMessages((previous) => [
+          ...previous,
+          { id: newId(), role: 'assistant', content: '', createdAt: Date.now(), error: text },
         ])
       }
     },
@@ -256,7 +256,7 @@ export default function App() {
     } catch {
       /* the list stays; the banner at the top says enough */
     } finally {
-      setLadenLijst(false)
+      setListLoading(false)
     }
   }, [])
 
@@ -280,8 +280,8 @@ export default function App() {
       const loaded = detail.messages.map(asChatMessage)
       setMessages(loaded)
       if (detail.model) {
-        const naam = providerForConversation(loaded, providersRef.current, detail.model)
-        if (naam) setProvider(naam)
+        const providerName = providerForConversation(loaded, providersRef.current, detail.model)
+        if (providerName) setProvider(providerName)
         setModel(detail.model)
       }
       saveLastConversation(detail.id)
@@ -294,8 +294,8 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const laatste = loadLastConversation()
-    if (laatste) void openConversation(laatste)
+    const lastId = loadLastConversation()
+    if (lastId) void openConversation(lastId)
   }, [openConversation])
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
@@ -316,7 +316,7 @@ export default function App() {
   }
 
   const startTurn = useCallback(
-    async (tekst: string) => {
+    async (text: string) => {
       if (streamingRef.current) return
       streamingRef.current = true
       setStreaming(true)
@@ -327,11 +327,11 @@ export default function App() {
           const next = await createConversation()
           conversationId = next.id
           setActiveId(next.id)
-          setActiveTitle(titleForMessage(tekst))
+          setActiveTitle(titleForMessage(text))
           saveLastConversation(next.id)
           // Show the title right away; the server sets the same title on the first message.
-          setConversations((huidig) =>
-            sortConversations([{ ...next, title: titleForMessage(tekst) }, ...huidig]),
+          setConversations((current) =>
+            sortConversations([{ ...next, title: titleForMessage(text) }, ...current]),
           )
         } catch {
           streamingRef.current = false
@@ -343,25 +343,25 @@ export default function App() {
               content: '',
               createdAt: Date.now(),
               error:
-                'Kon geen nieuw gesprek aanmaken. Draait de backend in de nieuwste versie? ' +
-                'Herstart hem met .\\stop.cmd en .\\start.cmd en probeer opnieuw.',
+                'Could not create a new conversation. Is the backend running the latest version? ' +
+                'Restart it with .\\stop.cmd and .\\start.cmd and try again.',
             },
           ])
           return
         }
       }
 
-      const basis = messages.filter((message) => !message.error)
+      const history = messages.filter((message) => !message.error)
       const userMessage: ChatMessage = {
         id: newId(),
         role: 'user',
-        content: tekst,
+        content: text,
         createdAt: Date.now(),
       }
       const assistantId = newId()
 
       setMessages([
-        ...basis,
+        ...history,
         userMessage,
         { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() },
       ])
@@ -373,7 +373,7 @@ export default function App() {
       let received = ''
 
       try {
-        await streamChat([...basis, userMessage], {
+        await streamChat([...history, userMessage], {
           signal: controller.signal,
           provider: provider || undefined,
           model: model || undefined,
@@ -383,8 +383,8 @@ export default function App() {
           callbacks: {
             onDelta: (chunk) => {
               received += chunk
-              setMessages((vorige) =>
-                vorige.map((message) =>
+              setMessages((previous) =>
+                previous.map((message) =>
                   message.id === assistantId
                     ? { ...message, content: message.content + chunk }
                     : message,
@@ -395,18 +395,18 @@ export default function App() {
         })
 
         if (!received.trim() && !controller.signal.aborted) {
-          setMessages((vorige) =>
-            vorige.map((message) =>
+          setMessages((previous) =>
+            previous.map((message) =>
               message.id === assistantId
-                ? { ...message, error: 'Het model gaf geen antwoord. Probeer het opnieuw.' }
+                ? { ...message, error: 'The model returned no answer. Please try again.' }
                 : message,
             ),
           )
         }
       } catch (error) {
         if (controller.signal.aborted) {
-          setMessages((vorige) =>
-            vorige.map((message) =>
+          setMessages((previous) =>
+            previous.map((message) =>
               message.id === assistantId ? { ...message, stopped: true } : message,
             ),
           )
@@ -414,9 +414,9 @@ export default function App() {
           const message =
             error instanceof ApiError
               ? error.message
-              : 'Er ging iets mis bij het ophalen van het antwoord.'
-          setMessages((vorige) =>
-            vorige.map((item) => (item.id === assistantId ? { ...item, error: message } : item)),
+              : 'Something went wrong while fetching the answer.'
+          setMessages((previous) =>
+            previous.map((item) => (item.id === assistantId ? { ...item, error: message } : item)),
           )
         }
       } finally {
@@ -430,10 +430,10 @@ export default function App() {
   )
 
   const handleSend = useCallback(() => {
-    const tekst = draft.trim()
-    if (!tekst || streamingRef.current) return
+    const text = draft.trim()
+    if (!text || streamingRef.current) return
     setDraft('')
-    void startTurn(tekst)
+    void startTurn(text)
   }, [draft, startTurn])
 
   const handlePick = useCallback(
@@ -458,23 +458,23 @@ export default function App() {
     [messages, startTurn],
   )
 
-  const regenereer = useCallback(
+  const regenerateAnswer = useCallback(
     async (assistantId: string) => {
       if (streamingRef.current || !activeId) return
       const index = messages.findIndex((message) => message.id === assistantId)
       // Only the last answer can be regenerated.
       if (index !== messages.length - 1) return
-      const gebruikerIndex = messages
+      const userIndex = messages
         .slice(0, index)
         .map((message) => message.role)
         .lastIndexOf('user')
-      if (gebruikerIndex < 0) return
+      if (userIndex < 0) return
 
-      const basis = messages.slice(0, gebruikerIndex + 1)
+      const history = messages.slice(0, userIndex + 1)
       streamingRef.current = true
       setStreaming(true)
       setMessages([
-        ...basis,
+        ...history,
         { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() },
       ])
 
@@ -483,7 +483,7 @@ export default function App() {
       let received = ''
 
       try {
-        await streamChat(basis, {
+        await streamChat(history, {
           signal: controller.signal,
           model: model || undefined,
           provider: provider || undefined,
@@ -494,8 +494,8 @@ export default function App() {
           callbacks: {
             onDelta: (chunk) => {
               received += chunk
-              setMessages((vorige) =>
-                vorige.map((message) =>
+              setMessages((previous) =>
+                previous.map((message) =>
                   message.id === assistantId
                     ? { ...message, content: message.content + chunk }
                     : message,
@@ -505,19 +505,19 @@ export default function App() {
           },
         })
         if (!received.trim() && !controller.signal.aborted) {
-          setMessages((vorige) =>
-            vorige.map((message) =>
+          setMessages((previous) =>
+            previous.map((message) =>
               message.id === assistantId
-                ? { ...message, error: 'Het model gaf geen antwoord.' }
+                ? { ...message, error: 'The model returned no answer.' }
                 : message,
             ),
           )
         }
       } catch (error) {
-        const tekst = error instanceof ApiError ? error.message : 'Opnieuw genereren is mislukt.'
-        setMessages((vorige) =>
-          vorige.map((message) =>
-            message.id === assistantId ? { ...message, error: tekst } : message,
+        const text = error instanceof ApiError ? error.message : 'Regenerating failed.'
+        setMessages((previous) =>
+          previous.map((message) =>
+            message.id === assistantId ? { ...message, error: text } : message,
           ),
         )
       } finally {
@@ -546,11 +546,11 @@ export default function App() {
   }, [])
 
   const chooseModel = useCallback(
-    (naam: string, gekozen: string) => {
-      setProvider(naam)
-      setModel(gekozen)
+    (providerName: string, chosen: string) => {
+      setProvider(providerName)
+      setModel(chosen)
       if (activeId) {
-        void updateConversation(activeId, { model: gekozen }).catch(() => {
+        void updateConversation(activeId, { model: chosen }).catch(() => {
           /* the conversation keeps its old model; the next turn sets it again */
         })
       }
@@ -566,11 +566,11 @@ export default function App() {
 
   const rename = useCallback(async (id: string, title: string) => {
     try {
-      const bijgewerkt = await updateConversation(id, { title: title })
-      if (id === activeIdRef.current) setActiveTitle(bijgewerkt.title)
-      setConversations((huidig) =>
+      const updated = await updateConversation(id, { title: title })
+      if (id === activeIdRef.current) setActiveTitle(updated.title)
+      setConversations((current) =>
         sortConversations(
-          huidig.map((conversation) => (conversation.id === id ? bijgewerkt : conversation)),
+          current.map((conversation) => (conversation.id === id ? updated : conversation)),
         ),
       )
     } catch {
@@ -580,10 +580,10 @@ export default function App() {
 
   const pin = useCallback(async (id: string, pinned: boolean) => {
     try {
-      const bijgewerkt = await updateConversation(id, { pinned })
-      setConversations((huidig) =>
+      const updated = await updateConversation(id, { pinned })
+      setConversations((current) =>
         sortConversations(
-          huidig.map((conversation) => (conversation.id === id ? bijgewerkt : conversation)),
+          current.map((conversation) => (conversation.id === id ? updated : conversation)),
         ),
       )
     } catch {
@@ -598,7 +598,7 @@ export default function App() {
       } catch {
         return
       }
-      setConversations((huidig) => huidig.filter((conversation) => conversation.id !== id))
+      setConversations((current) => current.filter((conversation) => conversation.id !== id))
       if (id === activeId) {
         setActiveId(null)
         setActiveTitle('')
@@ -610,7 +610,7 @@ export default function App() {
   )
 
   const toggleTheme = useCallback(() => {
-    setTheme((huidig) => (huidig === 'dark' ? 'light' : 'dark'))
+    setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
   }, [])
 
   const lastAssistantId = [...messages]
@@ -625,11 +625,11 @@ export default function App() {
     <div className={`app${collapsed ? ' is-collapsed' : ''}`}>
       <Sidebar
         conversations={conversations}
-        documenten={documenten}
+        documents={documents}
         onDeleteDocument={(id) => void removeDocument(id)}
         activeId={activeId}
         searchTerm={searchTerm}
-        laden={ladenLijst}
+        loading={listLoading}
         open={sidebarOpen}
         onSearch={setSearchTerm}
         onSelect={(id) => void openConversation(id)}
@@ -641,14 +641,14 @@ export default function App() {
         onCollapse={() => setCollapsed(true)}
       />
 
-      <div className="app__hoofd">
+      <div className="app__main">
         <TopBar
           health={health && { ...health, providers }}
           healthError={healthError}
           provider={provider}
           theme={theme}
           style={style}
-          title={activeTitle || 'Nieuw gesprek'}
+          title={activeTitle || 'New conversation'}
           onStyle={setStyle}
           palette={palette}
           onPalette={setPalette}
@@ -666,13 +666,13 @@ export default function App() {
               <div className="notice notice--error" role="status">
                 <AlertIcon size={16} />
                 <div className="notice__body">
-                  <strong>De backend is niet bereikbaar.</strong>
-                  <p>Start de Python-server op poort 8000 en probeer opnieuw.</p>
+                  <strong>The backend is unreachable.</strong>
+                  <p>Start the Python server on port 8000 and try again.</p>
                   <pre className="notice__code">uvicorn app.main:app --reload --port 8000</pre>
                 </div>
                 <button type="button" className="ghost-btn" onClick={() => void checkHealth()}>
                   <RefreshIcon size={13} />
-                  <span>Controleer</span>
+                  <span>Check</span>
                 </button>
               </div>
             )}
@@ -681,16 +681,16 @@ export default function App() {
               <div className="notice notice--warn" role="status">
                 <AlertIcon size={16} />
                 <div className="notice__body">
-                  <strong>Ollama is niet bereikbaar.</strong>
-                  <p>Start Ollama en haal een model op, of gebruik je eigen API-sleutel.</p>
+                  <strong>Ollama is unreachable.</strong>
+                  <p>Start Ollama and pull a model, or use your own API key.</p>
                   <pre className="notice__code">{`ollama serve\nollama pull ${health.model}`}</pre>
                 </div>
                 <button type="button" className="ghost-btn" onClick={() => void checkHealth()}>
                   <RefreshIcon size={13} />
-                  <span>Controleer</span>
+                  <span>Check</span>
                 </button>
                 <button type="button" className="ghost-btn" onClick={() => setKeysOpen(true)}>
-                  <span>API-sleutel</span>
+                  <span>API key</span>
                 </button>
               </div>
             )}
@@ -699,8 +699,8 @@ export default function App() {
               <div className="notice notice--warn" role="status">
                 <AlertIcon size={16} />
                 <div className="notice__body">
-                  <strong>Model “{health.model}” is niet gevonden.</strong>
-                  <p>Haal het model op of kies een ander model.</p>
+                  <strong>Model “{health.model}” was not found.</strong>
+                  <p>Pull the model or choose a different one.</p>
                   <pre className="notice__code">{`ollama pull ${health.model}`}</pre>
                 </div>
               </div>
@@ -721,7 +721,7 @@ export default function App() {
                     message={message}
                     streaming={streaming && message.id === lastAssistantId}
                     onRetry={handleRetry}
-                    onRegenerate={(id) => void regenereer(id)}
+                    onRegenerate={(id) => void regenerateAnswer(id)}
                   />
                 ))}
               </div>
@@ -734,8 +734,8 @@ export default function App() {
             type="button"
             className="scroll-btn"
             onClick={() => scrollToBottom('smooth')}
-            aria-label="Naar het laatste bericht"
-            title="Naar het laatste bericht"
+            aria-label="Jump to the latest message"
+            title="Jump to the latest message"
           >
             <ArrowDownIcon size={16} />
           </button>
@@ -755,10 +755,10 @@ export default function App() {
           onModelChange={chooseModel}
           onManageKeys={() => setKeysOpen(true)}
           cloudLabel={cloudLabel ?? null}
-          documentCount={documenten.length}
+          documentCount={documents.length}
           documentsOn={documentsOn}
-          onToggleDocuments={() => setDocumentsOn((huidig) => !huidig)}
-          onUpload={(bestand) => void uploadDocument_(bestand)}
+          onToggleDocuments={() => setDocumentsOn((current) => !current)}
+          onUpload={(file) => void handleUpload(file)}
         />
       </div>
 

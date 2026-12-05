@@ -26,16 +26,16 @@ function fresh() {
 
 test('by default a key only lives for the session', () => {
   const { local, session } = fresh()
-  saveKey('anthropic', 'sleutel-a', false)
+  saveKey('anthropic', 'key-a', false)
 
-  assert.deepEqual(loadKeys(), { anthropic: 'sleutel-a' })
+  assert.deepEqual(loadKeys(), { anthropic: 'key-a' })
   assert.equal(local.data.size, 0)
   assert.equal(session.data.size, 1)
 })
 
 test('a remembered key goes to localStorage', () => {
   const { local, session } = fresh()
-  saveKey('groq', 'sleutel-g', true)
+  saveKey('groq', 'key-g', true)
 
   assert.equal(local.data.size, 1)
   assert.equal(session.data.size, 0)
@@ -43,11 +43,11 @@ test('a remembered key goes to localStorage', () => {
 
 test('saving again leaves no copy in the other place', () => {
   const { local } = fresh()
-  saveKey('groq', 'oud', true)
-  saveKey('groq', 'nieuw', false)
+  saveKey('groq', 'old', true)
+  saveKey('groq', 'new', false)
 
   assert.equal(local.data.size, 0)
-  assert.deepEqual(loadKeys(), { groq: 'nieuw' })
+  assert.deepEqual(loadKeys(), { groq: 'new' })
 })
 
 test('removing one key keeps the others', () => {
@@ -61,7 +61,7 @@ test('removing one key keeps the others', () => {
 
 test('broken or unexpected storage counts as empty', () => {
   const { local, session } = fresh()
-  local.setItem('chatai.api-keys', 'geen json')
+  local.setItem('chatai.api-keys', 'not json')
   session.setItem('chatai.api-keys', '{"groq": 5, "mistral": ""}')
 
   assert.deepEqual(loadKeys(), {})

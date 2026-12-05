@@ -32,7 +32,7 @@ function menuPosition(button: HTMLElement): CSSProperties {
     : { left, top: rect.bottom + 4 }
 }
 
-function maat(bytes: number): string {
+function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -40,11 +40,11 @@ function maat(bytes: number): string {
 
 interface SidebarProps {
   conversations: ConversationSummary[]
-  documenten: DocumentInfo[]
+  documents: DocumentInfo[]
   onDeleteDocument: (id: string) => void
   activeId: string | null
   searchTerm: string
-  laden: boolean
+  loading: boolean
   open: boolean
   onSearch: (term: string) => void
   onSelect: (id: string) => void
@@ -58,11 +58,11 @@ interface SidebarProps {
 
 export function Sidebar({
   conversations,
-  documenten,
+  documents,
   onDeleteDocument,
   activeId,
   searchTerm,
-  laden,
+  loading,
   open,
   onSearch,
   onSelect,
@@ -73,16 +73,16 @@ export function Sidebar({
   onClose,
   onCollapse,
 }: SidebarProps) {
-  const [bewerkId, setBewerkId] = useState<string | null>(null)
-  const [concept, setConcept] = useState('')
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [draftTitle, setDraftTitle] = useState('')
   const [menuId, setMenuId] = useState<string | null>(null)
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({})
   const [width, setWidth] = useState(loadSidebarWidth)
-  const invoerRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (bewerkId) invoerRef.current?.select()
-  }, [bewerkId])
+    if (editingId) inputRef.current?.select()
+  }, [editingId])
 
   useEffect(() => {
     saveSidebarWidth(width)
@@ -96,26 +96,26 @@ export function Sidebar({
     return () => window.removeEventListener('resize', close)
   }, [menuId])
 
-  function startBewerken(conversation: ConversationSummary) {
+  function startEditing(conversation: ConversationSummary) {
     setMenuId(null)
-    setBewerkId(conversation.id)
-    setConcept(conversation.title)
+    setEditingId(conversation.id)
+    setDraftTitle(conversation.title)
   }
 
   function saveTitle() {
-    if (!bewerkId) return
-    const title = concept.trim()
-    if (title) onRename(bewerkId, title)
-    setBewerkId(null)
+    if (!editingId) return
+    const title = draftTitle.trim()
+    if (title) onRename(editingId, title)
+    setEditingId(null)
   }
 
   function remove(conversation: ConversationSummary) {
-    if (window.confirm(`Gesprek "${conversation.title}" verwijderen?`)) {
+    if (window.confirm(`Delete conversation "${conversation.title}"?`)) {
       onDelete(conversation.id)
     }
   }
 
-  const empty = laden ? 'Laden…' : searchTerm ? 'Niets gevonden.' : 'Nog geen gesprekken.'
+  const empty = loading ? 'Loading…' : searchTerm ? 'Nothing found.' : 'No conversations yet.'
 
   function renderRow(conversation: ConversationSummary) {
     const menuOpen = menuId === conversation.id
@@ -132,13 +132,13 @@ export function Sidebar({
         }}
       >
         <div className="conversation__row">
-          {bewerkId === conversation.id ? (
+          {editingId === conversation.id ? (
             <input
-              ref={invoerRef}
+              ref={inputRef}
               className="conversation__input"
-              value={concept}
-              aria-label="Titel wijzigen"
-              onChange={(event) => setConcept(event.target.value)}
+              value={draftTitle}
+              aria-label="Rename conversation"
+              onChange={(event) => setDraftTitle(event.target.value)}
               onBlur={saveTitle}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
@@ -147,7 +147,7 @@ export function Sidebar({
                 }
                 if (event.key === 'Escape') {
                   event.preventDefault()
-                  setBewerkId(null)
+                  setEditingId(null)
                 }
               }}
             />
@@ -164,10 +164,10 @@ export function Sidebar({
           )}
           <button
             type="button"
-            className="icon-btn icon-btn--klein conversation__more"
+            className="icon-btn icon-btn--small conversation__more"
             aria-expanded={menuOpen}
-            aria-label={`Acties voor ${conversation.title}`}
-            title="Acties"
+            aria-label={`Actions for ${conversation.title}`}
+            title="Actions"
             onClick={(event) => {
               // Safari does not focus a button on click; without focus onBlur never closes.
               // No scrolling here: a scroll of the list closes the menu.
@@ -194,19 +194,19 @@ export function Sidebar({
               }}
             >
               <PinIcon size={14} />
-              <span>{conversation.pinned ? 'Losmaken' : 'Vastpinnen'}</span>
+              <span>{conversation.pinned ? 'Unpin' : 'Pin'}</span>
             </button>
-            <button type="button" onClick={() => startBewerken(conversation)}>
+            <button type="button" onClick={() => startEditing(conversation)}>
               <PencilIcon size={14} />
-              <span>Titel wijzigen</span>
+              <span>Rename</span>
             </button>
             <a href={exportUrl(conversation.id)} download>
               <DownloadIcon size={14} />
-              <span>Exporteren als Markdown</span>
+              <span>Export as Markdown</span>
             </a>
             <button type="button" onClick={() => remove(conversation)}>
               <TrashIcon size={14} />
-              <span>Verwijderen</span>
+              <span>Delete</span>
             </button>
           </div>
         )}
@@ -220,14 +220,14 @@ export function Sidebar({
         <button
           type="button"
           className="sidebar__overlay"
-          aria-label="Zijbalk sluiten"
+          aria-label="Close sidebar"
           onClick={onClose}
         />
       )}
 
       <aside
         className={`sidebar${open ? ' is-open' : ''}`}
-        aria-label="Gesprekken"
+        aria-label="Conversations"
         style={{ '--sidebar-width': `${width}px` } as CSSProperties}
       >
         <div className="sidebar__head">
@@ -238,8 +238,8 @@ export function Sidebar({
             type="button"
             className="icon-btn sidebar__collapse"
             onClick={onCollapse}
-            title="Zijbalk inklappen"
-            aria-label="Zijbalk inklappen"
+            title="Collapse sidebar"
+            aria-label="Collapse sidebar"
           >
             <PanelIcon size={17} />
           </button>
@@ -247,8 +247,8 @@ export function Sidebar({
             type="button"
             className="icon-btn sidebar__close"
             onClick={onClose}
-            title="Zijbalk sluiten"
-            aria-label="Zijbalk sluiten"
+            title="Close sidebar"
+            aria-label="Close sidebar"
           >
             <CloseIcon size={17} />
           </button>
@@ -256,16 +256,16 @@ export function Sidebar({
 
         <button type="button" className="sidebar__new" onClick={onNewChat}>
           <PlusIcon size={15} />
-          <span>Nieuw gesprek</span>
+          <span>New conversation</span>
         </button>
 
         <label className="sidebar__search">
           <SearchIcon size={15} />
-          <span className="sr-only">Gesprekken zoeken</span>
+          <span className="sr-only">Search conversations</span>
           <input
             type="search"
             value={searchTerm}
-            placeholder="Zoeken…"
+            placeholder="Search…"
             onChange={(event) => onSearch(event.target.value)}
           />
         </label>
@@ -281,25 +281,25 @@ export function Sidebar({
           ))}
         </div>
 
-        {documenten.length > 0 && (
-          <section className="sidebar__docs" aria-label="Documenten">
-            <span className="sidebar__heading">Documenten</span>
+        {documents.length > 0 && (
+          <section className="sidebar__docs" aria-label="Documents">
+            <span className="sidebar__heading">Documents</span>
             <ul className="doc-list">
-              {documenten.map((document) => (
+              {documents.map((document) => (
                 <li key={document.id} className="doc">
                   <span className="doc__name" title={document.name}>
                     {document.name}
                   </span>
                   <span className="doc__size">
-                    {maat(document.size)}
-                    {document.truncated && ' · ingekort'}
+                    {formatSize(document.size)}
+                    {document.truncated && ' · truncated'}
                   </span>
                   <button
                     type="button"
-                    className="icon-btn icon-btn--klein"
+                    className="icon-btn icon-btn--small"
                     onClick={() => onDeleteDocument(document.id)}
-                    title="Document verwijderen"
-                    aria-label={`Document ${document.name} verwijderen`}
+                    title="Delete document"
+                    aria-label={`Delete document ${document.name}`}
                   >
                     <TrashIcon size={14} />
                   </button>
