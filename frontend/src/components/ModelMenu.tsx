@@ -8,14 +8,25 @@ interface ModelMenuProps {
   provider: string
   model: string
   onModelChange: (provider: string, model: string) => void
+  onManageKeys: () => void
 }
+
+/** From this many models on, the menu gets a filter field. */
+const FILTER_FROM = 12
 
 /**
  * Model choice as a popover, like the Claude app: a compact trigger under
  * the input, and a menu that opens upwards.
  */
-export function ModelMenu({ providers, provider, model, onModelChange }: ModelMenuProps) {
+export function ModelMenu({
+  providers,
+  provider,
+  model,
+  onModelChange,
+  onManageKeys,
+}: ModelMenuProps) {
   const [open, setOpen] = useState(false)
+  const [filter, setFilter] = useState('')
   const wrapRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -65,7 +76,7 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
   function handleArrows(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     const items = [
-      ...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? []),
+      ...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]') ?? []),
     ]
     if (items.length === 0) return
     event.preventDefault()
@@ -83,7 +94,25 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
     triggerRef.current?.focus()
   }
 
-  if (options.length === 0) return null
+  function toggle() {
+    setFilter('')
+    setOpen((current) => !current)
+  }
+
+  function manageKeys() {
+    setOpen(false)
+    onManageKeys()
+  }
+
+  if (options.length === 0 && !providers.some((item) => item.cloud)) {
+    return (
+      <button type="button" className="model-trigger" onClick={onManageKeys}>
+        Add API key
+      </button>
+    )
+  }
+
+  const needle = filter.trim().toLowerCase()
 
   return (
     <div className="model-menu-wrap" ref={wrapRef}>
@@ -93,7 +122,7 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
         className={`model-trigger${open ? ' is-open' : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={toggle}
       >
         <span className="model-trigger__name">{model}</span>
         {activeLabel && <span className="model-trigger__meta">{activeLabel}</span>}
@@ -108,15 +137,29 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
           aria-label="Choose model"
           onKeyDown={handleArrows}
         >
+          {options.length >= FILTER_FROM && (
+            <input
+              type="search"
+              className="model-menu__filter"
+              value={filter}
+              placeholder="Search models…"
+              aria-label="Search models"
+              onChange={(event) => setFilter(event.target.value)}
+            />
+          )}
+
           {providers.map((item) => {
-            if (item.models.length === 0) return null
+            const models = item.models.filter((name) => name.toLowerCase().includes(needle))
+            // A cloud provider that failed stays visible, so it does not just vanish.
+            const offline = item.cloud && !item.reachable && !needle
+            if (models.length === 0 && !offline) return null
             return (
               <div key={item.name} className="model-menu__group">
                 <span className="model-menu__heading">
                   {item.label}
                   {item.reachable ? '' : ' (offline)'}
                 </span>
-                {item.models.map((name) => {
+                {models.map((name) => {
                   const chosen = item.name === provider && name === model
                   return (
                     <button
@@ -138,10 +181,15 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
 
           {options.length <= 1 && (
             <p className="model-menu__footer">
-              More models? Pull one with <code>ollama pull &lt;name&gt;</code> or set up a second
-              provider.
+              More models? Pull one with <code>ollama pull &lt;name&gt;</code> or add an API key.
             </p>
           )}
+
+          <div className="model-menu__group">
+            <button type="button" role="menuitem" className="model-menu__item" onClick={manageKeys}>
+              Manage API keys…
+            </button>
+          </div>
         </div>
       )}
     </div>

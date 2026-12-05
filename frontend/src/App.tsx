@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ApiKeysDialog } from './components/ApiKeysDialog'
 import { Composer } from './components/Composer'
 import { EmptyState } from './components/EmptyState'
 import { MessageItem } from './components/MessageItem'
@@ -17,20 +18,33 @@ import {
 } from './lib/conversations'
 import type { ConversationSummary } from './lib/conversations'
 import { deleteDocument, listDocuments, uploadDocument } from './lib/documents'
-import { pickModel, providerForModel } from './lib/models'
+import { loadKeys, removeKey, saveKey } from './lib/keys'
+import { nextSelection, pickModel, providerForConversation } from './lib/models'
+import { fetchCloudProvider, fetchCloudVendors, loadCloudProvider } from './lib/providers'
 import {
   loadLastConversation,
+  loadModelChoice,
   loadPalette,
   loadSidebarCollapsed,
   loadStyle,
   loadTheme,
   saveLastConversation,
+  saveModelChoice,
   savePalette,
   saveSidebarCollapsed,
   saveStyle,
   saveTheme,
 } from './lib/storage'
-import type { ChatMessage, DocumentInfo, HealthInfo, Palette, Style, Theme } from './lib/types'
+import type {
+  ChatMessage,
+  CloudVendor,
+  DocumentInfo,
+  HealthInfo,
+  Palette,
+  ProviderInfo,
+  Style,
+  Theme,
+} from './lib/types'
 
 const FALLBACK_MAX_INPUT_CHARS = 24_000
 
@@ -58,8 +72,12 @@ export default function App() {
   const [streaming, setStreaming] = useState(false)
   const [health, setHealth] = useState<HealthInfo | null>(null)
   const [healthError, setHealthError] = useState<string | null>(null)
-  const [model, setModel] = useState('')
-  const [provider, setProvider] = useState('ollama')
+  const [model, setModel] = useState(() => loadModelChoice()?.model ?? '')
+  const [provider, setProvider] = useState(() => loadModelChoice()?.provider ?? 'ollama')
+  const [apiKeys, setApiKeys] = useState(loadKeys)
+  const [vendors, setVendors] = useState<CloudVendor[]>([])
+  const [cloud, setCloud] = useState<Record<string, ProviderInfo>>({})
+  const [keysOpen, setKeysOpen] = useState(false)
   const [theme, setTheme] = useState<Theme>(() => loadTheme() ?? systemTheme())
   const [style, setStyle] = useState<Style>(() => loadStyle() ?? 'line')
   const [palette, setPalette] = useState<Palette>(() => loadPalette() ?? 'style')
@@ -80,7 +98,11 @@ export default function App() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const atBottomRef = useRef(true)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const healthRef = useRef<HealthInfo | null>(null)
+  const providersRef = useRef<ProviderInfo[]>([])
+  const providerRef = useRef(provider)
+  const apiKeysRef = useRef(apiKeys)
+  const vendorsRef = useRef<CloudVendor[]>([])
+  const loadingKeysRef = useRef(new Set<string>())
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -120,23 +142,89 @@ export default function App() {
     return () => window.clearInterval(interval)
   }, [checkHealth])
 
+  // The vendors that accept a user key, and the models for the keys we have.
+  // Whatever failed earlier is tried again.
+  const loadCloud = useCallback(async () => {
+    if (vendorsRef.current.length === 0) {
+      vendorsRef.current = await fetchCloudVendors()
+      setVendors(vendorsRef.current)
+    }
+    await Promise.all(
+      vendorsRef.current.map(async (vendor) => {
+        const { name } = vendor
+        const key = apiKeysRef.current[name]
+        const loaded = providersRef.current.some((item) => item.name === name && item.reachable)
+        if (!key || loaded || loadingKeysRef.current.has(name)) return
+        loadingKeysRef.current.add(name)
+        try {
+          const info = await loadCloudProvider(vendor, key, () => apiKeysRef.current[name])
+          if (info) setCloud((current) => ({ ...current, [name]: info }))
+        } finally {
+          loadingKeysRef.current.delete(name)
+        }
+      }),
+    )
+  }, [])
+
+  // At startup, and again after every health check.
   useEffect(() => {
-    healthRef.current = health
-  }, [health])
+    loadCloud().catch(() => {
+      /* without the list the app still works with the local providers */
+    })
+  }, [health, loadCloud])
+
+  const providers = useMemo(
+    () => [...(health?.providers ?? []), ...vendors.flatMap((vendor) => cloud[vendor.name] ?? [])],
+    [health, vendors, cloud],
+  )
+
+  useEffect(() => {
+    providersRef.current = providers
+  }, [providers])
+
+  useEffect(() => {
+    providerRef.current = provider
+  }, [provider])
 
   useEffect(() => {
     if (!health) return
-    const provs = health.providers ?? []
-    if (provs.length === 0) return
+    const next = nextSelection(providers, provider, model, provider in apiKeys)
+    if (!next) return
+    setProvider(next.provider)
+    setModel(next.model)
+  }, [health, providers, model, provider, apiKeys])
 
-    const active = provs.find((item) => item.name === provider)
-    if (active && active.models.includes(model)) return
+  useEffect(() => {
+    if (model) saveModelChoice({ provider, model })
+  }, [provider, model])
 
-    const target = provs.find((item) => item.reachable && item.models.length > 0) ?? provs[0]
-    const chosen = pickModel(target.models, model, target.default_model)
-    if (chosen !== model) setModel(chosen)
-    if (target.name !== provider) setProvider(target.name)
-  }, [health, model, provider])
+  const addKey = useCallback(async (vendor: CloudVendor, key: string, remember: boolean) => {
+    // Only a key that works is stored.
+    const info = await fetchCloudProvider(vendor, key)
+    saveKey(vendor.name, key, remember)
+    apiKeysRef.current = { ...apiKeysRef.current, [vendor.name]: key }
+    setApiKeys(apiKeysRef.current)
+    setCloud((current) => ({ ...current, [vendor.name]: info }))
+
+    // Adding a key while the selected local provider is down is a request to use it.
+    const selected = providerRef.current
+    const works = providersRef.current.some(
+      (item) => item.name === selected && item.reachable && item.models.length > 0,
+    )
+    if (!works && !(selected in apiKeysRef.current) && info.models.length > 0) {
+      setProvider(vendor.name)
+      setModel(pickModel(info.models, '', info.default_model))
+    }
+  }, [])
+
+  const forgetKey = useCallback((name: string) => {
+    removeKey(name)
+    const others = <T,>(current: Record<string, T>): Record<string, T> =>
+      Object.fromEntries(Object.entries(current).filter(([vendor]) => vendor !== name))
+    apiKeysRef.current = others(apiKeysRef.current)
+    setApiKeys(apiKeysRef.current)
+    setCloud(others)
+  }, [])
 
   useEffect(() => {
     const element = scrollRef.current
@@ -215,9 +303,11 @@ export default function App() {
       const detail = await getConversation(id)
       setActiveId(detail.id)
       setActiveTitle(detail.title)
-      setMessages(detail.messages.map(asChatMessage))
+      const loaded = detail.messages.map(asChatMessage)
+      setMessages(loaded)
       if (detail.model) {
-        const providerName = providerForModel(healthRef.current?.providers ?? [], detail.model)
+        const providerName =
+          detail.provider ?? providerForConversation(loaded, providersRef.current, detail.model)
         if (providerName) setProvider(providerName)
         setModel(detail.model)
       }
@@ -314,6 +404,7 @@ export default function App() {
           signal: controller.signal,
           provider: provider || undefined,
           model: model || undefined,
+          apiKey: apiKeys[provider],
           conversationId: conversationId,
           useDocuments: documentsOn,
           callbacks: {
@@ -362,7 +453,7 @@ export default function App() {
         void loadConversations(searchTerm)
       }
     },
-    [activeId, messages, model, provider, searchTerm, loadConversations, documentsOn],
+    [activeId, messages, model, provider, apiKeys, searchTerm, loadConversations, documentsOn],
   )
 
   const handleSend = useCallback(() => {
@@ -423,6 +514,7 @@ export default function App() {
           signal: controller.signal,
           model: model || undefined,
           provider: provider || undefined,
+          apiKey: apiKeys[provider],
           conversationId: activeId,
           regenerate: true,
           useDocuments: documentsOn,
@@ -462,7 +554,7 @@ export default function App() {
         void loadConversations(searchTerm)
       }
     },
-    [activeId, messages, model, provider, searchTerm, loadConversations, documentsOn],
+    [activeId, messages, model, provider, apiKeys, searchTerm, loadConversations, documentsOn],
   )
 
   const handleStop = useCallback(() => {
@@ -485,7 +577,7 @@ export default function App() {
       setProvider(providerName)
       setModel(chosen)
       if (activeId) {
-        void updateConversation(activeId, { model: chosen }).catch(() => {
+        void updateConversation(activeId, { model: chosen, provider: providerName }).catch(() => {
           /* the conversation keeps its old model; the next turn sets it again */
         })
       }
@@ -552,6 +644,9 @@ export default function App() {
     .reverse()
     .find((message) => message.role === 'assistant')?.id
   const maxChars = health?.max_input_chars ?? FALLBACK_MAX_INPUT_CHARS
+  // With a cloud model the Ollama warnings are noise.
+  const usingCloud = provider in apiKeys
+  const cloudLabel = vendors.find((vendor) => usingCloud && vendor.name === provider)?.label
 
   return (
     <div className={`app${collapsed ? ' is-collapsed' : ''}`}>
@@ -575,7 +670,7 @@ export default function App() {
 
       <div className="app__main">
         <TopBar
-          health={health}
+          health={health && { ...health, providers }}
           healthError={healthError}
           provider={provider}
           theme={theme}
@@ -609,22 +704,25 @@ export default function App() {
               </div>
             )}
 
-            {health && !health.ollama_reachable && (
+            {health && !health.ollama_reachable && !usingCloud && (
               <div className="notice notice--warn" role="status">
                 <AlertIcon size={16} />
                 <div className="notice__body">
                   <strong>Ollama is unreachable.</strong>
-                  <p>Start Ollama and pull a model. Then you can start chatting right away.</p>
+                  <p>Start Ollama and pull a model, or use your own API key.</p>
                   <pre className="notice__code">{`ollama serve\nollama pull ${health.model}`}</pre>
                 </div>
                 <button type="button" className="ghost-btn" onClick={() => void checkHealth()}>
                   <RefreshIcon size={13} />
                   <span>Check</span>
                 </button>
+                <button type="button" className="ghost-btn" onClick={() => setKeysOpen(true)}>
+                  <span>API key</span>
+                </button>
               </div>
             )}
 
-            {health && health.ollama_reachable && !health.model_available && (
+            {health && health.ollama_reachable && !health.model_available && !usingCloud && (
               <div className="notice notice--warn" role="status">
                 <AlertIcon size={16} />
                 <div className="notice__body">
@@ -678,16 +776,29 @@ export default function App() {
           streaming={streaming}
           maxChars={maxChars}
           textareaRef={textareaRef}
-          providers={health?.providers ?? []}
+          providers={providers}
           provider={provider}
           model={model}
           onModelChange={chooseModel}
+          onManageKeys={() => setKeysOpen(true)}
+          cloudLabel={cloudLabel ?? null}
           documentCount={documents.length}
           documentsOn={documentsOn}
           onToggleDocuments={() => setDocumentsOn((current) => !current)}
           onUpload={(file) => void handleUpload(file)}
         />
       </div>
+
+      {keysOpen && (
+        <ApiKeysDialog
+          vendors={vendors}
+          keys={apiKeys}
+          status={cloud}
+          onAdd={addKey}
+          onRemove={forgetKey}
+          onClose={() => setKeysOpen(false)}
+        />
+      )}
     </div>
   )
 }

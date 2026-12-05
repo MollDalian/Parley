@@ -31,8 +31,11 @@ Only the latest version on `main` receives fixes.
   CPU or your provider API key.
 - There is no encryption at rest: conversations and documents are stored
   unencrypted in the SQLite database. The app is not meant for sensitive data.
-- With an OpenAI-compatible provider selected, messages (including any document
-  excerpts used as context) are sent to that provider.
+- With an OpenAI-compatible or cloud provider selected, messages (including any
+  document excerpts used as context) are sent to that provider.
+- A key you enter in the app is readable by any script running in the page, and by
+  anyone listening on a connection without HTTPS. Use it only on `localhost` or
+  over HTTPS, and leave "remember" off on a shared computer.
 
 ## Recommendations
 
@@ -45,8 +48,11 @@ Only the latest version on `main` receives fixes.
 ## What is in place
 
 - No secrets in the repository; `.env` is listed in `.gitignore`.
-- A provider API key never reaches the frontend; only the backend talks to the
-  model.
+- A provider API key from `.env` never reaches the frontend; only the backend
+  talks to the model.
+- A key you enter yourself stays in your browser and is passed on to that one
+  provider per request. The server neither stores nor logs it, and the provider
+  addresses are fixed ([ADR-0007](docs/adr/0007-user-api-keys.md)).
 - Input is bounded (`MAX_INPUT_CHARS`, `MAX_MESSAGES`, `MAX_UPLOAD_BYTES`) and
   there is a timeout on upstream requests.
 - CORS is limited to the development origins (see `ALLOWED_ORIGINS`).

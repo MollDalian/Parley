@@ -14,6 +14,8 @@ export interface ChatMessage {
   stopped?: boolean
   /** Which model produced this answer. */
   model?: string
+  /** Which provider served that model. */
+  provider?: string
   /** Document fragments the answer is based on. */
   sources?: Source[]
 }
@@ -25,6 +27,15 @@ export interface ProviderInfo {
   models: string[]
   default_model: string
   detail: string | null
+  /** Runs on the user's own key; never selected without being asked. */
+  cloud?: boolean
+}
+
+/** A vendor the user can add with their own API key. */
+export interface CloudVendor {
+  name: string
+  label: string
+  key_url: string
 }
 
 export interface HealthInfo {
