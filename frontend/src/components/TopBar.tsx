@@ -8,7 +8,7 @@ type Status = {
   title?: string
 }
 
-function actieveProvider(health: HealthInfo | null, provider: string): ProviderInfo | undefined {
+function activeProvider(health: HealthInfo | null, provider: string): ProviderInfo | undefined {
   return health?.providers?.find((item) => item.name === provider)
 }
 
@@ -17,10 +17,10 @@ function statusOf(health: HealthInfo | null, healthError: string | null, provide
     return { tone: 'off', label: 'Backend offline', title: healthError }
   }
   if (!health) {
-    return { tone: 'idle', label: 'Verbinden…' }
+    return { tone: 'idle', label: 'Connecting…' }
   }
 
-  const active = actieveProvider(health, provider)
+  const active = activeProvider(health, provider)
   if (active) {
     if (!active.reachable) {
       return {
@@ -30,18 +30,18 @@ function statusOf(health: HealthInfo | null, healthError: string | null, provide
       }
     }
     if (active.detail) {
-      return { tone: 'warn', label: 'Model ontbreekt', title: active.detail }
+      return { tone: 'warn', label: 'Model missing', title: active.detail }
     }
-    return { tone: 'ok', label: 'Verbonden', title: `${active.label}: ${active.default_model}` }
+    return { tone: 'ok', label: 'Connected', title: `${active.label}: ${active.default_model}` }
   }
 
   if (!health.ollama_reachable) {
     return { tone: 'off', label: 'Ollama offline', title: health.detail }
   }
   if (!health.model_available) {
-    return { tone: 'warn', label: 'Model ontbreekt', title: health.detail }
+    return { tone: 'warn', label: 'Model missing', title: health.detail }
   }
-  return { tone: 'ok', label: 'Verbonden', title: health.model }
+  return { tone: 'ok', label: 'Connected', title: health.model }
 }
 
 interface TopBarProps {
@@ -88,8 +88,8 @@ export function TopBar({
           type="button"
           className="icon-btn topbar__menu"
           onClick={onToggleSidebar}
-          title="Gesprekken"
-          aria-label="Gesprekken openen"
+          title="Conversations"
+          aria-label="Open conversations"
         >
           <MenuIcon size={17} />
         </button>
@@ -98,8 +98,8 @@ export function TopBar({
           type="button"
           className="icon-btn topbar__expand"
           onClick={onExpand}
-          title="Zijbalk uitklappen"
-          aria-label="Zijbalk uitklappen"
+          title="Expand sidebar"
+          aria-label="Expand sidebar"
         >
           <PanelIcon size={17} />
         </button>
@@ -129,8 +129,8 @@ export function TopBar({
             className="icon-btn topbar__new"
             onClick={onNewChat}
             disabled={!hasMessages}
-            title="Nieuw gesprek"
-            aria-label="Nieuw gesprek"
+            title="New conversation"
+            aria-label="New conversation"
           >
             <PlusIcon size={17} />
           </button>
@@ -138,8 +138,8 @@ export function TopBar({
             type="button"
             className="icon-btn"
             onClick={onToggleTheme}
-            title={theme === 'dark' ? 'Schakel naar licht thema' : 'Schakel naar donker thema'}
-            aria-label={theme === 'dark' ? 'Schakel naar licht thema' : 'Schakel naar donker thema'}
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           >
             {theme === 'dark' ? <SunIcon size={17} /> : <MoonIcon size={17} />}
           </button>

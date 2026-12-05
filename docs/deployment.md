@@ -1,0 +1,55 @@
+# Deployment
+
+## Docker
+
+The whole app in one container: the API also serves the built frontend.
+
+```sh
+docker compose up --build
+```
+
+Open <http://localhost:8000>. Ollama must be running on the host; the container
+reaches it through `host.docker.internal` (on Linux set up with `host-gateway`).
+
+Settings go in a `.env` next to `docker-compose.yml`:
+
+| Variable | Default |
+| --- | --- |
+| `APP_PORT` | `8000` |
+| `OLLAMA_MODEL` | `llama3.2` |
+| `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` |
+| `LLM_MAX_TOKENS` | `1024` |
+
+Without compose:
+
+```sh
+docker build -t parley .
+docker run --rm -p 8000:8000 \
+  --add-host=host.docker.internal:host-gateway \
+  -e OLLAMA_MODEL=llama3.2 parley
+```
+
+The image is built in two stages (Node for the frontend, Python for the API), runs
+as a non-root user and has a health check on `/api/health`.
+
+## Public demo
+
+The app is a single Docker image. A public demo needs a model that does not run on
+your own laptop: use an OpenAI-compatible API (Groq, OpenRouter, Together) via
+`OPENAI_BASE_URL` and `OPENAI_API_KEY`.
+
+**Render**: connect the repository and choose *Blueprint* — `render.yaml` is ready
+and only asks for `OPENAI_API_KEY`. The health check is at `/api/health`.
+
+Note: the free tier has no persistent disk, so conversations are lost on a
+redeploy. For lasting history you would connect Postgres later.
+
+**Security for a public demo:**
+
+- `RATE_LIMIT_PER_MINUTE` (default 20) limits chat requests per IP.
+- Every response gets `X-Content-Type-Options`, `Referrer-Policy`,
+  `X-Frame-Options` and a restrictive `Permissions-Policy`.
+- Never expose your Ollama port to the outside; only the backend talks to it.
+- Set `LLM_MAX_TOKENS` low, so a single visitor cannot use up your whole quota.
+- Visitors can use their own key instead of yours. Only offer that over HTTPS.
+  Conversations are not separated per visitor, so everyone sees them.

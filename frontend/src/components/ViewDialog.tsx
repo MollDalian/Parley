@@ -15,8 +15,8 @@ interface ViewDialogProps {
 }
 
 const THEMES: readonly { id: Theme; label: string }[] = [
-  { id: 'light', label: 'Licht' },
-  { id: 'dark', label: 'Donker' },
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
 ]
 
 interface ChoiceProps {
@@ -64,7 +64,7 @@ export function ViewDialog({
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        Weergave
+        Appearance
       </button>
 
       {open && (
@@ -80,13 +80,13 @@ export function ViewDialog({
         >
           <div className="view-dialog__inner">
             <header className="view-dialog__head">
-              <h2 id="view-dialog-title">Weergave</h2>
+              <h2 id="view-dialog-title">Appearance</h2>
               <button
                 type="button"
                 className="icon-btn"
                 onClick={() => dialogRef.current?.close()}
-                aria-label="Sluiten"
-                title="Sluiten"
+                aria-label="Close"
+                title="Close"
               >
                 <CloseIcon size={17} />
               </button>
@@ -98,7 +98,7 @@ export function ViewDialog({
               </div>
 
               <fieldset className="view-dialog__group view-dialog__group--themes">
-                <legend>Licht of donker</legend>
+                <legend>Light or dark</legend>
                 {THEMES.map((option) => (
                   <Choice
                     key={option.id}
@@ -111,7 +111,7 @@ export function ViewDialog({
               </fieldset>
 
               <fieldset className="view-dialog__group">
-                <legend>Stijl</legend>
+                <legend>Style</legend>
                 {STYLES.map((option) => (
                   <Choice
                     key={option.id}
@@ -126,7 +126,7 @@ export function ViewDialog({
               </fieldset>
 
               <fieldset className="view-dialog__group">
-                <legend>Kleur</legend>
+                <legend>Colour</legend>
                 {PALETTES.map((option) => (
                   <Choice
                     key={option.id}
@@ -142,13 +142,13 @@ export function ViewDialog({
             </div>
 
             <footer className="view-dialog__foot">
-              <span>Je keuze wordt meteen toegepast en onthouden.</span>
+              <span>Your choice is applied and saved right away.</span>
               <button
                 type="button"
                 className="view-dialog__done"
                 onClick={() => dialogRef.current?.close()}
               >
-                Klaar
+                Done
               </button>
             </footer>
           </div>

@@ -12,22 +12,22 @@ from sqlalchemy.orm import selectinload
 
 from .models import Conversation, Document, DocumentChunk, Message
 
-DEFAULT_TITLE = "Nieuw gesprek"
+DEFAULT_TITLE = "New conversation"
 TITLE_LENGTH = 60
 
 
-def nu() -> datetime:
+def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
 def title_from_message(text: str) -> str:
     """First line of the message, trimmed into a tidy title."""
-    schoon = " ".join(text.split())
-    if not schoon:
+    cleaned = " ".join(text.split())
+    if not cleaned:
         return DEFAULT_TITLE
-    if len(schoon) <= TITLE_LENGTH:
-        return schoon
-    return schoon[:TITLE_LENGTH].rstrip() + "…"
+    if len(cleaned) <= TITLE_LENGTH:
+        return cleaned
+    return cleaned[:TITLE_LENGTH].rstrip() + "…"
 
 
 async def create_conversation(
@@ -47,19 +47,19 @@ async def list_conversations(
     session: AsyncSession,
     *,
     search: str | None = None,
-    limiet: int = 50,
+    limit: int = 50,
     offset: int = 0,
 ) -> list[Conversation]:
     stmt = select(Conversation).where(Conversation.deleted_at.is_(None))
     if search:
-        patroon = f"%{search.strip()}%"
+        pattern = f"%{search.strip()}%"
         stmt = stmt.where(
-            Conversation.title.ilike(patroon)
-            | Conversation.messages.any(Message.content.ilike(patroon))
+            Conversation.title.ilike(pattern)
+            | Conversation.messages.any(Message.content.ilike(pattern))
         )
     stmt = (
         stmt.order_by(Conversation.pinned.desc(), Conversation.updated_at.desc())
-        .limit(limiet)
+        .limit(limit)
         .offset(offset)
     )
     return list((await session.scalars(stmt)).all())
@@ -114,7 +114,7 @@ async def delete_conversation(session: AsyncSession, conversation_id: str) -> bo
     conversation = await get_conversation(session, conversation_id)
     if conversation is None:
         return False
-    conversation.deleted_at = nu()
+    conversation.deleted_at = utc_now()
     await session.commit()
     return True
 
@@ -136,10 +136,10 @@ async def delete_last_answer(session: AsyncSession, conversation_id: str) -> boo
         .order_by(Message.created_at.desc())
         .limit(1)
     )
-    laatste = await session.scalar(stmt)
-    if laatste is None or laatste.role != "assistant":
+    last = await session.scalar(stmt)
+    if last is None or last.role != "assistant":
         return False
-    await session.delete(laatste)
+    await session.delete(last)
     await session.commit()
     return True
 
@@ -174,21 +174,21 @@ async def add_message(
     session.add(message)
     conversation = await session.get(Conversation, conversation_id)
     if conversation is not None:
-        conversation.updated_at = nu()
+        conversation.updated_at = utc_now()
     await session.commit()
     await session.refresh(message)
     return message
 
 
 def as_markdown(conversation: Conversation) -> str:
-    regels = [f"# {conversation.title}", ""]
+    lines = [f"# {conversation.title}", ""]
     for message in conversation.messages:
-        auteur = "Jij" if message.role == "user" else "AI"
-        regels.append(f"**{auteur}:**")
-        regels.append("")
-        regels.append(message.content.strip())
-        regels.append("")
-    return "\n".join(regels).rstrip() + "\n"
+        author = "You" if message.role == "user" else "AI"
+        lines.append(f"**{author}:**")
+        lines.append("")
+        lines.append(message.content.strip())
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def as_json(conversation: Conversation) -> dict[str, Any]:

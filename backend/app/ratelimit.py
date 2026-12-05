@@ -27,37 +27,37 @@ def client_key(request: Request) -> str:
     """Behind a proxy, X-Forwarded-For is the real client."""
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
-        eerste = forwarded.split(",")[0].strip()
-        if eerste:
-            return eerste
-    return request.client.host if request.client else "onbekend"
+        first = forwarded.split(",")[0].strip()
+        if first:
+            return first
+    return request.client.host if request.client else "unknown"
 
 
-async def begrens(request: Request) -> None:
-    _tel(client_key(request))
+async def enforce_rate_limit(request: Request) -> None:
+    _count(client_key(request))
 
 
-async def begrens_sleutelcontrole(request: Request) -> None:
+async def enforce_key_check_limit(request: Request) -> None:
     """Own counter, so checking keys does not eat into the chat limit."""
-    _tel(f"sleutel:{client_key(request)}")
+    _count(f"key:{client_key(request)}")
 
 
-def _tel(key: str) -> None:
-    limiet = settings.rate_limit_per_minute
-    if limiet <= 0:
+def _count(key: str) -> None:
+    limit = settings.rate_limit_per_minute
+    if limit <= 0:
         return
 
-    nu = time.monotonic()
+    now = time.monotonic()
     timestamps = _history[key]
 
-    while timestamps and nu - timestamps[0] > WINDOW_SECONDS:
+    while timestamps and now - timestamps[0] > WINDOW_SECONDS:
         timestamps.popleft()
 
-    if len(timestamps) >= limiet:
+    if len(timestamps) >= limit:
         raise HTTPException(
             status_code=429,
-            detail="Te veel verzoeken. Probeer het over een minuut opnieuw.",
+            detail="Too many requests. Try again in a minute.",
             headers={"Retry-After": str(WINDOW_SECONDS)},
         )
 
-    timestamps.append(nu)
+    timestamps.append(now)

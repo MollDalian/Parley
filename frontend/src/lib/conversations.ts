@@ -32,7 +32,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   })
   if (!response.ok) {
-    let detail = `De server gaf status ${response.status}.`
+    let detail = `The server returned status ${response.status}.`
     try {
       const data = (await response.json()) as { detail?: unknown }
       if (typeof data.detail === 'string') detail = data.detail
@@ -75,33 +75,33 @@ export function updateConversation(
 export async function deleteConversation(id: string): Promise<void> {
   const response = await fetch(`/api/conversations/${id}`, { method: 'DELETE' })
   if (!response.ok && response.status !== 404) {
-    throw new ApiError(`Verwijderen mislukte (status ${response.status}).`)
+    throw new ApiError(`Deleting failed (status ${response.status}).`)
   }
 }
 
-export function exportUrl(id: string, formaat: 'md' | 'json' = 'md'): string {
-  return `/api/conversations/${id}/export?formaat=${formaat}`
+export function exportUrl(id: string, format: 'md' | 'json' = 'md'): string {
+  return `/api/conversations/${id}/export?format=${format}`
 }
 
 /**
  * Same rule as the backend: title from the first message, trimmed.
  * So the title shows in the sidebar right away instead of after a refresh.
  */
-export function titleForMessage(tekst: string, breedte = 60): string {
-  const schoon = tekst.replace(/\s+/g, ' ').trim()
-  if (!schoon) return 'Nieuw gesprek'
-  return schoon.length <= breedte ? schoon : `${schoon.slice(0, breedte).trimEnd()}…`
+export function titleForMessage(text: string, width = 60): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  if (!clean) return 'New conversation'
+  return clean.length <= width ? clean : `${clean.slice(0, width).trimEnd()}…`
 }
 
 /** Map a server message to the shape the UI uses. */
 export function asChatMessage(message: ServerMessage, index: number): ChatMessage {
-  const tijd = Date.parse(message.created_at)
+  const time = Date.parse(message.created_at)
 
   return {
     id: message.id || `server-${index}`,
     role: message.role === 'assistant' ? 'assistant' : 'user',
     content: message.content,
-    createdAt: Number.isNaN(tijd) ? Date.now() : tijd,
+    createdAt: Number.isNaN(time) ? Date.now() : time,
     error: message.error ?? undefined,
     stopped: message.stopped,
     model: message.model ?? undefined,

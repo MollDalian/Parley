@@ -20,7 +20,7 @@ test('also matches a tag on the same base name', () => {
 })
 
 test('falls back to the default model when the current choice is gone', () => {
-  assert.equal(pickModel(['qwen2.5:7b'], 'verdwenen', 'qwen2.5'), 'qwen2.5:7b')
+  assert.equal(pickModel(['qwen2.5:7b'], 'vanished', 'qwen2.5'), 'qwen2.5:7b')
 })
 
 test('falls back to the first model when nothing matches', () => {
@@ -59,7 +59,7 @@ test('providerForModel finds the provider for a model', () => {
 })
 
 test('providerForModel returns null when the model is nowhere', () => {
-  assert.equal(providerForModel(PROVIDERS, 'onbekend'), null)
+  assert.equal(providerForModel(PROVIDERS, 'unknown'), null)
 })
 
 const entry = (name: string, models: string[], reachable = true) => ({
@@ -95,7 +95,7 @@ test('a cloud choice survives while its models are loading or failing', () => {
 })
 
 test('a vanished model stays with the same provider', () => {
-  assert.deepEqual(nextSelection([local, cloud], 'anthropic', 'weg', true), {
+  assert.deepEqual(nextSelection([local, cloud], 'anthropic', 'gone', true), {
     provider: 'anthropic',
     model: 'claude-a',
   })

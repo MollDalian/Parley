@@ -1,4 +1,4 @@
-"""Tests voor de databaselaag (repository)."""
+"""Tests for the database layer (repository)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from app import repository
 
 
 def test_title_from_short_message() -> None:
-    assert repository.title_from_message("  Hallo   wereld ") == "Hallo wereld"
+    assert repository.title_from_message("  Hello   world ") == "Hello world"
 
 
 def test_title_from_long_message() -> None:
@@ -22,111 +22,111 @@ def test_title_from_empty_message() -> None:
     assert repository.title_from_message("   \n  ") == repository.DEFAULT_TITLE
 
 
-def test_create_and_fetch_conversation(db_fabriek) -> None:
+def test_create_and_fetch_conversation(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
+        async with db_factory() as session:
             conversation = await repository.create_conversation(
-                session, title="Koffie", model="llama3.2"
+                session, title="Coffee", model="llama3.2"
             )
-            opgehaald = await repository.get_conversation(session, conversation.id)
+            fetched = await repository.get_conversation(session, conversation.id)
 
             assert conversation.id
-            assert opgehaald is not None
-            assert opgehaald.title == "Koffie"
-            assert opgehaald.model == "llama3.2"
-            assert opgehaald.pinned is False
+            assert fetched is not None
+            assert fetched.title == "Coffee"
+            assert fetched.model == "llama3.2"
+            assert fetched.pinned is False
 
     asyncio.run(scenario())
 
 
-def test_conversation_without_title_gets_default(db_fabriek) -> None:
+def test_conversation_without_title_gets_default(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
+        async with db_factory() as session:
             conversation = await repository.create_conversation(session)
             assert conversation.title == repository.DEFAULT_TITLE
 
     asyncio.run(scenario())
 
 
-def test_list_sorts_pinned_first(db_fabriek) -> None:
+def test_list_sorts_pinned_first(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
-            await repository.create_conversation(session, title="Gewoon")
-            gepind = await repository.create_conversation(session, title="Gepind")
-            await repository.update_conversation(session, gepind.id, pinned=True)
+        async with db_factory() as session:
+            await repository.create_conversation(session, title="Regular")
+            pinned_conversation = await repository.create_conversation(session, title="Pinned")
+            await repository.update_conversation(session, pinned_conversation.id, pinned=True)
 
-            titels = [
+            titles = [
                 conversation.title for conversation in await repository.list_conversations(session)
             ]
 
-            assert titels[0] == "Gepind"
+            assert titles[0] == "Pinned"
 
     asyncio.run(scenario())
 
 
-def test_search_on_title_and_message_content(db_fabriek) -> None:
+def test_search_on_title_and_message_content(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
-            await repository.create_conversation(session, title="Koffie in Utrecht")
-            ander = await repository.create_conversation(session, title="Iets anders")
-            await repository.add_message(session, ander.id, "user", "Vertel over espresso")
+        async with db_factory() as session:
+            await repository.create_conversation(session, title="Coffee in Utrecht")
+            other = await repository.create_conversation(session, title="Something else")
+            await repository.add_message(session, other.id, "user", "Tell me about espresso")
 
-            op_titel = await repository.list_conversations(session, search="koffie")
-            op_bericht = await repository.list_conversations(session, search="espresso")
-            niets = await repository.list_conversations(session, search="thee")
+            by_title = await repository.list_conversations(session, search="coffee")
+            by_message = await repository.list_conversations(session, search="espresso")
+            nothing = await repository.list_conversations(session, search="tea")
 
-            assert [conversation.title for conversation in op_titel] == ["Koffie in Utrecht"]
-            assert [conversation.title for conversation in op_bericht] == ["Iets anders"]
-            assert niets == []
+            assert [conversation.title for conversation in by_title] == ["Coffee in Utrecht"]
+            assert [conversation.title for conversation in by_message] == ["Something else"]
+            assert nothing == []
 
     asyncio.run(scenario())
 
 
-def test_list_paginates(db_fabriek) -> None:
+def test_list_paginates(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
-            for nummer in range(3):
-                await repository.create_conversation(session, title=f"Gesprek {nummer}")
+        async with db_factory() as session:
+            for number in range(3):
+                await repository.create_conversation(session, title=f"Conversation {number}")
 
-            eerste = await repository.list_conversations(session, limiet=2)
-            tweede = await repository.list_conversations(session, limiet=2, offset=2)
+            first = await repository.list_conversations(session, limit=2)
+            second = await repository.list_conversations(session, limit=2, offset=2)
 
-            assert len(eerste) == 2
-            assert len(tweede) == 1
+            assert len(first) == 2
+            assert len(second) == 1
 
     asyncio.run(scenario())
 
 
-def test_update_unknown_conversation_returns_none(db_fabriek) -> None:
+def test_update_unknown_conversation_returns_none(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
-            assert await repository.update_conversation(session, "bestaat-niet", title="x") is None
-
-    asyncio.run(scenario())
-
-
-def test_updating_only_title_keeps_pin(db_fabriek) -> None:
-    async def scenario() -> None:
-        async with db_fabriek() as session:
-            conversation = await repository.create_conversation(session, title="Oud")
-
-            bijgewerkt = await repository.update_conversation(
-                session, conversation.id, title="Nieuw"
+        async with db_factory() as session:
+            assert (
+                await repository.update_conversation(session, "does-not-exist", title="x") is None
             )
 
-            assert bijgewerkt is not None
-            assert bijgewerkt.title == "Nieuw"
-            assert bijgewerkt.pinned is False
+    asyncio.run(scenario())
+
+
+def test_updating_only_title_keeps_pin(db_factory) -> None:
+    async def scenario() -> None:
+        async with db_factory() as session:
+            conversation = await repository.create_conversation(session, title="Old")
+
+            updated = await repository.update_conversation(session, conversation.id, title="New")
+
+            assert updated is not None
+            assert updated.title == "New"
+            assert updated.pinned is False
 
     asyncio.run(scenario())
 
 
-def test_delete_is_soft_delete(db_fabriek) -> None:
+def test_delete_is_soft_delete(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
-            conversation = await repository.create_conversation(session, title="Weg ermee")
+        async with db_factory() as session:
+            conversation = await repository.create_conversation(session, title="Get rid of it")
 
-            assert await repository.delete_conversation(session, "bestaat-niet") is False
+            assert await repository.delete_conversation(session, "does-not-exist") is False
             assert await repository.delete_conversation(session, conversation.id) is True
 
             assert await repository.get_conversation(session, conversation.id) is None
@@ -135,58 +135,60 @@ def test_delete_is_soft_delete(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_add_and_read_messages(db_fabriek) -> None:
+def test_add_and_read_messages(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
+        async with db_factory() as session:
             conversation = await repository.create_conversation(session)
             assert await repository.has_messages(session, conversation.id) is False
 
-            await repository.add_message(session, conversation.id, "user", "Hoi")
+            await repository.add_message(session, conversation.id, "user", "Hi")
             await repository.add_message(
-                session, conversation.id, "assistant", "Hallo", stopped=True
+                session, conversation.id, "assistant", "Hello", stopped=True
             )
 
-            berichten = await repository.list_messages(session, conversation.id)
+            messages = await repository.list_messages(session, conversation.id)
 
             assert await repository.has_messages(session, conversation.id) is True
-            assert [message.role for message in berichten] == ["user", "assistant"]
-            assert berichten[1].stopped is True
+            assert [message.role for message in messages] == ["user", "assistant"]
+            assert messages[1].stopped is True
 
     asyncio.run(scenario())
 
 
-def test_message_for_unknown_conversation_is_not_linked(db_fabriek) -> None:
-    """De foreign key faalt niet hard; de rij wordt alsnog toegevoegd."""
+def test_message_for_unknown_conversation_is_not_linked(db_factory) -> None:
+    """The foreign key does not fail hard; the row is still added."""
 
     async def scenario() -> None:
-        async with db_fabriek() as session:
-            message = await repository.add_message(session, "bestaat-niet", "user", "Hoi")
-            assert message.conversation_id == "bestaat-niet"
+        async with db_factory() as session:
+            message = await repository.add_message(session, "does-not-exist", "user", "Hi")
+            assert message.conversation_id == "does-not-exist"
 
     asyncio.run(scenario())
 
 
-def test_detail_loads_messages(db_fabriek) -> None:
+def test_detail_loads_messages(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
+        async with db_factory() as session:
             conversation = await repository.create_conversation(session, title="Detail")
-            await repository.add_message(session, conversation.id, "user", "Hoi")
+            await repository.add_message(session, conversation.id, "user", "Hi")
 
             detail = await repository.get_conversation_with_messages(session, conversation.id)
 
             assert detail is not None
             assert len(detail.messages) == 1
-            assert await repository.get_conversation_with_messages(session, "bestaat-niet") is None
+            assert (
+                await repository.get_conversation_with_messages(session, "does-not-exist") is None
+            )
 
     asyncio.run(scenario())
 
 
-def test_export_as_markdown_and_json(db_fabriek) -> None:
+def test_export_as_markdown_and_json(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
-            conversation = await repository.create_conversation(session, title="Koffie")
-            await repository.add_message(session, conversation.id, "user", "Hoi")
-            await repository.add_message(session, conversation.id, "assistant", "Hallo daar")
+        async with db_factory() as session:
+            conversation = await repository.create_conversation(session, title="Coffee")
+            await repository.add_message(session, conversation.id, "user", "Hi")
+            await repository.add_message(session, conversation.id, "assistant", "Hello there")
 
             detail = await repository.get_conversation_with_messages(session, conversation.id)
             assert detail is not None
@@ -194,32 +196,32 @@ def test_export_as_markdown_and_json(db_fabriek) -> None:
             markdown = repository.as_markdown(detail)
             data = repository.as_json(detail)
 
-            assert markdown.startswith("# Koffie")
-            assert "**Jij:**" in markdown
+            assert markdown.startswith("# Coffee")
+            assert "**You:**" in markdown
             assert "**AI:**" in markdown
-            assert data["title"] == "Koffie"
+            assert data["title"] == "Coffee"
             assert [message["role"] for message in data["messages"]] == ["user", "assistant"]
-            assert data["messages"][1]["content"] == "Hallo daar"
+            assert data["messages"][1]["content"] == "Hello there"
 
     asyncio.run(scenario())
 
 
-def test_delete_last_answer(db_fabriek) -> None:
+def test_delete_last_answer(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
+        async with db_factory() as session:
             conversation = await repository.create_conversation(session)
 
-            # Geen berichten: niets te verwijderen.
+            # No messages: nothing to delete.
             assert await repository.delete_last_answer(session, conversation.id) is False
 
-            await repository.add_message(session, conversation.id, "user", "Hoi")
-            # Laatste bericht is van de gebruiker: blijft staan.
+            await repository.add_message(session, conversation.id, "user", "Hi")
+            # The last message is from the user: it stays.
             assert await repository.delete_last_answer(session, conversation.id) is False
 
-            await repository.add_message(session, conversation.id, "assistant", "Hallo")
+            await repository.add_message(session, conversation.id, "assistant", "Hello")
             assert await repository.delete_last_answer(session, conversation.id) is True
 
-            berichten = await repository.list_messages(session, conversation.id)
-            assert [message.role for message in berichten] == ["user"]
+            messages = await repository.list_messages(session, conversation.id)
+            assert [message.role for message in messages] == ["user"]
 
     asyncio.run(scenario())

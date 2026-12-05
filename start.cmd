@@ -1,4 +1,4 @@
 @echo off
-rem Start de app zonder PowerShell-scriptbeleid te wijzigen.
+rem Start the app without changing the PowerShell execution policy.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1" %*
 if errorlevel 1 pause

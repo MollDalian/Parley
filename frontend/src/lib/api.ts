@@ -24,7 +24,7 @@ export interface StreamCallbacks {
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthInfo> {
   const response = await fetch('/api/health', { signal, headers: { Accept: 'application/json' } })
   if (!response.ok) {
-    throw new ApiError(`Health check faalde (status ${response.status}).`)
+    throw new ApiError(`Health check failed (status ${response.status}).`)
   }
   return (await response.json()) as HealthInfo
 }
@@ -87,7 +87,7 @@ export async function streamChat(
   })
 
   if (!response.ok || !response.body) {
-    let detail = `De server gaf status ${response.status}.`
+    let detail = `The server returned status ${response.status}.`
     try {
       const payload = (await response.json()) as { detail?: unknown }
       if (typeof payload.detail === 'string') detail = payload.detail
@@ -113,7 +113,7 @@ export async function streamChat(
       options.callbacks.onDone?.(data as DoneInfo)
     } else if (event === 'error') {
       streamError =
-        typeof data.message === 'string' ? data.message : 'Onbekende fout van de server.'
+        typeof data.message === 'string' ? data.message : 'Unknown error from the server.'
     }
   }
 

@@ -1,19 +1,19 @@
-name: chat-ai
+name: parley
 
-# Draait de app in één container: de API serveert ook de gebouwde frontend.
+# Runs the app in a single container: the API also serves the built frontend.
 #
 #   docker compose up --build
 #   open http://localhost:8000
 #
-# Ollama draait op de host; de container bereikt hem via host.docker.internal.
-# De extra_hosts-regel maakt dat ook op Linux met Docker Engine mogelijk.
+# Ollama runs on the host; the container reaches it through host.docker.internal.
+# The extra_hosts entry makes that work on Linux with Docker Engine too.
 
 services:
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    image: chat-ai:local
+    image: parley:local
     ports:
       - "${APP_PORT:-8000}:8000"
     environment:

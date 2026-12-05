@@ -1,6 +1,6 @@
-# Alles wat de image niet nodig heeft, houdt de build-context klein.
+# Leaving out everything the image does not need keeps the build context small.
 
-# Versiebeheer en tooling
+# Version control and tooling
 .git
 .gitignore
 .github
@@ -10,7 +10,7 @@
 scripts/
 ROADMAP.md
 
-# Lokale omgevingen en caches
+# Local environments and caches
 **/.venv
 **/node_modules
 **/__pycache__
@@ -18,20 +18,20 @@ ROADMAP.md
 **/.pytest_cache
 **/.ruff_cache
 **/.mypy_cache
-**/tests/_werk
+**/tests/_work
 .run
 .tmp
 .npm-cache
 .pip-cache
 
-# Buildresultaten: de frontend wordt in de image zelf gebouwd
+# Build output: the frontend is built inside the image
 frontend/dist
 frontend/.vite
 frontend/.ssr-build
 backend/coverage.xml
 .coverage
 
-# Tests en ontwikkelbestanden horen niet in de runtime-image
+# Tests and development files do not belong in the runtime image
 backend/tests
 backend/pytest.ini
 backend/pyproject.toml
