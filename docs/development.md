@@ -181,7 +181,7 @@ frontend/
     main.tsx           # entry point and bundled fonts
     App.tsx            # conversation state and streaming
     components/        # TopBar, Sidebar, Composer, MessageItem, Markdown,
-                       # EmptyState, ModelMenu, ViewDialog, ThemePreview, Logo, icons
+                       # EmptyState, ModelMenu, ViewDialog, ThemePreview, SidebarResizer, Logo, icons
     lib/
       api.ts           # SSE parser and fetch helpers
       conversations.ts # conversations API

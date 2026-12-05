@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { exportUrl } from '../lib/conversations'
 import type { ConversationSummary } from '../lib/conversations'
 import { groupConversations } from '../lib/groups'
+import { loadSidebarWidth, saveSidebarWidth } from '../lib/storage'
 import type { DocumentInfo } from '../lib/types'
 import {
   CloseIcon,
@@ -15,6 +17,20 @@ import {
   TrashIcon,
 } from './icons'
 import { Logo } from './Logo'
+import { SidebarResizer } from './SidebarResizer'
+
+// Matches .conversation__menu in styles.css; the height is a generous estimate.
+const MENU_WIDTH = 220
+const MENU_HEIGHT = 180
+
+/** Places the menu at its button, opening upwards when there is no room below. */
+function menuPosition(button: HTMLElement): CSSProperties {
+  const rect = button.getBoundingClientRect()
+  const left = Math.max(8, rect.right - MENU_WIDTH)
+  return rect.bottom + MENU_HEIGHT > window.innerHeight
+    ? { left, bottom: window.innerHeight - rect.top + 4 }
+    : { left, top: rect.bottom + 4 }
+}
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -60,11 +76,25 @@ export function Sidebar({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftTitle, setDraftTitle] = useState('')
   const [menuId, setMenuId] = useState<string | null>(null)
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({})
+  const [width, setWidth] = useState(loadSidebarWidth)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (editingId) inputRef.current?.select()
   }, [editingId])
+
+  useEffect(() => {
+    saveSidebarWidth(width)
+  }, [width])
+
+  // The menu is fixed to the screen, so it cannot follow its row.
+  useEffect(() => {
+    if (!menuId) return
+    const close = () => setMenuId(null)
+    window.addEventListener('resize', close)
+    return () => window.removeEventListener('resize', close)
+  }, [menuId])
 
   function startEditing(conversation: ConversationSummary) {
     setMenuId(null)
@@ -140,7 +170,9 @@ export function Sidebar({
             title="Actions"
             onClick={(event) => {
               // Safari does not focus a button on click; without focus onBlur never closes.
-              event.currentTarget.focus()
+              // No scrolling here: a scroll of the list closes the menu.
+              event.currentTarget.focus({ preventScroll: true })
+              setMenuStyle(menuPosition(event.currentTarget))
               setMenuId(menuOpen ? null : conversation.id)
             }}
           >
@@ -149,7 +181,11 @@ export function Sidebar({
         </div>
 
         {menuOpen && (
-          <div className="conversation__menu" onMouseDown={(event) => event.preventDefault()}>
+          <div
+            className="conversation__menu"
+            style={menuStyle}
+            onMouseDown={(event) => event.preventDefault()}
+          >
             <button
               type="button"
               onClick={() => {
@@ -189,7 +225,11 @@ export function Sidebar({
         />
       )}
 
-      <aside className={`sidebar${open ? ' is-open' : ''}`} aria-label="Conversations">
+      <aside
+        className={`sidebar${open ? ' is-open' : ''}`}
+        aria-label="Conversations"
+        style={{ '--sidebar-width': `${width}px` } as CSSProperties}
+      >
         <div className="sidebar__head">
           <span className="sidebar__brand">
             <Logo />
@@ -230,7 +270,7 @@ export function Sidebar({
           />
         </label>
 
-        <div className="sidebar__list">
+        <div className="sidebar__list" onScroll={() => setMenuId(null)}>
           {conversations.length === 0 && <p className="sidebar__empty">{empty}</p>}
 
           {groupConversations(conversations).map((group) => (
@@ -268,6 +308,8 @@ export function Sidebar({
             </ul>
           </section>
         )}
+
+        <SidebarResizer width={width} onChange={setWidth} />
       </aside>
     </>
   )

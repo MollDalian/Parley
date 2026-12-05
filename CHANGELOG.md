@@ -8,6 +8,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The sidebar width can be adjusted by dragging its edge (or with the arrow keys);
+  double-clicking restores the default width.
+- The action menu of a conversation floats over the list instead of pushing it
+  down.
 - "Appearance" opens a window with a preview of every style and colour scheme.
 - Six colour schemes, selectable under "Appearance" independently of the style.
 - The app is now called **Parley** and has its own logo in the sidebar and browser
