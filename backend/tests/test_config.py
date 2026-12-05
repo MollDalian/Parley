@@ -1,4 +1,4 @@
-"""Kleine unit-tests voor de configuratie-parsing."""
+"""Small unit tests for configuration parsing."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ def test_origins_empty() -> None:
 
 
 @pytest.mark.parametrize(
-    ("raw", "verwacht"),
-    [("42", 42), ("", 7), ("geen-getal", 7), ("-3", -3)],
+    ("raw", "expected"),
+    [("42", 42), ("", 7), ("not-a-number", 7), ("-3", -3)],
 )
-def test_int_with_fallback(raw: str, verwacht: int, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_int_with_fallback(raw: str, expected: int, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DSH_TEST_INT", raw)
-    assert _int("DSH_TEST_INT", 7) == verwacht
+    assert _int("DSH_TEST_INT", 7) == expected
 
 
 def test_int_missing_variable(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -30,9 +30,9 @@ def test_int_missing_variable(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize(
-    ("raw", "verwacht"),
+    ("raw", "expected"),
     [("0.5", 0.5), ("", 1.0), ("abc", 1.0)],
 )
-def test_float_with_fallback(raw: str, verwacht: float, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_float_with_fallback(raw: str, expected: float, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DSH_TEST_FLOAT", raw)
-    assert _float("DSH_TEST_FLOAT", 1.0) == verwacht
+    assert _float("DSH_TEST_FLOAT", 1.0) == expected

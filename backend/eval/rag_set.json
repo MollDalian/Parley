@@ -2,109 +2,109 @@
   "documents": [
     {
       "name": "zephyr-300.md",
-      "text": "De Zephyr 300 is een draagbare powerstation van 300 watt. Hij heeft een capaciteit van 288 wattuur en weegt 3,2 kilo. Er zitten twee USB-C-poorten en één 230V-stopcontact op. De garantie bedraagt twee jaar. De Zephyr 300 laadt op via zonnepanelen of via het stopcontact in ongeveer vijf uur."
+      "text": "The Zephyr 300 is a portable power station that delivers 300 watts. It has a capacity of 288 watt-hours and weighs 3.2 kilos. It has two USB-C ports and one 230V power socket. The warranty lasts two years. The Zephyr 300 charges through solar panels or from a wall socket in about five hours."
     },
     {
       "name": "zephyr-1000.md",
-      "text": "De Zephyr 1000 levert 1000 watt continu en 2000 watt piek. De accu heeft een capaciteit van 1024 wattuur en het apparaat weegt 11,5 kilo. Er is een app waarmee je het verbruik per poort kunt volgen. De garantie is drie jaar. De Zephyr 1000 kan uitgebreid worden met een extra accu van 1024 wattuur."
+      "text": "The Zephyr 1000 delivers 1000 watts continuously and 2000 watts at peak. The battery has a capacity of 1024 watt-hours and the device weighs 11.5 kilos. There is an app that lets you track the usage of each port. The warranty is three years. The Zephyr 1000 can be extended with an extra battery of 1024 watt-hours."
     },
     {
       "name": "solis-400.md",
-      "text": "Het Solis 400 zonnepaneel wekt maximaal 400 watt op bij volle zon. Het paneel weegt 6,8 kilo en is opvouwbaar tot de helft van zijn formaat. De aansluiting is een MC4-stekker. Bij bewolking levert het paneel ongeveer een kwart van het maximale vermogen. De garantie op het paneel is vijf jaar."
+      "text": "The Solis 400 solar panel generates up to 400 watts in full sun. The panel weighs 6.8 kilos and folds to half its size. The connection is an MC4 plug. Under cloud cover the panel delivers about a quarter of its maximum power. The warranty on the panel is five years."
     },
     {
-      "name": "support-veelgesteld.md",
-      "text": "Veelgestelde vragen: een powerstation mag niet in de felle zon staan, omdat de accu dan te warm wordt. Laad een lege accu binnen drie maanden weer op om diepontlading te voorkomen. Bij een storing buiten de garantie kun je een reparatie aanvragen via het portaal. Retourneren kan binnen dertig dagen na aankoop, mits de doos onbeschadigd is."
+      "name": "support-faq.md",
+      "text": "Frequently asked questions: a power station must not be left in direct sunlight, because the battery then gets too warm. Recharge an empty battery within three months to prevent deep discharge. For a fault outside the warranty you can request a repair through the portal. Returns are possible within thirty days of purchase, provided the box is undamaged."
     },
     {
-      "name": "levering.md",
-      "text": "Bestellingen die voor 15:00 worden geplaatst, gaan dezelfde werkdag op de post. De levertijd binnen Nederland is één tot twee werkdagen. Verzending naar België duurt twee tot drie werkdagen. Verzendkosten zijn gratis vanaf honderd euro. Bij een bestelling onder dat bedrag reken we 5,95 euro verzendkosten."
+      "name": "delivery.md",
+      "text": "Orders placed before 15:00 are shipped the same working day. Delivery within the Netherlands takes one to two working days. Shipping to Belgium takes two to three working days. Shipping is free from one hundred euros. For orders below that amount we charge 5.95 euros in shipping costs."
     },
     {
-      "name": "onderhoud.md",
-      "text": "Reinig de behuizing met een droge doek; gebruik geen oplosmiddelen. Bewaar het apparaat op een droge plek tussen 0 en 40 graden Celsius. Laad de accu elke zes maanden bij als je het apparaat lang niet gebruikt. De ventilator aan de zijkant mag niet geblokkeerd worden tijdens het laden."
+      "name": "maintenance.md",
+      "text": "Clean the casing with a dry cloth; do not use solvents. Store the device in a dry place between 0 and 40 degrees Celsius. Top up the battery every six months if you do not use the device for a long time. The fan on the side must not be blocked while charging."
     }
   ],
   "questions": [
     {
-      "question": "Hoeveel watt levert de Zephyr 300?",
+      "question": "How many watts does the Zephyr 300 deliver?",
       "document": "zephyr-300.md",
-      "keyword": "300 watt"
+      "keyword": "300 watts"
     },
     {
-      "question": "Hoe zwaar is de Zephyr 300?",
+      "question": "How heavy is the Zephyr 300?",
       "document": "zephyr-300.md",
-      "keyword": "3,2 kilo"
+      "keyword": "3.2 kilos"
     },
     {
-      "question": "Hoe lang is de garantie op de Zephyr 300?",
+      "question": "How long is the warranty on the Zephyr 300?",
       "document": "zephyr-300.md",
-      "keyword": "twee jaar"
+      "keyword": "two years"
     },
     {
-      "question": "Hoeveel wattuur heeft de accu van de Zephyr 1000?",
+      "question": "How many watt-hours does the Zephyr 1000 battery have?",
       "document": "zephyr-1000.md",
-      "keyword": "1024 wattuur"
+      "keyword": "1024 watt-hours"
     },
     {
-      "question": "Wat is het piekvermogen van de Zephyr 1000?",
+      "question": "What is the peak power of the Zephyr 1000?",
       "document": "zephyr-1000.md",
-      "keyword": "2000 watt"
+      "keyword": "2000 watts"
     },
     {
-      "question": "Kan ik het verbruik van de Zephyr 1000 in een app zien?",
+      "question": "Can I see the usage of the Zephyr 1000 in an app?",
       "document": "zephyr-1000.md",
       "keyword": "app"
     },
     {
-      "question": "Hoeveel weegt het Solis 400 paneel?",
+      "question": "How much does the Solis 400 panel weigh?",
       "document": "solis-400.md",
-      "keyword": "6,8 kilo"
+      "keyword": "6.8 kilos"
     },
     {
-      "question": "Wat levert het Solis paneel bij bewolking?",
+      "question": "What does the Solis panel deliver when it is cloudy?",
       "document": "solis-400.md",
-      "keyword": "kwart"
+      "keyword": "quarter"
     },
     {
-      "question": "Welke stekker zit er op het zonnepaneel?",
+      "question": "Which plug does the solar panel have?",
       "document": "solis-400.md",
       "keyword": "MC4"
     },
     {
-      "question": "Hoe lang is de garantie op het zonnepaneel?",
+      "question": "How long is the warranty on the solar panel?",
       "document": "solis-400.md",
-      "keyword": "vijf jaar"
+      "keyword": "five years"
     },
     {
-      "question": "Mag een powerstation in de felle zon staan?",
-      "document": "support-veelgesteld.md",
-      "keyword": "felle zon"
+      "question": "May a power station be left in direct sunlight?",
+      "document": "support-faq.md",
+      "keyword": "direct sunlight"
     },
     {
-      "question": "Hoelang heb ik om een bestelling te retourneren?",
-      "document": "support-veelgesteld.md",
-      "keyword": "dertig dagen"
+      "question": "How long do I have to return an order?",
+      "document": "support-faq.md",
+      "keyword": "thirty days"
     },
     {
-      "question": "Wanneer gaat mijn bestelling op de post?",
-      "document": "levering.md",
+      "question": "When will my order be shipped?",
+      "document": "delivery.md",
       "keyword": "15:00"
     },
     {
-      "question": "Wat zijn de verzendkosten onder honderd euro?",
-      "document": "levering.md",
-      "keyword": "5,95"
+      "question": "What are the shipping costs below one hundred euros?",
+      "document": "delivery.md",
+      "keyword": "5.95"
     },
     {
-      "question": "Hoe vaak moet ik de accu bijladen als ik hem niet gebruik?",
-      "document": "onderhoud.md",
-      "keyword": "zes maanden"
+      "question": "How often should I top up the battery if I do not use it?",
+      "document": "maintenance.md",
+      "keyword": "six months"
     },
     {
-      "question": "Mag ik de ventilator blokkeren tijdens het laden?",
-      "document": "onderhoud.md",
-      "keyword": "geblokkeerd"
+      "question": "May I block the fan while charging?",
+      "document": "maintenance.md",
+      "keyword": "blocked"
     }
   ]
 }

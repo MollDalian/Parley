@@ -1,4 +1,4 @@
-"""Gesprekken en berichten.
+"""Conversations and messages.
 
 Revision ID: 0001
 Revises:

@@ -25,30 +25,30 @@ export function ThemePreview({ style, palette, theme }: ThemePreviewProps) {
           <span className="preview__mark" />
           Parley
         </span>
-        <span className="preview__new">+ Nieuw gesprek</span>
+        <span className="preview__new">+ New chat</span>
         <span className="preview__item preview__item--active">WebSockets</span>
-        <span className="preview__item">Koffiebar namen</span>
-        <span className="preview__item">Foutmelding</span>
+        <span className="preview__item">Coffee bar names</span>
+        <span className="preview__item">Error message</span>
       </span>
 
       <span className="preview__main">
         <span className="preview__topbar">WebSockets</span>
         <span className="preview__chat">
-          <span className="preview__question">Wanneer kies ik WebSockets?</span>
-          <span className="preview__heading">Vuistregels</span>
+          <span className="preview__question">When do I pick WebSockets?</span>
+          <span className="preview__heading">Rules of thumb</span>
           <span className="preview__answer">
-            Kies op basis van wie er moet praten. Stuurt alleen de server updates, dan is SSE
-            eenvoudiger.
+            Decide by who needs to talk. If only the server sends updates, SSE is the simpler
+            choice.
           </span>
           <span className="preview__code">
-            <span className="hljs-keyword">const</span> bron ={' '}
+            <span className="hljs-keyword">const</span> source ={' '}
             <span className="hljs-keyword">new</span> EventSource(
             <span className="hljs-string">'/api'</span>)
           </span>
         </span>
         <span className="preview__composer">
-          <span className="preview__placeholder">Stel een vraag…</span>
-          <span className="preview__send">{style === 'line' ? 'Verstuur' : '↑'}</span>
+          <span className="preview__placeholder">Ask a question…</span>
+          <span className="preview__send">{style === 'line' ? 'Send' : '↑'}</span>
         </span>
       </span>
     </span>

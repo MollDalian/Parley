@@ -20,7 +20,7 @@ export default tseslint.config(
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-      // Lege catch-blokken zijn hier bewust: opslag of klembord kan weigeren.
+      // Empty catch blocks are deliberate here: storage or the clipboard may refuse.
       'no-empty': ['error', { allowEmptyCatch: true }],
       '@typescript-eslint/consistent-type-imports': [
         'error',

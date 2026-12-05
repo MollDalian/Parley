@@ -1,10 +1,10 @@
-# Hooks voor git. Installeer eenmalig met:
-#   backend\.venv\Scripts\python.exe -m pre_commit install
+# Git hooks. Install them once with:
+#   python scripts/install_hooks.py
 #
-# Alle hooks zijn lokaal: ze gebruiken de tools uit backend/.venv en
-# frontend/node_modules in plaats van eigen omgevingen te downloaden.
-# Zo draait iedereen met dezelfde versies als in requirements-dev.txt
-# en package.json.
+# All hooks are local: they use the tools from backend/.venv and
+# frontend/node_modules instead of downloading their own environments.
+# That way everyone runs the same versions as in requirements-dev.txt
+# and package.json.
 
 default_install_hook_types: [pre-commit, pre-push]
 
@@ -53,7 +53,7 @@ repos:
         files: ^frontend/.*\.(ts|tsx)$
         pass_filenames: false
 
-      # De tests duren langer; die horen bij pushen, niet bij elke commit.
+      # The tests take longer; they belong to pushing, not to every commit.
       - id: pytest
         name: pytest (backend)
         entry: python scripts/check.py pytest
