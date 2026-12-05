@@ -1,16 +1,16 @@
 # syntax=docker/dockerfile:1
 #
-# Eén image die zowel de API als de gebouwde frontend serveert.
-# Bouwen:  docker build -t chat-ai .
-# Draaien: docker run --rm -p 8000:8000 --add-host=host.docker.internal:host-gateway chat-ai
+# A single image that serves both the API and the built frontend.
+# Build: docker build -t parley .
+# Run:   docker run --rm -p 8000:8000 --add-host=host.docker.internal:host-gateway parley
 
 # ---------------------------------------------------------------- frontend
 FROM node:22-alpine AS frontend
 
 WORKDIR /app/frontend
 
-# Eerst alleen de manifesten: zo blijft deze laag gecachet zolang de
-# dependencies niet wijzigen.
+# Manifests first: this layer stays cached as long as the dependencies
+# do not change.
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
@@ -21,8 +21,8 @@ RUN npm run build
 FROM python:3.13-slim AS runtime
 
 LABEL org.opencontainers.image.title="Parley" \
-      org.opencontainers.image.description="Lokale LLM-chat met streaming antwoorden" \
-      org.opencontainers.image.source="https://github.com/MollDalian/Chat-Websocket"
+      org.opencontainers.image.description="Local LLM chat with streaming answers" \
+      org.opencontainers.image.source="https://github.com/MollDalian/parley"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -35,7 +35,7 @@ RUN mkdir -p /data && chown app:app /data
 
 ENV DATABASE_URL=sqlite+aiosqlite:////data/chat.db
 
-# Dependencies los van de broncode, zodat een codewijziging deze laag niet breekt.
+# Dependencies separate from the source, so a code change keeps this layer cached.
 COPY backend/requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 

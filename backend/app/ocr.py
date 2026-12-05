@@ -77,13 +77,13 @@ def choose_language(requested: str) -> str:
 def ocr_text(pdf_bytes: bytes) -> str:
     """Return the text Tesseract reads from a scanned PDF."""
     if not settings.ocr_enabled:
-        raise OcrUnavailable("OCR staat uit; zet OCR_ENABLED=true om scans te lezen.")
+        raise OcrUnavailable("OCR is turned off; set OCR_ENABLED=true to read scans.")
 
     binary = tesseract_binary()
     if binary is None:
         raise OcrUnavailable(
-            "Tesseract is niet geïnstalleerd. Installeer het met "
-            "'winget install UB-Mannheim.TesseractOCR' en herstart de backend."
+            "Tesseract is not installed. Install it with "
+            "'winget install UB-Mannheim.TesseractOCR' and restart the backend."
         )
 
     return _read_pages(pdf_bytes, binary).strip()

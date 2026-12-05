@@ -1,4 +1,4 @@
-"""Engelse kolomnamen voor document_chunks en bronnen.
+"""English column names for document_chunks and sources.
 
 Revision ID: 0005
 Revises: 0004
@@ -22,51 +22,51 @@ def upgrade() -> None:
     op.alter_column("document_chunks", "inhoud", new_column_name="content")
     op.alter_column("document_chunks", "positie", new_column_name="position")
 
-    # Opgeslagen bronnen gebruiken de sleutel "positie"; die gaat mee naar "position".
-    verbinding = op.get_bind()
-    rijen = verbinding.execute(
+    # Stored sources use the key "positie"; it moves to "position" as well.
+    connection = op.get_bind()
+    rows = connection.execute(
         sa.text("SELECT id, sources FROM messages WHERE sources IS NOT NULL")
     ).fetchall()
-    for bericht_id, sources in rijen:
+    for message_id, sources in rows:
         try:
-            bronnen = json.loads(sources)
+            items = json.loads(sources)
         except ValueError:
             continue
-        vernieuwd = [
+        updated = [
             {
-                "document": bron.get("document"),
-                "position": bron.get("position", bron.get("positie")),
-                "snippet": bron.get("snippet"),
+                "document": item.get("document"),
+                "position": item.get("position", item.get("positie")),
+                "snippet": item.get("snippet"),
             }
-            for bron in bronnen
+            for item in items
         ]
-        verbinding.execute(
+        connection.execute(
             sa.text("UPDATE messages SET sources = :sources WHERE id = :id"),
-            {"sources": json.dumps(vernieuwd), "id": bericht_id},
+            {"sources": json.dumps(updated), "id": message_id},
         )
 
 
 def downgrade() -> None:
-    verbinding = op.get_bind()
-    rijen = verbinding.execute(
+    connection = op.get_bind()
+    rows = connection.execute(
         sa.text("SELECT id, sources FROM messages WHERE sources IS NOT NULL")
     ).fetchall()
-    for bericht_id, sources in rijen:
+    for message_id, sources in rows:
         try:
-            bronnen = json.loads(sources)
+            items = json.loads(sources)
         except ValueError:
             continue
-        vernieuwd = [
+        updated = [
             {
-                "document": bron.get("document"),
-                "positie": bron.get("position", bron.get("positie")),
-                "snippet": bron.get("snippet"),
+                "document": item.get("document"),
+                "positie": item.get("position", item.get("positie")),
+                "snippet": item.get("snippet"),
             }
-            for bron in bronnen
+            for item in items
         ]
-        verbinding.execute(
+        connection.execute(
             sa.text("UPDATE messages SET sources = :sources WHERE id = :id"),
-            {"sources": json.dumps(vernieuwd), "id": bericht_id},
+            {"sources": json.dumps(updated), "id": message_id},
         )
 
     op.alter_column("document_chunks", "position", new_column_name="positie")

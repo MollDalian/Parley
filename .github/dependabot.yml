@@ -7,7 +7,7 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
-      python-minor-en-patch:
+      python-minor-and-patch:
         update-types: ["minor", "patch"]
 
   - package-ecosystem: npm
@@ -16,7 +16,7 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
-      frontend-minor-en-patch:
+      frontend-minor-and-patch:
         update-types: ["minor", "patch"]
 
   - package-ecosystem: github-actions

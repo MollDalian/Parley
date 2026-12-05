@@ -1,31 +1,32 @@
 const SUGGESTIONS = [
   {
-    title: 'Leg WebSockets uit',
+    title: 'Explain WebSockets',
     prompt:
-      'Leg in het kort uit hoe WebSockets werken en wanneer je ze gebruikt in plaats van gewone HTTP-requests.',
+      'Briefly explain how WebSockets work and when to use them instead of ordinary HTTP requests.',
   },
   {
-    title: 'Codeerhulp',
+    title: 'Coding help',
     prompt:
-      'Schrijf een Python-functie die een lijst ontdubbelt met behoud van volgorde, met een korte uitleg.',
+      'Write a Python function that removes duplicates from a list while keeping the order, with a short explanation.',
   },
   {
     title: 'Brainstorm',
     prompt:
-      'Bedenk vijf originele namen voor een koffiebar in Utrecht, met per naam een korte onderbouwing.',
+      'Come up with five original names for a coffee bar in Utrecht, with a short reason for each one.',
   },
   {
-    title: 'Fout opsporen',
-    prompt: 'Mijn Node-server crasht met "EADDRINUSE". Wat betekent die fout en hoe los ik hem op?',
+    title: 'Debug an error',
+    prompt:
+      'My Node server crashes with "EADDRINUSE". What does that error mean and how do I fix it?',
   },
 ]
 
 export function EmptyState({ onPick }: { onPick: (prompt: string) => void }) {
   return (
     <div className="empty">
-      <h1 className="empty__title">Waar wil je aan werken?</h1>
+      <h1 className="empty__title">What would you like to work on?</h1>
       <p className="empty__subtitle">
-        Stel een vraag, plak code of begin met een van de voorbeelden hieronder.
+        Ask a question, paste some code or start with one of the examples below.
       </p>
 
       <div className="suggestions">

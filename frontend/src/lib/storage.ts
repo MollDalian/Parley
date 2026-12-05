@@ -2,7 +2,7 @@ import { PALETTES, STYLES } from './styles.ts'
 import type { Palette, Style, Theme } from './types'
 
 const THEME_KEY = 'chatai.theme'
-const LAATSTE_KEY = 'chatai.laatste-gesprek'
+const LAST_KEY = 'chatai.last-conversation'
 const STYLE_KEY = 'chatai.style'
 const PALETTE_KEY = 'chatai.palette'
 const SIDEBAR_KEY = 'chatai.sidebar'
@@ -92,7 +92,7 @@ export function saveSidebarWidth(width: number): void {
 
 export function loadLastConversation(): string | null {
   try {
-    return localStorage.getItem(LAATSTE_KEY)
+    return localStorage.getItem(LAST_KEY)
   } catch {
     return null
   }
@@ -100,8 +100,8 @@ export function loadLastConversation(): string | null {
 
 export function saveLastConversation(id: string | null): void {
   try {
-    if (id) localStorage.setItem(LAATSTE_KEY, id)
-    else localStorage.removeItem(LAATSTE_KEY)
+    if (id) localStorage.setItem(LAST_KEY, id)
+    else localStorage.removeItem(LAST_KEY)
   } catch {
     /* storage blocked */
   }

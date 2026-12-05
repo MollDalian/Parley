@@ -49,9 +49,9 @@ def _origins(raw: str) -> tuple[str, ...]:
 
 
 DEFAULT_SYSTEM_PROMPT = (
-    "Je bent een behulpzame, precieze assistent. "
-    "Antwoord in de taal van de gebruiker, kort waar het kan en volledig waar het moet. "
-    "Gebruik markdown voor structuur en zet code in fenced code blocks met de juiste taal."
+    "You are a helpful, precise assistant. "
+    "Answer in the user's language, briefly where you can and thoroughly where you must. "
+    "Use markdown for structure and put code in fenced code blocks with the correct language."
 )
 
 
