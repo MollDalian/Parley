@@ -1,7 +1,7 @@
-pytest>=8.0.0
-pytest-cov>=5.0.0
-ruff>=0.17.0
-pre-commit>=4.0
+pytest>=9.2.0
+pytest-cov>=7.1.0
+ruff>=0.17.6
+pre-commit>=4.7.0
 # mypy 2.x leunt op de native librt-module, die in sommige beveiligde
 # Windows-omgevingen geblokkeerd wordt. 1.18 is pure Python en werkt overal.
 mypy>=1.18.0,<1.19
