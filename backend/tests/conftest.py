@@ -1,4 +1,4 @@
-"""Testfixtures: een neppe Ollama-server, een tijdelijke database en een TestClient."""
+"""Test fixtures: a fake Ollama server, a temporary database and a TestClient."""
 
 from __future__ import annotations
 
@@ -24,37 +24,37 @@ from app.db import get_session, upgrade_database
 from app.main import app
 
 MODEL = "llama3.2"
-DELTAS = ["Hallo", " vanaf", " de testserver."]
+DELTAS = ["Hello", " from", " the test server."]
 FINAL_TEXT = "".join(DELTAS)
 
 
 class FakeOllama:
-    """Bootst Ollama's /api/tags en /api/chat na, inclusief NDJSON-stream."""
+    """Mimics Ollama's /api/tags and /api/chat, including the NDJSON stream."""
 
     def __init__(self) -> None:
         self.models = [MODEL, "qwen2.5:7b"]
         self.last_payload: dict | None = None
         self.delay = 0.005
-        # Foutmodi voor de tests
+        # Failure modes for the tests
         self.tags_status = 200
         self.chat_status = 200
         self.chat_lines: list[bytes] | None = None
         self.delay_before_first = 0.0
         self.embed_status = 200
         self.embed_raw: bytes | None = None
-        self.embed_tekort = False
+        self.embed_short = False
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
     @property
     def base_url(self) -> str:
         if self._httpd is None:
-            raise RuntimeError("FakeOllama is niet gestart")
+            raise RuntimeError("FakeOllama has not been started")
         host, port = self._httpd.server_address[:2]
         return f"http://{host}:{port}"
 
     def start(self) -> None:
-        self._httpd = _StilleServer(("127.0.0.1", 0), partial(_Handler, fake=self))
+        self._httpd = _QuietServer(("127.0.0.1", 0), partial(_Handler, fake=self))
         self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True)
         self._thread.start()
 
@@ -66,8 +66,8 @@ class FakeOllama:
             self._thread.join(timeout=2)
 
 
-class _StilleServer(ThreadingHTTPServer):
-    """Server die afgebroken verbindingen (timeout-tests) niet luidruchtig meldt."""
+class _QuietServer(ThreadingHTTPServer):
+    """Server that does not loudly report dropped connections (timeout tests)."""
 
     def handle_error(self, request, client_address) -> None:
         pass
@@ -80,7 +80,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.fake = fake
         super().__init__(*args, **kwargs)
 
-    def log_message(self, *args) -> None:  # geen testlawaai
+    def log_message(self, *args) -> None:  # no test noise
         pass
 
     def _json(self, status: int, payload: dict) -> None:
@@ -94,7 +94,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path == "/api/tags":
             if self.fake.tags_status != 200:
-                self._json(self.fake.tags_status, {"error": "serverfout"})
+                self._json(self.fake.tags_status, {"error": "server error"})
                 return
             self._json(200, {"models": [{"name": name} for name in self.fake.models]})
         else:
@@ -106,7 +106,7 @@ class _Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length) or b"{}")
 
             if self.fake.embed_status != 200:
-                self._json(self.fake.embed_status, {"error": "stuk"})
+                self._json(self.fake.embed_status, {"error": "broken"})
                 return
 
             if self.fake.embed_raw is not None:
@@ -117,15 +117,15 @@ class _Handler(BaseHTTPRequestHandler):
                 self.wfile.write(self.fake.embed_raw)
                 return
 
-            invoer = payload.get("input") or []
-            if isinstance(invoer, str):
-                invoer = [invoer]
-            if self.fake.embed_tekort:
-                invoer = invoer[: max(len(invoer) - 1, 0)]
+            inputs = payload.get("input") or []
+            if isinstance(inputs, str):
+                inputs = [inputs]
+            if self.fake.embed_short:
+                inputs = inputs[: max(len(inputs) - 1, 0)]
 
             self._json(
                 200,
-                {"embeddings": [[float(len(text) % 5), 1.0, 0.0] for text in invoer]},
+                {"embeddings": [[float(len(text) % 5), 1.0, 0.0] for text in inputs]},
             )
             return
 
@@ -143,7 +143,7 @@ class _Handler(BaseHTTPRequestHandler):
             return
 
         if self.fake.chat_status != 200:
-            self._json(self.fake.chat_status, {"error": "serverfout"})
+            self._json(self.fake.chat_status, {"error": "server error"})
             return
 
         self.send_response(200)
@@ -153,7 +153,7 @@ class _Handler(BaseHTTPRequestHandler):
         if self.fake.delay_before_first:
             time.sleep(self.fake.delay_before_first)
 
-        # Expliciete regels: lege regels, kapotte JSON en error-chunks testen.
+        # Explicit lines: to test empty lines, broken JSON and error chunks.
         if self.fake.chat_lines is not None:
             for raw in self.fake.chat_lines:
                 self.wfile.write(raw + b"\n")
@@ -184,35 +184,35 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 @pytest.fixture()
-def werkmap() -> Path:
-    """Tijdelijke map binnen de repo.
+def work_dir() -> Path:
+    """Temporary folder inside the repo.
 
-    Bewust geen tmp_path: dat maakt mappen met mode 0o700, wat op sommige
-    (sandbox-)Windows-omgevingen niet beschrijfbaar blijkt.
+    Deliberately not tmp_path: it creates folders with mode 0o700, which turn
+    out not to be writable in some (sandboxed) Windows environments.
     """
-    basis = Path(__file__).resolve().parent / "_werk"
-    basis.mkdir(exist_ok=True)
-    map_ = basis / uuid4().hex
-    map_.mkdir()
-    yield map_
-    shutil.rmtree(map_, ignore_errors=True)
+    base = Path(__file__).resolve().parent / "_work"
+    base.mkdir(exist_ok=True)
+    folder = base / uuid4().hex
+    folder.mkdir()
+    yield folder
+    shutil.rmtree(folder, ignore_errors=True)
 
 
 @pytest.fixture()
 def fake_ollama(monkeypatch) -> FakeOllama:
     server = FakeOllama()
     server.start()
-    # Alle modules die naar Ollama praten wijzen naar de nep-server.
+    # Every module that talks to Ollama points at the fake server.
     use_settings(monkeypatch, ollama_base_url=server.base_url)
     yield server
     server.stop()
 
 
 def use_settings(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> None:
-    """Vervangt de app-settings zonder de echte .env aan te raken."""
+    """Replace the app settings without touching the real .env."""
     patched = dataclasses.replace(real_settings, **overrides)
     monkeypatch.setattr("app.main.settings", patched)
-    # De provider- en ratelimit-laag lezen hun eigen verwijzing naar settings.
+    # The provider and rate-limit layers read their own reference to settings.
     monkeypatch.setattr("app.providers.settings", patched)
     monkeypatch.setattr("app.ratelimit.settings", patched)
     monkeypatch.setattr("app.embeddings.settings", patched)
@@ -220,29 +220,29 @@ def use_settings(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> None:
 
 
 @pytest.fixture()
-def db_fabriek(werkmap, monkeypatch) -> async_sessionmaker:
-    """Eigen SQLite-database per test, zodat tests elkaar niet beïnvloeden."""
-    url = f"sqlite+aiosqlite:///{(werkmap / 'test.db').as_posix()}"
+def db_factory(work_dir, monkeypatch) -> async_sessionmaker:
+    """A separate SQLite database per test, so tests do not affect each other."""
+    url = f"sqlite+aiosqlite:///{(work_dir / 'test.db').as_posix()}"
     upgrade_database(url)
     engine = create_async_engine(url)
 
-    fabriek = async_sessionmaker(engine, expire_on_commit=False)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
     monkeypatch.setattr(db, "engine", engine)
-    monkeypatch.setattr(db, "session_factory", fabriek)
+    monkeypatch.setattr(db, "session_factory", factory)
 
-    yield fabriek
+    yield factory
     asyncio.run(engine.dispose())
 
 
 @pytest.fixture()
-def test_client(fake_ollama, monkeypatch, db_fabriek) -> TestClient:
+def test_client(fake_ollama, monkeypatch, db_factory) -> TestClient:
     use_settings(monkeypatch, ollama_base_url=fake_ollama.base_url, ollama_model=MODEL)
 
-    async def _sessie():
-        async with db_fabriek() as session:
+    async def _session():
+        async with db_factory() as session:
             yield session
 
-    app.dependency_overrides[get_session] = _sessie
+    app.dependency_overrides[get_session] = _session
     try:
         with TestClient(app) as client:
             yield client

@@ -24,9 +24,9 @@ interface VendorRowProps {
 }
 
 function stateText(info: ProviderInfo | undefined): string {
-  if (!info) return 'Sleutel wordt gecontroleerd…'
-  if (!info.reachable) return 'Sleutel ingesteld, maar de provider werkt nu niet.'
-  return `Sleutel ingesteld · ${info.models.length} modellen`
+  if (!info) return 'Checking the key…'
+  if (!info.reachable) return 'Key saved, but the provider is not working right now.'
+  return `Key saved · ${info.models.length} models`
 }
 
 function VendorRow({ vendor, stored, info, remember, onAdd, onRemove }: VendorRowProps) {
@@ -45,7 +45,7 @@ function VendorRow({ vendor, stored, info, remember, onAdd, onRemove }: VendorRo
       await onAdd(vendor, key, remember)
       setValue('')
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Controleren is mislukt.')
+      setError(failure instanceof Error ? failure.message : 'Checking the key failed.')
     } finally {
       setBusy(false)
     }
@@ -58,7 +58,7 @@ function VendorRow({ vendor, stored, info, remember, onAdd, onRemove }: VendorRo
       <div className="keys-dialog__title">
         {stored ? <span>{vendor.label}</span> : <label htmlFor={inputId}>{vendor.label}</label>}
         <a href={vendor.key_url} target="_blank" rel="noreferrer">
-          Sleutel aanmaken
+          Create a key
         </a>
       </div>
 
@@ -71,9 +71,9 @@ function VendorRow({ vendor, stored, info, remember, onAdd, onRemove }: VendorRo
             type="button"
             className="ghost-btn"
             onClick={() => onRemove(vendor.name)}
-            aria-label={`Sleutel voor ${vendor.label} verwijderen`}
+            aria-label={`Remove the key for ${vendor.label}`}
           >
-            Verwijderen
+            Remove
           </button>
         </div>
       ) : (
@@ -82,13 +82,13 @@ function VendorRow({ vendor, stored, info, remember, onAdd, onRemove }: VendorRo
             id={inputId}
             type="password"
             value={value}
-            placeholder="Plak je API-sleutel"
+            placeholder="Paste your API key"
             autoComplete="off"
             spellCheck={false}
             onChange={(event) => setValue(event.target.value)}
           />
           <button type="submit" className="ghost-btn" disabled={busy || !value.trim()}>
-            {busy ? 'Controleren…' : 'Opslaan'}
+            {busy ? 'Checking…' : 'Save'}
           </button>
         </form>
       )}
@@ -132,13 +132,13 @@ export function ApiKeysDialog({
     >
       <div className="view-dialog__inner">
         <header className="view-dialog__head">
-          <h2 id="keys-dialog-title">API-sleutels</h2>
+          <h2 id="keys-dialog-title">API keys</h2>
           <button
             type="button"
             className="icon-btn"
             onClick={() => dialogRef.current?.close()}
-            aria-label="Sluiten"
-            title="Sluiten"
+            aria-label="Close"
+            title="Close"
           >
             <CloseIcon size={17} />
           </button>
@@ -146,9 +146,8 @@ export function ApiKeysDialog({
 
         <div className="view-dialog__body">
           <p>
-            Gebruik een cloudmodel met je eigen sleutel; de kosten lopen via jouw account. De
-            sleutel blijft in deze browser. De server stuurt hem door naar de provider en bewaart
-            hem niet.
+            Use a cloud model with your own key; the costs go to your account. The key stays in this
+            browser. The server passes it on to the provider and does not store it.
           </p>
           <label className="keys-dialog__remember">
             <input
@@ -156,10 +155,10 @@ export function ApiKeysDialog({
               checked={remember}
               onChange={(event) => setRemember(event.target.checked)}
             />
-            Onthoud nieuwe sleutels op dit apparaat (niet op een gedeelde computer)
+            Remember new keys on this device (not on a shared computer)
           </label>
 
-          {vendors.length === 0 && <p role="status">De lijst met providers is niet geladen.</p>}
+          {vendors.length === 0 && <p role="status">The list of providers could not be loaded.</p>}
           {vendors.map((vendor) => (
             <VendorRow
               key={vendor.name}
@@ -174,13 +173,13 @@ export function ApiKeysDialog({
         </div>
 
         <footer className="view-dialog__foot">
-          <span>Zonder “onthoud” verdwijnt de sleutel als je het tabblad sluit.</span>
+          <span>Without “remember” the key is gone when you close the tab.</span>
           <button
             type="button"
             className="view-dialog__done"
             onClick={() => dialogRef.current?.close()}
           >
-            Klaar
+            Done
           </button>
         </footer>
       </div>

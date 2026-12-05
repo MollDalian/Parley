@@ -23,7 +23,7 @@ from conftest import use_settings
 KEY = "sk-test-0123456789"
 
 
-class NepCloud:
+class FakeCloud:
     """One fake server that speaks both the Anthropic and the OpenAI dialect."""
 
     def __init__(self) -> None:
@@ -49,7 +49,7 @@ class NepCloud:
 class _Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
 
-    def __init__(self, *args, fake: NepCloud, **kwargs) -> None:
+    def __init__(self, *args, fake: FakeCloud, **kwargs) -> None:
         self.fake = fake
         super().__init__(*args, **kwargs)
 
@@ -93,9 +93,9 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 @pytest.fixture()
-def nep(monkeypatch):
+def cloud_server(monkeypatch):
     """Points every vendor at the fake server."""
-    server = NepCloud()
+    server = FakeCloud()
     for name, spec in list(CLOUD_SPECS.items()):
         monkeypatch.setitem(CLOUD_SPECS, name, dataclasses.replace(spec, base_url=server.base_url))
     yield server
@@ -110,8 +110,8 @@ CLAUDE_ANSWER = [
     "event: message_start",
     _data({"type": "message_start"}),
     _data({"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": "x"}}),
-    _data({"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Hallo"}}),
-    "data: geen json",
+    _data({"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Hello"}}),
+    "data: not json",
     _data({"type": "message_delta", "delta": {"stop_reason": "end_turn"}}),
     _data({"type": "message_stop"}),
 ]
@@ -125,8 +125,8 @@ def _stream(name: str, model: str, *, timeout: float = 5.0) -> list[dict]:
             async for chunk in provider.stream(
                 model,
                 [
-                    {"role": "system", "content": "Wees kort."},
-                    {"role": "user", "content": "Hoi"},
+                    {"role": "system", "content": "Be brief."},
+                    {"role": "user", "content": "Hi"},
                 ],
                 temperature=0.7,
                 max_tokens=100,
@@ -162,10 +162,10 @@ def test_only_chat_models_remain(name: str, ids: list[str], expected: list[str])
     assert usable_models(CLOUD_SPECS[name], ids) == expected
 
 
-def test_anthropic_models_keep_the_api_order(nep: NepCloud) -> None:
+def test_anthropic_models_keep_the_api_order(cloud_server: FakeCloud) -> None:
     models = asyncio.run(cloud_provider("anthropic", KEY).list_models())
 
-    path, headers, _ = nep.requests[0]
+    path, headers, _ = cloud_server.requests[0]
     assert models == ["claude-b", "claude-a"]
     assert path == "/models"
     assert headers["x-api-key"] == KEY
@@ -174,11 +174,11 @@ def test_anthropic_models_keep_the_api_order(nep: NepCloud) -> None:
 
 
 @pytest.mark.parametrize("name", ["anthropic", "mistral"])
-@pytest.mark.parametrize("answer", [b"geen json", [1, 2]])
-def test_unexpected_model_list(nep: NepCloud, name: str, answer: Any) -> None:
-    nep.models = answer
+@pytest.mark.parametrize("answer", [b"not json", [1, 2]])
+def test_unexpected_model_list(cloud_server: FakeCloud, name: str, answer: Any) -> None:
+    cloud_server.models = answer
 
-    with pytest.raises(ProviderError, match="onverwacht"):
+    with pytest.raises(ProviderError, match="unexpected"):
         asyncio.run(cloud_provider(name, KEY).list_models())
 
 
@@ -187,14 +187,14 @@ def test_unreachable_vendor(monkeypatch, name: str) -> None:
     spec = dataclasses.replace(CLOUD_SPECS[name], base_url="http://127.0.0.1:9")
     monkeypatch.setitem(CLOUD_SPECS, name, spec)
 
-    with pytest.raises(ProviderError, match="niet bereikbaar"):
+    with pytest.raises(ProviderError, match="not reachable"):
         asyncio.run(cloud_provider(name, KEY).list_models())
 
 
-def test_public_model_list_still_checks_the_key(nep: NepCloud) -> None:
+def test_public_model_list_still_checks_the_key(cloud_server: FakeCloud) -> None:
     asyncio.run(cloud_provider("openrouter", KEY).list_models())
 
-    assert [path for path, _, _ in nep.requests] == ["/key", "/models"]
+    assert [path for path, _, _ in cloud_server.requests] == ["/key", "/models"]
 
 
 # ---------------------------------------------------------------- error messages
@@ -203,23 +203,23 @@ def test_public_model_list_still_checks_the_key(nep: NepCloud) -> None:
 @pytest.mark.parametrize(
     ("status", "body", "expected"),
     [
-        (401, {}, "geweigerd"),
-        (402, {}, "tegoed"),
-        (400, {"error": {"message": f"slecht verzoek met {KEY}"}}, "slecht verzoek met ***"),
-        (400, [{"error": {"message": "lijstvorm"}}], "lijstvorm"),
-        (400, {"error": "alleen tekst"}, "alleen tekst"),
+        (401, {}, "rejected"),
+        (402, {}, "credit"),
+        (400, {"error": {"message": f"bad request with {KEY}"}}, "bad request with ***"),
+        (400, [{"error": {"message": "list form"}}], "list form"),
+        (400, {"error": "text only"}, "text only"),
         (500, {"error": {"code": 1}}, "status 500."),
         (500, b"<html>", "status 500."),
         (500, [], "status 500."),
-        (500, "los", "status 500."),
+        (500, "loose", "status 500."),
         (500, 7, "status 500."),
     ],
 )
 def test_errors_are_readable_and_hide_the_key(
-    nep: NepCloud, status: int, body: Any, expected: str
+    cloud_server: FakeCloud, status: int, body: Any, expected: str
 ) -> None:
-    nep.status = status
-    nep.body = body
+    cloud_server.status = status
+    cloud_server.body = body
 
     with pytest.raises(ProviderError) as info:
         asyncio.run(cloud_provider("anthropic", KEY).list_models())
@@ -231,30 +231,30 @@ def test_errors_are_readable_and_hide_the_key(
 # ---------------------------------------------------------------- Anthropic stream
 
 
-def test_anthropic_stream_gives_text_only(nep: NepCloud) -> None:
-    nep.lines = CLAUDE_ANSWER
+def test_anthropic_stream_gives_text_only(cloud_server: FakeCloud) -> None:
+    cloud_server.lines = CLAUDE_ANSWER
 
     chunks = _stream("anthropic", "claude-haiku-4-5")
 
-    assert chunks == [{"text": "Hallo"}, {"done": True}]
-    path, headers, payload = nep.requests[0]
+    assert chunks == [{"text": "Hello"}, {"done": True}]
+    path, headers, payload = cloud_server.requests[0]
     assert path == "/messages"
     assert payload == {
         "model": "claude-haiku-4-5",
         "max_tokens": 100,
         "stream": True,
-        "system": "Wees kort.",
-        "messages": [{"role": "user", "content": "Hoi"}],
+        "system": "Be brief.",
+        "messages": [{"role": "user", "content": "Hi"}],
     }
     assert "anthropic-beta" not in headers
 
 
-def test_anthropic_fallback_for_models_that_can_decline(nep: NepCloud) -> None:
-    nep.lines = CLAUDE_ANSWER
+def test_anthropic_fallback_for_models_that_can_decline(cloud_server: FakeCloud) -> None:
+    cloud_server.lines = CLAUDE_ANSWER
 
     _stream("anthropic", "claude-opus-5-5")
 
-    _, headers, payload = nep.requests[0]
+    _, headers, payload = cloud_server.requests[0]
     assert payload is not None and payload["fallbacks"] == "default"
     assert headers["anthropic-beta"] == cloud.FALLBACK_BETA
 
@@ -262,35 +262,35 @@ def test_anthropic_fallback_for_models_that_can_decline(nep: NepCloud) -> None:
 @pytest.mark.parametrize(
     ("event", "expected"),
     [
-        ({"type": "message_delta", "delta": {"stop_reason": "refusal"}}, "weigerde"),
-        ({"type": "error", "error": {"type": "overloaded_error"}}, "brak het antwoord af"),
+        ({"type": "message_delta", "delta": {"stop_reason": "refusal"}}, "declined"),
+        ({"type": "error", "error": {"type": "overloaded_error"}}, "broke off"),
     ],
 )
-def test_anthropic_stream_failures(nep: NepCloud, event: dict, expected: str) -> None:
-    nep.lines = [_data(event)]
+def test_anthropic_stream_failures(cloud_server: FakeCloud, event: dict, expected: str) -> None:
+    cloud_server.lines = [_data(event)]
 
     with pytest.raises(ProviderError, match=expected):
         _stream("anthropic", "claude-opus-5-5")
 
 
-def test_anthropic_stream_that_just_ends(nep: NepCloud) -> None:
-    nep.lines = []
+def test_anthropic_stream_that_just_ends(cloud_server: FakeCloud) -> None:
+    cloud_server.lines = []
 
     assert _stream("anthropic", "claude-opus-5-5") == []
 
 
-def test_anthropic_stream_status_error(nep: NepCloud) -> None:
-    nep.status = 401
-    nep.body = {}
+def test_anthropic_stream_status_error(cloud_server: FakeCloud) -> None:
+    cloud_server.status = 401
+    cloud_server.body = {}
 
-    with pytest.raises(ProviderError, match="geweigerd"):
+    with pytest.raises(ProviderError, match="rejected"):
         _stream("anthropic", "claude-opus-5-5")
 
 
-def test_anthropic_stream_timeout(nep: NepCloud) -> None:
-    nep.delay = 0.6
+def test_anthropic_stream_timeout(cloud_server: FakeCloud) -> None:
+    cloud_server.delay = 0.6
 
-    with pytest.raises(ProviderError, match="niet op tijd"):
+    with pytest.raises(ProviderError, match="in time"):
         _stream("anthropic", "claude-opus-5-5", timeout=0.2)
 
 
@@ -298,19 +298,19 @@ def test_anthropic_stream_connection_error(monkeypatch) -> None:
     spec = dataclasses.replace(CLOUD_SPECS["anthropic"], base_url="http://127.0.0.1:9")
     monkeypatch.setitem(CLOUD_SPECS, "anthropic", spec)
 
-    with pytest.raises(ProviderError, match="Verbinding"):
+    with pytest.raises(ProviderError, match="connect"):
         _stream("anthropic", "claude-opus-5-5")
 
 
 # ---------------------------------------------------------------- OpenAI dialect
 
 
-def test_openai_uses_its_own_token_field_and_no_temperature(nep: NepCloud) -> None:
-    nep.lines = ["data: [DONE]"]
+def test_openai_uses_its_own_token_field_and_no_temperature(cloud_server: FakeCloud) -> None:
+    cloud_server.lines = ["data: [DONE]"]
 
     _stream("openai-cloud", "gpt-5")
 
-    _, headers, payload = nep.requests[0]
+    _, headers, payload = cloud_server.requests[0]
     assert headers["authorization"] == f"Bearer {KEY}"
     assert payload is not None
     assert payload["max_completion_tokens"] == 100
@@ -318,21 +318,21 @@ def test_openai_uses_its_own_token_field_and_no_temperature(nep: NepCloud) -> No
     assert "temperature" not in payload
 
 
-def test_compatible_vendors_get_temperature(nep: NepCloud) -> None:
-    nep.lines = ["data: [DONE]"]
+def test_compatible_vendors_get_temperature(cloud_server: FakeCloud) -> None:
+    cloud_server.lines = ["data: [DONE]"]
 
     _stream("mistral", "mistral-small-latest")
 
-    _, _, payload = nep.requests[0]
+    _, _, payload = cloud_server.requests[0]
     assert payload is not None
     assert payload["max_tokens"] == 100
     assert payload["temperature"] == 0.7
 
 
-def test_error_halfway_an_openai_stream(nep: NepCloud) -> None:
-    nep.lines = [_data({"error": {"message": "stuk"}})]
+def test_error_halfway_an_openai_stream(cloud_server: FakeCloud) -> None:
+    cloud_server.lines = [_data({"error": {"message": "broken"}})]
 
-    with pytest.raises(ProviderError, match="brak het antwoord af"):
+    with pytest.raises(ProviderError, match="broke off"):
         _stream("openrouter", "openrouter/auto")
 
 
@@ -346,7 +346,7 @@ def test_catalogue_lists_vendors_without_addresses(test_client) -> None:
     assert all(set(vendor) == {"name", "label", "key_url"} for vendor in vendors)
 
 
-def test_models_for_a_key(test_client, nep: NepCloud) -> None:
+def test_models_for_a_key(test_client, cloud_server: FakeCloud) -> None:
     response = test_client.get("/api/providers/anthropic/models", headers={"X-Provider-Key": KEY})
 
     assert response.status_code == 200
@@ -360,9 +360,9 @@ def test_models_for_a_key(test_client, nep: NepCloud) -> None:
 @pytest.mark.parametrize(
     ("headers", "expected"),
     [
-        ({}, "Vul eerst"),
-        ({"X-Provider-Key": "kort"}, "geldige vorm"),
-        ({"X-Provider-Key": "met een spatie erin"}, "geldige vorm"),
+        ({}, "Enter your API key"),
+        ({"X-Provider-Key": "kort"}, "does not look valid"),
+        ({"X-Provider-Key": "with a space inside"}, "does not look valid"),
     ],
 )
 def test_missing_or_malformed_key(test_client, headers: dict, expected: str) -> None:
@@ -370,26 +370,26 @@ def test_missing_or_malformed_key(test_client, headers: dict, expected: str) -> 
 
     assert response.status_code == 400
     assert expected in response.json()["detail"]
-    assert "spatie erin" not in response.text
+    assert "space inside" not in response.text
 
 
-def test_rejected_key(test_client, nep: NepCloud) -> None:
-    nep.status = 401
-    nep.body = {}
+def test_rejected_key(test_client, cloud_server: FakeCloud) -> None:
+    cloud_server.status = 401
+    cloud_server.body = {}
 
     response = test_client.get("/api/providers/mistral/models", headers={"X-Provider-Key": KEY})
 
     assert response.status_code == 502
-    assert "geweigerd" in response.json()["detail"]
+    assert "rejected" in response.json()["detail"]
 
 
 def test_unknown_vendor(test_client) -> None:
-    response = test_client.get("/api/providers/onbekend/models", headers={"X-Provider-Key": KEY})
+    response = test_client.get("/api/providers/unknown/models", headers={"X-Provider-Key": KEY})
 
     assert response.status_code == 404
 
 
-def test_checking_keys_is_limited_apart_from_chat(test_client, nep, monkeypatch) -> None:
+def test_checking_keys_is_limited_apart_from_chat(test_client, cloud_server, monkeypatch) -> None:
     use_settings(monkeypatch, rate_limit_per_minute=1, ollama_base_url="http://127.0.0.1:9")
     ratelimit.reset()
     url = "/api/providers/anthropic/models"
@@ -397,7 +397,7 @@ def test_checking_keys_is_limited_apart_from_chat(test_client, nep, monkeypatch)
 
     assert test_client.get(url, headers=headers).status_code == 200
     assert test_client.get(url, headers=headers).status_code == 429
-    nep.lines = CLAUDE_ANSWER
+    cloud_server.lines = CLAUDE_ANSWER
     assert _chat(test_client).status_code == 200
 
 
@@ -407,23 +407,23 @@ def _chat(client, *, key: str | None = KEY, **extra: Any):
         json={
             "provider": "anthropic",
             "model": "claude-opus-5-5",
-            "messages": [{"role": "user", "content": "Hoi"}],
+            "messages": [{"role": "user", "content": "Hi"}],
             **extra,
         },
         headers={"X-Provider-Key": key} if key else {},
     )
 
 
-def test_chat_on_the_users_key(test_client, nep: NepCloud, caplog) -> None:
+def test_chat_on_the_users_key(test_client, cloud_server: FakeCloud, caplog) -> None:
     caplog.set_level(logging.DEBUG)
-    nep.lines = CLAUDE_ANSWER
+    cloud_server.lines = CLAUDE_ANSWER
     conversation = test_client.post("/api/conversations", json={}).json()["id"]
 
     response = _chat(test_client, conversation_id=conversation)
 
-    assert "Hallo" in response.text
-    assert nep.requests[0][1]["x-api-key"] == KEY
-    assert nep.requests[0][2]["max_tokens"] == CLOUD_SPECS["anthropic"].max_tokens
+    assert "Hello" in response.text
+    assert cloud_server.requests[0][1]["x-api-key"] == KEY
+    assert cloud_server.requests[0][2]["max_tokens"] == CLOUD_SPECS["anthropic"].max_tokens
     stored = test_client.get(f"/api/conversations/{conversation}").json()
     assert stored["messages"][-1]["provider"] == "anthropic"
     # The key ends up nowhere: not in the answer, the database or the log.
@@ -432,20 +432,20 @@ def test_chat_on_the_users_key(test_client, nep: NepCloud, caplog) -> None:
     assert KEY not in caplog.text
 
 
-def test_chat_without_key_saves_nothing(test_client, nep: NepCloud) -> None:
+def test_chat_without_key_saves_nothing(test_client, cloud_server: FakeCloud) -> None:
     conversation = test_client.post("/api/conversations", json={}).json()["id"]
 
     response = _chat(test_client, key=None, conversation_id=conversation)
 
     assert response.status_code == 400
-    assert nep.requests == []
+    assert cloud_server.requests == []
     assert test_client.get(f"/api/conversations/{conversation}").json()["messages"] == []
 
 
 def test_key_is_not_sent_to_the_local_provider(test_client, fake_ollama) -> None:
     response = test_client.post(
         "/api/chat",
-        json={"messages": [{"role": "user", "content": "Hoi"}]},
+        json={"messages": [{"role": "user", "content": "Hi"}]},
         headers={"X-Provider-Key": KEY},
     )
 
@@ -453,10 +453,10 @@ def test_key_is_not_sent_to_the_local_provider(test_client, fake_ollama) -> None
     assert KEY not in json.dumps(fake_ollama.last_payload)
 
 
-def test_error_detail_without_a_known_key(nep: NepCloud) -> None:
-    nep.status = 400
-    nep.body = {"error": {"message": "slecht verzoek"}}
-    provider = OpenAIProvider(nep.base_url, None, "model")
+def test_error_detail_without_a_known_key(cloud_server: FakeCloud) -> None:
+    cloud_server.status = 400
+    cloud_server.body = {"error": {"message": "bad request"}}
+    provider = OpenAIProvider(cloud_server.base_url, None, "model")
 
-    with pytest.raises(ProviderError, match="slecht verzoek"):
+    with pytest.raises(ProviderError, match="bad request"):
         asyncio.run(provider.list_models())

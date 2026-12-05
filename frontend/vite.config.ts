@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// De frontend praat in dev via /api met de Python-backend op poort 8000.
+// In development the frontend reaches the Python backend on port 8000 via /api.
 export default defineConfig({
   plugins: [react()],
   server: {

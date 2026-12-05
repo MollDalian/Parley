@@ -13,44 +13,43 @@ class EmbeddingError(RuntimeError):
     """Embeddings could not be fetched."""
 
 
-# Ollama prefers not to get hundreds of texts in one request.k.
+# Ollama prefers not to get hundreds of texts in one request.
 BATCH = 32
 
 
-async def embed(teksten: list[str], *, timeout: float = 60.0) -> list[list[float]]:
+async def embed(texts: list[str], *, timeout: float = 60.0) -> list[list[float]]:
     """Turn texts into vectors, in batches."""
-    vectoren: list[list[float]] = []
-    for start in range(0, len(teksten), BATCH):
-        vectoren.extend(await _embed_portie(teksten[start : start + BATCH], timeout=timeout))
-    return vectoren
+    vectors: list[list[float]] = []
+    for start in range(0, len(texts), BATCH):
+        vectors.extend(await _embed_batch(texts[start : start + BATCH], timeout=timeout))
+    return vectors
 
 
-async def _embed_portie(teksten: list[str], *, timeout: float = 60.0) -> list[list[float]]:
-
+async def _embed_batch(texts: list[str], *, timeout: float = 60.0) -> list[list[float]]:
     url = f"{settings.ollama_base_url}/api/embed"
-    payload: dict[str, Any] = {"model": settings.embed_model, "input": teksten}
+    payload: dict[str, Any] = {"model": settings.embed_model, "input": texts}
 
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.post(url, json=payload)
     except httpx.HTTPError as error:
-        raise EmbeddingError(f"Ollama is niet bereikbaar op {settings.ollama_base_url}.") from error
+        raise EmbeddingError(f"Ollama is not reachable at {settings.ollama_base_url}.") from error
 
     if response.status_code == 404:
         raise EmbeddingError(
-            f"Embedding-model '{settings.embed_model}' is niet geïnstalleerd. "
-            f"Voer uit: ollama pull {settings.embed_model}"
+            f"Embedding model '{settings.embed_model}' is not installed. "
+            f"Run: ollama pull {settings.embed_model}"
         )
     if response.status_code >= 400:
-        raise EmbeddingError(f"Ollama gaf status {response.status_code} bij embeddings.")
+        raise EmbeddingError(f"Ollama returned status {response.status_code} for embeddings.")
 
     try:
         data = response.json()
     except ValueError as error:
-        raise EmbeddingError("Ollama gaf geen geldige JSON bij embeddings.") from error
+        raise EmbeddingError("Ollama returned invalid JSON for embeddings.") from error
 
-    vectoren = data.get("embeddings")
-    if not isinstance(vectoren, list) or len(vectoren) != len(teksten):
-        raise EmbeddingError("Ollama gaf een onverwacht aantal embeddings terug.")
+    vectors = data.get("embeddings")
+    if not isinstance(vectors, list) or len(vectors) != len(texts):
+        raise EmbeddingError("Ollama returned an unexpected number of embeddings.")
 
-    return [[float(waarde) for waarde in vector] for vector in vectoren]
+    return [[float(value) for value in vector] for vector in vectors]

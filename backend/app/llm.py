@@ -31,7 +31,7 @@ async def list_models(base_url: str, timeout: float = 4.0) -> list[str]:
             response = await client.get(f"{base_url}/api/tags")
     except httpx.HTTPError as exc:
         raise OllamaError(
-            f"Ollama is niet bereikbaar op {base_url}. Draait `ollama serve`?"
+            f"Ollama is not reachable at {base_url}. Is `ollama serve` running?"
         ) from exc
 
     if response.status_code != 200:
@@ -71,9 +71,9 @@ async def stream_chat(
                     detail = _error_detail(response.status_code, body)
                     if response.status_code == 404 and "not found" in detail.lower():
                         raise OllamaError(
-                            f"Model '{model}' is niet geïnstalleerd. Voer uit: ollama pull {model}"
+                            f"Model '{model}' is not installed. Run: ollama pull {model}"
                         )
-                    raise OllamaError(f"Ollama-fout: {detail}")
+                    raise OllamaError(f"Ollama error: {detail}")
 
                 async for line in response.aiter_lines():
                     line = line.strip()
@@ -88,8 +88,8 @@ async def stream_chat(
                     yield chunk
         except httpx.TimeoutException as exc:
             raise OllamaError(
-                "De Ollama-server reageerde niet op tijd. "
-                "Probeer een kleiner model of verhoog REQUEST_TIMEOUT."
+                "The Ollama server did not respond in time. "
+                "Try a smaller model or increase REQUEST_TIMEOUT."
             ) from exc
         except httpx.HTTPError as exc:
-            raise OllamaError(f"Verbinding met Ollama mislukt: {exc}") from exc
+            raise OllamaError(f"Connection to Ollama failed: {exc}") from exc

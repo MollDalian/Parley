@@ -1,4 +1,4 @@
-"""Tests voor documenten, chunks, embeddings en retrieval."""
+"""Tests for documents, chunks, embeddings and retrieval."""
 
 from __future__ import annotations
 
@@ -11,17 +11,17 @@ from fastapi.testclient import TestClient
 from app import repository
 from app.chunking import split_into_chunks
 from app.embeddings import EmbeddingError, embed
-from app.search import as_vector, cosine, rangschik
+from app.search import as_vector, cosine, rank_chunks
 from conftest import FakeOllama, use_settings
 
-TEKST = "FastAPI is een webframework. " * 60
+TEXT = "FastAPI is a web framework. " * 60
 
 
 # ---------------------------------------------------------------- chunking
 
 
 def test_short_text_is_one_chunk() -> None:
-    assert split_into_chunks("Hallo wereld") == ["Hallo wereld"]
+    assert split_into_chunks("Hello world") == ["Hello world"]
 
 
 def test_empty_text_gives_no_chunks() -> None:
@@ -29,7 +29,7 @@ def test_empty_text_gives_no_chunks() -> None:
 
 
 def test_long_text_is_split() -> None:
-    chunks = split_into_chunks(TEKST, size=200, overlap=20)
+    chunks = split_into_chunks(TEXT, size=200, overlap=20)
 
     assert len(chunks) > 1
     assert all(len(chunk) <= 201 for chunk in chunks)
@@ -38,12 +38,12 @@ def test_long_text_is_split() -> None:
 
 def test_invalid_settings() -> None:
     with pytest.raises(ValueError):
-        split_into_chunks("tekst", size=0)
+        split_into_chunks("text", size=0)
     with pytest.raises(ValueError):
-        split_into_chunks("tekst", size=100, overlap=100)
+        split_into_chunks("text", size=100, overlap=100)
 
 
-# ---------------------------------------------------------------- zoeken
+# ---------------------------------------------------------------- search
 
 
 def test_cosine_with_itself() -> None:
@@ -64,30 +64,30 @@ class Chunk:
 
 
 def test_as_vector_ignores_broken_json() -> None:
-    assert as_vector(Chunk(0, "x", "geen json")) == []
+    assert as_vector(Chunk(0, "x", "not json")) == []
     assert as_vector(Chunk(0, "x", '{"a": 1}')) == []
 
 
 def test_rank_picks_best_and_respects_count() -> None:
     chunks = [
-        Chunk(0, "dichtbij", [1.0, 0.0]),
-        Chunk(1, "verder", [0.0, 1.0]),
-        Chunk(2, "kapot", "geen json"),
+        Chunk(0, "close", [1.0, 0.0]),
+        Chunk(1, "further", [0.0, 1.0]),
+        Chunk(2, "broken", "not json"),
     ]
 
-    beste = rangschik([1.0, 0.0], chunks, aantal=1)
+    best = rank_chunks([1.0, 0.0], chunks, count=1)
 
-    assert [chunk.content for chunk in beste] == ["dichtbij"]
+    assert [chunk.content for chunk in best] == ["close"]
 
 
 # ---------------------------------------------------------------- embeddings
 
 
 def test_embed_returns_vectors(fake_ollama: FakeOllama) -> None:
-    vectoren = asyncio.run(embed(["kort", "iets langer"]))
+    vectors = asyncio.run(embed(["short", "somewhat longer"]))
 
-    assert len(vectoren) == 2
-    assert len(vectoren[0]) == 3
+    assert len(vectors) == 2
+    assert len(vectors[0]) == 3
 
 
 def test_embed_without_texts_is_empty() -> None:
@@ -98,7 +98,7 @@ def test_embed_reports_missing_model(fake_ollama: FakeOllama) -> None:
     fake_ollama.embed_status = 404
 
     with pytest.raises(EmbeddingError) as info:
-        asyncio.run(embed(["tekst"]))
+        asyncio.run(embed(["text"]))
 
     assert "ollama pull" in str(info.value)
 
@@ -107,37 +107,37 @@ def test_embed_reports_server_error(fake_ollama: FakeOllama) -> None:
     fake_ollama.embed_status = 500
 
     with pytest.raises(EmbeddingError):
-        asyncio.run(embed(["tekst"]))
+        asyncio.run(embed(["text"]))
 
 
 def test_embed_reports_broken_json(fake_ollama: FakeOllama) -> None:
-    fake_ollama.embed_raw = b"geen json"
+    fake_ollama.embed_raw = b"not json"
 
     with pytest.raises(EmbeddingError) as info:
-        asyncio.run(embed(["tekst"]))
+        asyncio.run(embed(["text"]))
 
-    assert "geldige JSON" in str(info.value)
+    assert "invalid JSON" in str(info.value)
 
 
 def test_embed_reports_wrong_count(fake_ollama: FakeOllama) -> None:
-    fake_ollama.embed_tekort = True
+    fake_ollama.embed_short = True
 
     with pytest.raises(EmbeddingError) as info:
-        asyncio.run(embed(["een", "twee"]))
+        asyncio.run(embed(["one", "two"]))
 
-    assert "onverwacht aantal" in str(info.value)
+    assert "unexpected number" in str(info.value)
 
 
 def test_embed_reports_unreachable_ollama(monkeypatch) -> None:
     use_settings(monkeypatch, ollama_base_url="http://127.0.0.1:9")
 
     with pytest.raises(EmbeddingError) as info:
-        asyncio.run(embed(["tekst"], timeout=0.5))
+        asyncio.run(embed(["text"], timeout=0.5))
 
-    assert "niet bereikbaar" in str(info.value)
+    assert "not reachable" in str(info.value)
 
 
-# ---------------------------------------------------------------- documenten-API
+# ---------------------------------------------------------------- documents API
 
 
 def upload(client: TestClient, name: str, content: bytes) -> object:
@@ -145,19 +145,19 @@ def upload(client: TestClient, name: str, content: bytes) -> object:
 
 
 def test_upload_and_read_document(test_client: TestClient) -> None:
-    response = upload(test_client, "notitie.txt", TEKST.encode())
+    response = upload(test_client, "note.txt", TEXT.encode())
 
     assert response.status_code == 201
     data = response.json()
-    assert data["name"] == "notitie.txt"
-    assert data["size"] == len(TEKST.encode("utf-8"))
+    assert data["name"] == "note.txt"
+    assert data["size"] == len(TEXT.encode("utf-8"))
 
-    lijst = test_client.get("/api/documents").json()
-    assert [document["id"] for document in lijst] == [data["id"]]
+    listing = test_client.get("/api/documents").json()
+    assert [document["id"] for document in listing] == [data["id"]]
 
 
 def test_empty_document_is_rejected(test_client: TestClient) -> None:
-    response = upload(test_client, "leeg.txt", b"   ")
+    response = upload(test_client, "empty.txt", b"   ")
 
     assert response.status_code == 400
 
@@ -165,26 +165,26 @@ def test_empty_document_is_rejected(test_client: TestClient) -> None:
 def test_embedding_error_on_upload(test_client: TestClient, fake_ollama: FakeOllama) -> None:
     fake_ollama.embed_status = 500
 
-    response = upload(test_client, "x.txt", b"tekst")
+    response = upload(test_client, "x.txt", b"text")
 
     assert response.status_code == 503
 
 
 def test_delete_document(test_client: TestClient) -> None:
-    gemaakt = upload(test_client, "weg.txt", b"iets").json()
+    created = upload(test_client, "gone.txt", b"something").json()
 
-    assert test_client.delete(f"/api/documents/{gemaakt['id']}").status_code == 204
+    assert test_client.delete(f"/api/documents/{created['id']}").status_code == 204
     assert test_client.get("/api/documents").json() == []
-    assert test_client.delete(f"/api/documents/{gemaakt['id']}").status_code == 404
+    assert test_client.delete(f"/api/documents/{created['id']}").status_code == 404
 
 
-# ---------------------------------------------------------------- RAG in de chat
+# ---------------------------------------------------------------- RAG in the chat
 
 
 def test_chat_uses_documents_and_saves_sources(
     test_client: TestClient, fake_ollama: FakeOllama
 ) -> None:
-    upload(test_client, "notitie.txt", TEKST.encode())
+    upload(test_client, "note.txt", TEXT.encode())
     conversation = test_client.post("/api/conversations", json={}).json()
 
     with test_client.stream(
@@ -192,7 +192,7 @@ def test_chat_uses_documents_and_saves_sources(
         "/api/chat",
         json={
             "conversation_id": conversation["id"],
-            "messages": [{"role": "user", "content": "Wat is FastAPI?"}],
+            "messages": [{"role": "user", "content": "What is FastAPI?"}],
             "use_documents": True,
         },
     ) as response:
@@ -201,12 +201,12 @@ def test_chat_uses_documents_and_saves_sources(
     detail = test_client.get(f"/api/conversations/{conversation['id']}").json()
     answer = detail["messages"][-1]
 
-    assert answer["sources"], "verwacht bronnen bij het antwoord"
-    assert answer["sources"][0]["document"] == "notitie.txt"
+    assert answer["sources"], "expected sources with the answer"
+    assert answer["sources"][0]["document"] == "note.txt"
     assert "FastAPI" in answer["sources"][0]["snippet"]
-    # De documenttekst moet in de prompt naar de provider zitten.
+    # The document text must be in the prompt sent to the provider.
     assert fake_ollama.last_payload is not None
-    assert "notitie.txt" in json.dumps(fake_ollama.last_payload)
+    assert "note.txt" in json.dumps(fake_ollama.last_payload)
 
 
 def test_chat_without_documents_works(test_client: TestClient) -> None:
@@ -214,7 +214,7 @@ def test_chat_without_documents_works(test_client: TestClient) -> None:
         "POST",
         "/api/chat",
         json={
-            "messages": [{"role": "user", "content": "Hoi"}],
+            "messages": [{"role": "user", "content": "Hi"}],
             "use_documents": True,
         },
     ) as response:
@@ -223,52 +223,52 @@ def test_chat_without_documents_works(test_client: TestClient) -> None:
 
 
 def test_chat_reports_embedding_error(test_client: TestClient, fake_ollama: FakeOllama) -> None:
-    upload(test_client, "x.txt", TEKST.encode())
+    upload(test_client, "x.txt", TEXT.encode())
     fake_ollama.embed_status = 500
 
     response = test_client.post(
         "/api/chat",
-        json={"messages": [{"role": "user", "content": "Hoi"}], "use_documents": True},
+        json={"messages": [{"role": "user", "content": "Hi"}], "use_documents": True},
     )
 
     assert response.status_code == 503
 
 
-# ---------------------------------------------------------------- opslag
+# ---------------------------------------------------------------- storage
 
 
-def test_documents_in_repository(db_fabriek) -> None:
+def test_documents_in_repository(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
+        async with db_factory() as session:
             document = await repository.add_document(
-                session, "test.txt", 10, [("eerste", [1.0, 0.0]), ("tweede", [0.0, 1.0])]
+                session, "test.txt", 10, [("first", [1.0, 0.0]), ("second", [0.0, 1.0])]
             )
 
             assert len(document.chunks) == 2
             chunks = await repository.all_chunks(session)
             assert {chunk.document.name for chunk in chunks} == {"test.txt"}
 
-            assert await repository.delete_document(session, "bestaat-niet") is False
+            assert await repository.delete_document(session, "does-not-exist") is False
             assert await repository.delete_document(session, document.id) is True
             assert await repository.list_documents(session) == []
 
     asyncio.run(scenario())
 
 
-def test_sources_validator_with_broken_json(test_client: TestClient, db_fabriek) -> None:
-    """Ongeldige bronnen-JSON in de database mag de API niet laten vallen."""
+def test_sources_validator_with_broken_json(test_client: TestClient, db_factory) -> None:
+    """Invalid sources JSON in the database must not crash the API."""
 
-    async def maak() -> str:
-        async with db_fabriek() as session:
+    async def create() -> str:
+        async with db_factory() as session:
             conversation = await repository.create_conversation(session)
-            await repository.add_message(session, conversation.id, "user", "Hoi")
+            await repository.add_message(session, conversation.id, "user", "Hi")
             await repository.add_message(
-                session, conversation.id, "assistant", "Hallo", sources="geen json"
+                session, conversation.id, "assistant", "Hello", sources="not json"
             )
             return conversation.id
 
-    gesprek_id = asyncio.run(maak())
-    detail = test_client.get(f"/api/conversations/{gesprek_id}").json()
+    conversation_id = asyncio.run(create())
+    detail = test_client.get(f"/api/conversations/{conversation_id}").json()
 
     assert detail["messages"][-1]["sources"] == []
 
@@ -276,13 +276,13 @@ def test_sources_validator_with_broken_json(test_client: TestClient, db_fabriek)
 def test_message_out_handles_sources_in_all_forms() -> None:
     from app.schemas import MessageOut
 
-    basis = {"id": "1", "role": "assistant", "content": "x", "created_at": "2026-12-04T00:00:00Z"}
-    bron = {"document": "a.txt", "position": 0, "snippet": "stuk"}
+    base = {"id": "1", "role": "assistant", "content": "x", "created_at": "2026-12-04T00:00:00Z"}
+    source = {"document": "a.txt", "position": 0, "snippet": "excerpt"}
 
-    assert MessageOut(**basis, sources=None).sources == []
-    assert MessageOut(**basis, sources="kapot").sources == []
-    assert MessageOut(**basis, sources=json.dumps([bron])).sources[0].document == "a.txt"
-    assert MessageOut(**basis, sources=[bron]).sources[0].document == "a.txt"
+    assert MessageOut(**base, sources=None).sources == []
+    assert MessageOut(**base, sources="broken").sources == []
+    assert MessageOut(**base, sources=json.dumps([source])).sources[0].document == "a.txt"
+    assert MessageOut(**base, sources=[source]).sources[0].document == "a.txt"
 
 
 def test_text_without_boundaries_is_cut_hard() -> None:
@@ -296,15 +296,15 @@ def test_whitespace_is_skipped() -> None:
     text = "a" * 200 + " " * 300 + "b" * 200
     chunks = split_into_chunks(text, size=200, overlap=0)
 
-    # Het stuk dat alleen uit spaties bestaat wordt overgeslagen.
+    # The part that consists only of spaces is skipped.
     assert chunks[0] == "a" * 200
     assert len(chunks) == 3
     assert all(chunk and chunk == chunk.strip() for chunk in chunks)
 
 
 def test_embed_in_multiple_batches(fake_ollama: FakeOllama) -> None:
-    teksten = [f"tekst {nummer}" for nummer in range(70)]
+    texts = [f"text {number}" for number in range(70)]
 
-    vectoren = asyncio.run(embed(teksten))
+    vectors = asyncio.run(embed(texts))
 
-    assert len(vectoren) == 70
+    assert len(vectors) == 70

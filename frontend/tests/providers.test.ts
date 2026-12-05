@@ -21,39 +21,39 @@ function answer(response: Response) {
 test('the key travels in a header, not in the address', async () => {
   const calls = answer(Response.json({ models: ['claude-a'], default_model: 'claude-a' }))
 
-  const info = await fetchCloudProvider(VENDOR, 'sk-geheim')
+  const info = await fetchCloudProvider(VENDOR, 'sk-secret')
 
   assert.equal(calls[0].url, '/api/providers/anthropic/models')
-  assert.equal(calls[0].headers['X-Provider-Key'], 'sk-geheim')
+  assert.equal(calls[0].headers['X-Provider-Key'], 'sk-secret')
   assert.equal(info.label, 'Anthropic')
   assert.deepEqual(info.models, ['claude-a'])
   assert.equal(info.reachable, true)
 })
 
 test('a rejected key gives the message of the server', async () => {
-  answer(Response.json({ detail: 'De sleutel werd geweigerd.' }, { status: 502 }))
+  answer(Response.json({ detail: 'The key was rejected.' }, { status: 502 }))
 
-  await assert.rejects(fetchCloudProvider(VENDOR, 'fout'), /geweigerd/)
+  await assert.rejects(fetchCloudProvider(VENDOR, 'wrong'), /rejected/)
 })
 
 test('an error without JSON names the status', async () => {
-  answer(new Response('stuk', { status: 500 }))
+  answer(new Response('broken', { status: 500 }))
   await assert.rejects(fetchCloudProvider(VENDOR, 'k'), /status 500/)
 
-  answer(new Response('stuk', { status: 500 }))
+  answer(new Response('broken', { status: 500 }))
   await assert.rejects(fetchCloudVendors(), /status 500/)
 })
 
 test('chat sends the key only as a header', async () => {
   const calls = answer(new Response('event: done\ndata: {}\n\n'))
 
-  await streamChat([{ id: '1', role: 'user', content: 'Hoi', createdAt: 0 }], {
+  await streamChat([{ id: '1', role: 'user', content: 'Hi', createdAt: 0 }], {
     signal: new AbortController().signal,
     provider: 'anthropic',
-    apiKey: 'sk-geheim',
+    apiKey: 'sk-secret',
     callbacks: { onDelta: () => {} },
   })
 
-  assert.equal(calls[0].headers['X-Provider-Key'], 'sk-geheim')
-  assert.ok(!calls[0].body.includes('sk-geheim'))
+  assert.equal(calls[0].headers['X-Provider-Key'], 'sk-secret')
+  assert.ok(!calls[0].body.includes('sk-secret'))
 })

@@ -5,7 +5,7 @@ import { AlertIcon, CheckIcon, CopyIcon, RefreshIcon } from './icons'
 
 function TypingDots() {
   return (
-    <span className="typing" role="status" aria-label="De AI is aan het antwoorden">
+    <span className="typing" role="status" aria-label="The AI is replying">
       <span />
       <span />
       <span />
@@ -27,9 +27,9 @@ function CopyButton({ text }: { text: string }) {
   }
 
   return (
-    <button type="button" className="ghost-btn" onClick={copy} title="Kopieer antwoord">
+    <button type="button" className="ghost-btn" onClick={copy} title="Copy answer">
       {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-      <span>{copied ? 'Gekopieerd' : 'Kopiëren'}</span>
+      <span>{copied ? 'Copied' : 'Copy'}</span>
     </button>
   )
 }
@@ -47,10 +47,10 @@ export function MessageItem({ message, streaming, onRetry, onRegenerate }: Messa
   return (
     <article className={`msg${isUser ? ' msg--user' : ' msg--assistant'}`}>
       <div className="msg__body">
-        <span className="sr-only">{isUser ? 'Jij' : 'AI'}</span>
+        <span className="sr-only">{isUser ? 'You' : 'AI'}</span>
         {(message.stopped || message.error || (!isUser && message.model)) && (
           <div className="msg__head">
-            {message.stopped && <span className="chip">Gestopt</span>}
+            {message.stopped && <span className="chip">Stopped</span>}
             {!isUser && message.model && (
               <span className="chip chip--model" title={`Model: ${message.model}`}>
                 {message.model}
@@ -58,7 +58,7 @@ export function MessageItem({ message, streaming, onRetry, onRegenerate }: Messa
             )}
             {message.error && (
               <span className="chip chip--error">
-                <AlertIcon size={11} /> Fout
+                <AlertIcon size={11} /> Error
               </span>
             )}
           </div>
@@ -69,7 +69,7 @@ export function MessageItem({ message, streaming, onRetry, onRegenerate }: Messa
             <p>{message.error}</p>
             <button type="button" className="ghost-btn" onClick={() => onRetry(message.id)}>
               <RefreshIcon size={13} />
-              <span>Opnieuw proberen</span>
+              <span>Try again</span>
             </button>
           </div>
         ) : (
@@ -84,14 +84,14 @@ export function MessageItem({ message, streaming, onRetry, onRegenerate }: Messa
 
         {!isUser && message.sources && message.sources.length > 0 && (
           <div className="msg__sources">
-            <span className="msg__sources-label">Bronnen</span>
-            {message.sources.map((bron) => (
+            <span className="msg__sources-label">Sources</span>
+            {message.sources.map((source) => (
               <span
-                key={`${bron.document}-${bron.position}`}
+                key={`${source.document}-${source.position}`}
                 className="chip chip--source"
-                title={bron.snippet}
+                title={source.snippet}
               >
-                {bron.document} #{bron.position}
+                {source.document} #{source.position}
               </span>
             ))}
           </div>
@@ -105,10 +105,10 @@ export function MessageItem({ message, streaming, onRetry, onRegenerate }: Messa
                 type="button"
                 className="ghost-btn"
                 onClick={() => onRegenerate(message.id)}
-                title="Opnieuw genereren"
+                title="Regenerate"
               >
                 <RefreshIcon size={13} />
-                <span>Opnieuw genereren</span>
+                <span>Regenerate</span>
               </button>
             )}
           </div>

@@ -56,7 +56,7 @@ test('theme is stored and validated', () => {
   saveTheme('dark')
   assert.equal(loadTheme(), 'dark')
 
-  storage.setItem('chatai.theme', 'paars')
+  storage.setItem('chatai.theme', 'purple')
   assert.equal(loadTheme(), null)
 })
 
@@ -91,7 +91,7 @@ test('sidebar width is stored and kept within bounds', () => {
 
   storage.setItem('chatai.sidebar-width', '9000')
   assert.equal(loadSidebarWidth(), 480)
-  storage.setItem('chatai.sidebar-width', 'breed')
+  storage.setItem('chatai.sidebar-width', 'wide')
   assert.equal(loadSidebarWidth(), 264)
   assert.equal(clampSidebarWidth(10), 220)
 })
@@ -110,13 +110,13 @@ test('last conversation is stored and cleared', () => {
 test('broken storage returns null instead of crashing', () => {
   installStorage({
     getItem(): string | null {
-      throw new Error('geblokkeerd')
+      throw new Error('blocked')
     },
     setItem(): void {
-      throw new Error('geblokkeerd')
+      throw new Error('blocked')
     },
     removeItem(): void {
-      throw new Error('geblokkeerd')
+      throw new Error('blocked')
     },
     clear(): void {},
     key(): string | null {
