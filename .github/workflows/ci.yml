@@ -1,7 +1,9 @@
 name: CI
 
 on:
-  # Alleen op pull requests en handmatig: pushen naar main kost geen CI-minuten.
+  # Also on pushes to main, so the badge in the README reflects the current state.
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
