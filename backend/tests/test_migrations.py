@@ -116,7 +116,7 @@ def test_interrupted_migration_with_empty_version_table(work_dir) -> None:
         version = connection.execute("SELECT version_num FROM alembic_version").fetchone()
 
     assert {"provider", "model"} <= columns
-    assert version == ("0005",)
+    assert version == ("0006",)
 
 
 def test_migrated_database_is_not_legacy(work_dir) -> None:

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { streamChat } from '../src/lib/api.ts'
-import { fetchCloudProvider, fetchCloudVendors } from '../src/lib/providers.ts'
+import { fetchCloudProvider, fetchCloudVendors, loadCloudProvider } from '../src/lib/providers.ts'
 
 const VENDOR = { name: 'anthropic', label: 'Anthropic', key_url: 'https://example.test' }
 
@@ -56,4 +56,19 @@ test('chat sends the key only as a header', async () => {
 
   assert.equal(calls[0].headers['X-Provider-Key'], 'sk-secret')
   assert.ok(!calls[0].body.includes('sk-secret'))
+})
+
+test('a failed load gives an offline entry with the reason', async () => {
+  answer(Response.json({ detail: 'The key was rejected.' }, { status: 502 }))
+
+  const info = await loadCloudProvider(VENDOR, 'k', () => 'k')
+
+  assert.equal(info?.reachable, false)
+  assert.equal(info?.detail, 'The key was rejected.')
+})
+
+test('a key removed while loading gives nothing', async () => {
+  answer(Response.json({ models: ['claude-a'], default_model: 'claude-a' }))
+
+  assert.equal(await loadCloudProvider(VENDOR, 'k', () => undefined), null)
 })

@@ -27,6 +27,8 @@ export interface ProviderInfo {
   models: string[]
   default_model: string
   detail: string | null
+  /** Runs on the user's own key; never selected without being asked. */
+  cloud?: boolean
 }
 
 /** A vendor the user can add with their own API key. */

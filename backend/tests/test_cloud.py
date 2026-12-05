@@ -8,17 +8,20 @@ import json
 import logging
 import threading
 import time
+from collections.abc import Iterator
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
 
+import httpx
 import pytest
+from fastapi.testclient import TestClient
 
 from app import cloud, ratelimit
 from app.cloud import CLOUD_SPECS, cloud_provider, usable_models
 from app.providers import OpenAIProvider, ProviderError
-from conftest import use_settings
+from conftest import FakeOllama, use_settings
 
 KEY = "sk-test-0123456789"
 
@@ -32,7 +35,7 @@ class FakeCloud:
         self.models: Any = {"data": [{"id": "claude-b"}, {"id": "claude-a"}]}
         self.lines: list[str] = []
         self.delay = 0.0
-        self.requests: list[tuple[str, dict[str, str], dict | None]] = []
+        self.requests: list[tuple[str, dict[str, str], dict[str, Any] | None]] = []
         self._httpd = ThreadingHTTPServer(("127.0.0.1", 0), partial(_Handler, fake=self))
         threading.Thread(target=self._httpd.serve_forever, daemon=True).start()
 
@@ -49,14 +52,14 @@ class FakeCloud:
 class _Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
 
-    def __init__(self, *args, fake: FakeCloud, **kwargs) -> None:
+    def __init__(self, *args: Any, fake: FakeCloud, **kwargs: Any) -> None:
         self.fake = fake
         super().__init__(*args, **kwargs)
 
-    def log_message(self, *args) -> None:
+    def log_message(self, *args: Any) -> None:
         pass
 
-    def _record(self, payload: dict | None) -> None:
+    def _record(self, payload: dict[str, Any] | None) -> None:
         headers = {name.lower(): value for name, value in self.headers.items()}
         self.fake.requests.append((urlsplit(self.path).path, headers, payload))
 
@@ -93,7 +96,7 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 @pytest.fixture()
-def cloud_server(monkeypatch):
+def cloud_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeCloud]:
     """Points every vendor at the fake server."""
     server = FakeCloud()
     for name, spec in list(CLOUD_SPECS.items()):
@@ -102,7 +105,7 @@ def cloud_server(monkeypatch):
     server.stop()
 
 
-def _data(payload: dict) -> str:
+def _data(payload: dict[str, Any]) -> str:
     return f"data: {json.dumps(payload)}"
 
 
@@ -117,8 +120,10 @@ CLAUDE_ANSWER = [
 ]
 
 
-def _stream(name: str, model: str, *, timeout: float = 5.0) -> list[dict]:
-    async def run() -> list[dict]:
+def _stream(
+    name: str, model: str, *, timeout: float = 5.0, max_tokens: int = 100
+) -> list[dict[str, Any]]:
+    async def run() -> list[dict[str, Any]]:
         provider = cloud_provider(name, KEY)
         return [
             chunk
@@ -129,7 +134,7 @@ def _stream(name: str, model: str, *, timeout: float = 5.0) -> list[dict]:
                     {"role": "user", "content": "Hi"},
                 ],
                 temperature=0.7,
-                max_tokens=100,
+                max_tokens=max_tokens,
                 timeout=timeout,
             )
         ]
@@ -183,7 +188,7 @@ def test_unexpected_model_list(cloud_server: FakeCloud, name: str, answer: Any) 
 
 
 @pytest.mark.parametrize("name", ["anthropic", "mistral"])
-def test_unreachable_vendor(monkeypatch, name: str) -> None:
+def test_unreachable_vendor(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
     spec = dataclasses.replace(CLOUD_SPECS[name], base_url="http://127.0.0.1:9")
     monkeypatch.setitem(CLOUD_SPECS, name, spec)
 
@@ -266,7 +271,9 @@ def test_anthropic_fallback_for_models_that_can_decline(cloud_server: FakeCloud)
         ({"type": "error", "error": {"type": "overloaded_error"}}, "broke off"),
     ],
 )
-def test_anthropic_stream_failures(cloud_server: FakeCloud, event: dict, expected: str) -> None:
+def test_anthropic_stream_failures(
+    cloud_server: FakeCloud, event: dict[str, Any], expected: str
+) -> None:
     cloud_server.lines = [_data(event)]
 
     with pytest.raises(ProviderError, match=expected):
@@ -294,7 +301,7 @@ def test_anthropic_stream_timeout(cloud_server: FakeCloud) -> None:
         _stream("anthropic", "claude-opus-5-5", timeout=0.2)
 
 
-def test_anthropic_stream_connection_error(monkeypatch) -> None:
+def test_anthropic_stream_connection_error(monkeypatch: pytest.MonkeyPatch) -> None:
     spec = dataclasses.replace(CLOUD_SPECS["anthropic"], base_url="http://127.0.0.1:9")
     monkeypatch.setitem(CLOUD_SPECS, "anthropic", spec)
 
@@ -339,14 +346,14 @@ def test_error_halfway_an_openai_stream(cloud_server: FakeCloud) -> None:
 # ---------------------------------------------------------------- API
 
 
-def test_catalogue_lists_vendors_without_addresses(test_client) -> None:
+def test_catalogue_lists_vendors_without_addresses(test_client: TestClient) -> None:
     vendors = test_client.get("/api/providers").json()
 
     assert [vendor["name"] for vendor in vendors] == list(CLOUD_SPECS)
     assert all(set(vendor) == {"name", "label", "key_url"} for vendor in vendors)
 
 
-def test_models_for_a_key(test_client, cloud_server: FakeCloud) -> None:
+def test_models_for_a_key(test_client: TestClient, cloud_server: FakeCloud) -> None:
     response = test_client.get("/api/providers/anthropic/models", headers={"X-Provider-Key": KEY})
 
     assert response.status_code == 200
@@ -365,7 +372,9 @@ def test_models_for_a_key(test_client, cloud_server: FakeCloud) -> None:
         ({"X-Provider-Key": "with a space inside"}, "does not look valid"),
     ],
 )
-def test_missing_or_malformed_key(test_client, headers: dict, expected: str) -> None:
+def test_missing_or_malformed_key(
+    test_client: TestClient, headers: dict[str, str], expected: str
+) -> None:
     response = test_client.get("/api/providers/anthropic/models", headers=headers)
 
     assert response.status_code == 400
@@ -373,7 +382,7 @@ def test_missing_or_malformed_key(test_client, headers: dict, expected: str) -> 
     assert "space inside" not in response.text
 
 
-def test_rejected_key(test_client, cloud_server: FakeCloud) -> None:
+def test_rejected_key(test_client: TestClient, cloud_server: FakeCloud) -> None:
     cloud_server.status = 401
     cloud_server.body = {}
 
@@ -383,13 +392,15 @@ def test_rejected_key(test_client, cloud_server: FakeCloud) -> None:
     assert "rejected" in response.json()["detail"]
 
 
-def test_unknown_vendor(test_client) -> None:
+def test_unknown_vendor(test_client: TestClient) -> None:
     response = test_client.get("/api/providers/unknown/models", headers={"X-Provider-Key": KEY})
 
     assert response.status_code == 404
 
 
-def test_checking_keys_is_limited_apart_from_chat(test_client, cloud_server, monkeypatch) -> None:
+def test_checking_keys_is_limited_apart_from_chat(
+    test_client: TestClient, cloud_server: FakeCloud, monkeypatch: pytest.MonkeyPatch
+) -> None:
     use_settings(monkeypatch, rate_limit_per_minute=1, ollama_base_url="http://127.0.0.1:9")
     ratelimit.reset()
     url = "/api/providers/anthropic/models"
@@ -401,7 +412,7 @@ def test_checking_keys_is_limited_apart_from_chat(test_client, cloud_server, mon
     assert _chat(test_client).status_code == 200
 
 
-def _chat(client, *, key: str | None = KEY, **extra: Any):
+def _chat(client: TestClient, *, key: str | None = KEY, **extra: Any) -> httpx.Response:
     return client.post(
         "/api/chat",
         json={
@@ -414,7 +425,9 @@ def _chat(client, *, key: str | None = KEY, **extra: Any):
     )
 
 
-def test_chat_on_the_users_key(test_client, cloud_server: FakeCloud, caplog) -> None:
+def test_chat_on_the_users_key(
+    test_client: TestClient, cloud_server: FakeCloud, caplog: pytest.LogCaptureFixture
+) -> None:
     caplog.set_level(logging.DEBUG)
     cloud_server.lines = CLAUDE_ANSWER
     conversation = test_client.post("/api/conversations", json={}).json()["id"]
@@ -423,16 +436,18 @@ def test_chat_on_the_users_key(test_client, cloud_server: FakeCloud, caplog) -> 
 
     assert "Hello" in response.text
     assert cloud_server.requests[0][1]["x-api-key"] == KEY
-    assert cloud_server.requests[0][2]["max_tokens"] == CLOUD_SPECS["anthropic"].max_tokens
+    sent = cloud_server.requests[0][2]
+    assert sent is not None and sent["max_tokens"] == CLOUD_SPECS["anthropic"].max_tokens
     stored = test_client.get(f"/api/conversations/{conversation}").json()
     assert stored["messages"][-1]["provider"] == "anthropic"
+    assert stored["provider"] == "anthropic"
     # The key ends up nowhere: not in the answer, the database or the log.
     assert KEY not in response.text
     assert KEY not in json.dumps(stored)
     assert KEY not in caplog.text
 
 
-def test_chat_without_key_saves_nothing(test_client, cloud_server: FakeCloud) -> None:
+def test_chat_without_key_saves_nothing(test_client: TestClient, cloud_server: FakeCloud) -> None:
     conversation = test_client.post("/api/conversations", json={}).json()["id"]
 
     response = _chat(test_client, key=None, conversation_id=conversation)
@@ -442,7 +457,9 @@ def test_chat_without_key_saves_nothing(test_client, cloud_server: FakeCloud) ->
     assert test_client.get(f"/api/conversations/{conversation}").json()["messages"] == []
 
 
-def test_key_is_not_sent_to_the_local_provider(test_client, fake_ollama) -> None:
+def test_key_is_not_sent_to_the_local_provider(
+    test_client: TestClient, fake_ollama: FakeOllama
+) -> None:
     response = test_client.post(
         "/api/chat",
         json={"messages": [{"role": "user", "content": "Hi"}]},
@@ -460,3 +477,52 @@ def test_error_detail_without_a_known_key(cloud_server: FakeCloud) -> None:
 
     with pytest.raises(ProviderError, match="bad request"):
         asyncio.run(provider.list_models())
+
+
+@pytest.mark.parametrize(
+    ("model", "sent"),
+    [
+        ("gpt-3.5-turbo", 4096),
+        ("gpt-4", 4096),
+        ("gpt-4-turbo", 4096),
+        ("gpt-4o-2024-05-13", 4096),
+        ("gpt-4o-mini", 16_000),
+        ("gpt-4.1", 16_000),
+    ],
+)
+def test_older_openai_models_get_a_lower_limit(
+    cloud_server: FakeCloud, model: str, sent: int
+) -> None:
+    cloud_server.lines = ["data: [DONE]"]
+
+    _stream("openai-cloud", model, max_tokens=16_000)
+
+    payload = cloud_server.requests[0][2]
+    assert payload is not None and payload["max_completion_tokens"] == sent
+
+
+def test_responses_only_openai_models_are_left_out() -> None:
+    ids = ["gpt-5-pro", "o3-pro-2025-06-10", "gpt-5-codex", "o3-deep-research", "gpt-5"]
+
+    assert usable_models(CLOUD_SPECS["openai-cloud"], ids) == ["gpt-5"]
+
+
+@pytest.mark.parametrize("status", [403, 429])
+def test_refusals_carry_the_explanation_of_the_vendor(cloud_server: FakeCloud, status: int) -> None:
+    cloud_server.status = status
+    cloud_server.body = {"error": {"message": f"no credit for {KEY}"}}
+
+    with pytest.raises(ProviderError) as info:
+        asyncio.run(cloud_provider("mistral", KEY).list_models())
+
+    assert "The provider says: no credit for ***" in str(info.value)
+
+
+def test_choosing_a_model_stores_the_provider(test_client: TestClient) -> None:
+    conversation = test_client.post("/api/conversations", json={}).json()
+    url = f"/api/conversations/{conversation['id']}"
+
+    assert conversation["provider"] is None
+    test_client.patch(url, json={"model": "m", "provider": "groq"})
+
+    assert test_client.get(url).json()["provider"] == "groq"

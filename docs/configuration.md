@@ -63,6 +63,8 @@ usage is billed to your own account.
 - Your conversation, and document excerpts when "Documents" is on, go to that
   vendor. Document chat still needs Ollama for the embeddings.
 - `LLM_MAX_TOKENS` does not apply: each vendor has its own limit in `cloud.py`.
+- The app never switches to a cloud provider by itself, apart from selecting the
+  one you just added when the local model does not work.
 
 See [ADR-0007](adr/0007-user-api-keys.md).
 
