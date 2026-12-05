@@ -13,7 +13,7 @@ import '@fontsource/archivo/latin-900.css'
 import './styles.css'
 
 const container = document.getElementById('root')
-if (!container) throw new Error('Root-element #root ontbreekt.')
+if (!container) throw new Error('Root element #root is missing.')
 
 createRoot(container).render(
   <StrictMode>

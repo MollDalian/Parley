@@ -16,7 +16,7 @@ export function groupConversations(
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   const week = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime()
 
-  const groups: ConversationGroup[] = ['Vastgepind', 'Vandaag', 'Afgelopen 7 dagen', 'Ouder'].map(
+  const groups: ConversationGroup[] = ['Pinned', 'Today', 'Previous 7 days', 'Older'].map(
     (label) => ({ label, conversations: [] }),
   )
 

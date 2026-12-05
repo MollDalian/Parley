@@ -14,7 +14,7 @@ npm-debug.log*
 pytest-cache-files-*/
 .ruff_cache/
 .mypy_cache/
-/backend/tests/_werk/
+/backend/tests/_work/
 *.db
 *.db.bak
 *.db-journal
@@ -23,25 +23,25 @@ pytest-cache-files-*/
 coverage.xml
 htmlcov/
 
-# Omgeving en secrets
+# Environment and secrets
 .env
 .env.local
 !**/.env.example
 
-# Tijdelijk gereedschap
+# Temporary tooling
 /.tmp/
 /.run/
 /.npm-cache/
 /.pip-cache/
 
-# Editors en OS
+# Editors and OS
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
 
-# tijdelijke bestanden van bewerkgereedschap
+# temporary files from editing tools
 backend/tmp*
 
-# Tesseract-taaldata (binary, lokaal ophalen)
+# Tesseract language data (binary, fetch locally)
 backend/tessdata/*.traineddata

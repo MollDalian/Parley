@@ -1,4 +1,4 @@
-"""API-tests: health, modellen, streaming chat en invoervalidatie."""
+"""API tests: health, models, streaming chat and input validation."""
 
 from __future__ import annotations
 
@@ -11,15 +11,15 @@ from fastapi.testclient import TestClient
 
 from app import repository
 from app.config import settings as real_settings
-from app.main import _event_stream, _sse, app, model_beschikbaar, mount_frontend
+from app.main import _event_stream, _sse, app, model_available, mount_frontend
 from app.providers import ProviderError
 from conftest import FINAL_TEXT, MODEL, FakeOllama, use_settings
 
-USER = {"role": "user", "content": "Hoi"}
+USER = {"role": "user", "content": "Hi"}
 
 
 def read_events(response) -> list[tuple[str, dict]]:
-    """Leest SSE-frames uit een TestClient-respons."""
+    """Read SSE frames from a TestClient response."""
     events: list[tuple[str, dict]] = []
     event = "message"
     data: list[str] = []
@@ -54,7 +54,7 @@ def test_health_reports_reachable_ollama(test_client: TestClient) -> None:
     assert data["max_messages"] == real_settings.max_messages
 
 
-def test_health_degraded_without_ollama(monkeypatch, db_fabriek) -> None:
+def test_health_degraded_without_ollama(monkeypatch, db_factory) -> None:
     use_settings(monkeypatch, ollama_base_url="http://127.0.0.1:9")
     with TestClient(app) as client:
         data = client.get("/api/health").json()
@@ -62,27 +62,27 @@ def test_health_degraded_without_ollama(monkeypatch, db_fabriek) -> None:
     assert data["status"] == "degraded"
     assert data["ollama_reachable"] is False
     assert data["model_available"] is False
-    assert "niet bereikbaar" in data["detail"]
+    assert "not reachable" in data["detail"]
 
 
-def test_health_reports_missing_model(fake_ollama: FakeOllama, monkeypatch, db_fabriek) -> None:
+def test_health_reports_missing_model(fake_ollama: FakeOllama, monkeypatch, db_factory) -> None:
     use_settings(
         monkeypatch,
         ollama_base_url=fake_ollama.base_url,
-        ollama_model="bestaat-niet",
+        ollama_model="does-not-exist",
     )
     with TestClient(app) as client:
         data = client.get("/api/health").json()
 
     assert data["ollama_reachable"] is True
     assert data["model_available"] is False
-    assert "bestaat-niet" in data["detail"]
+    assert "does-not-exist" in data["detail"]
 
 
 def test_health_recognises_model_with_latest_tag(
-    fake_ollama: FakeOllama, monkeypatch, db_fabriek
+    fake_ollama: FakeOllama, monkeypatch, db_factory
 ) -> None:
-    """Ollama noemt het standaardmodel 'llama3.2:latest'; dat mag niet als ontbrekend gelden."""
+    """Ollama calls the default model 'llama3.2:latest'; that must not count as missing."""
     fake_ollama.models = ["llama3.2:latest"]
     use_settings(
         monkeypatch,
@@ -97,7 +97,7 @@ def test_health_recognises_model_with_latest_tag(
 
 
 @pytest.mark.parametrize(
-    ("geconfigureerd", "modellen", "verwacht"),
+    ("configured", "models", "expected"),
     [
         ("llama3.2", ["llama3.2"], True),
         ("llama3.2", ["llama3.2:latest"], True),
@@ -107,8 +107,8 @@ def test_health_recognises_model_with_latest_tag(
         ("llama3.2", [], False),
     ],
 )
-def test_model_available(geconfigureerd: str, modellen: list[str], verwacht: bool) -> None:
-    assert model_beschikbaar(geconfigureerd, modellen) is verwacht
+def test_model_available(configured: str, models: list[str], expected: bool) -> None:
+    assert model_available(configured, models) is expected
 
 
 def test_models_endpoint(test_client: TestClient) -> None:
@@ -117,7 +117,7 @@ def test_models_endpoint(test_client: TestClient) -> None:
     assert MODEL in data["models"]
 
 
-def test_models_endpoint_503_without_ollama(monkeypatch, db_fabriek) -> None:
+def test_models_endpoint_503_without_ollama(monkeypatch, db_factory) -> None:
     use_settings(monkeypatch, ollama_base_url="http://127.0.0.1:9")
     with TestClient(app) as client:
         response = client.get("/api/models")
@@ -179,10 +179,10 @@ def test_chat_unknown_model_yields_error_event(test_client: TestClient) -> None:
 def test_chat_rejects_last_assistant_message(test_client: TestClient) -> None:
     response = test_client.post(
         "/api/chat",
-        json={"messages": [{"role": "assistant", "content": "Hallo"}]},
+        json={"messages": [{"role": "assistant", "content": "Hello"}]},
     )
     assert response.status_code == 400
-    assert "gebruiker" in response.json()["detail"]
+    assert "user" in response.json()["detail"]
 
 
 def test_chat_rejects_too_long_input(test_client: TestClient) -> None:
@@ -192,17 +192,17 @@ def test_chat_rejects_too_long_input(test_client: TestClient) -> None:
         json={"messages": [{"role": "user", "content": message}]},
     )
     assert response.status_code == 413
-    assert "te lang" in response.json()["detail"].lower()
+    assert "too long" in response.json()["detail"].lower()
 
 
 def test_chat_rejects_too_many_messages(test_client: TestClient) -> None:
-    berichten = [
+    messages = [
         {"role": "user" if index % 2 == 0 else "assistant", "content": "x"}
         for index in range(real_settings.max_messages + 1)
     ]
-    berichten[-1] = {"role": "user", "content": "x"}
+    messages[-1] = {"role": "user", "content": "x"}
 
-    response = test_client.post("/api/chat", json={"messages": berichten})
+    response = test_client.post("/api/chat", json={"messages": messages})
     assert response.status_code == 413
 
 
@@ -218,22 +218,22 @@ def test_chat_rejects_out_of_range_temperature(test_client: TestClient) -> None:
     assert response.status_code == 422
 
 
-# ---------------------------------------------------------------- SSE-frames
+# ---------------------------------------------------------------- SSE frames
 
 
 def test_sse_frame_escapes_newlines() -> None:
-    frame = _sse("delta", {"text": "regel 1\nregel 2"})
+    frame = _sse("delta", {"text": "line 1\nline 2"})
     assert frame.endswith("\n\n")
     assert "\n\n" not in frame[:-2]
     payload = json.loads(frame.split("data:", 1)[1].strip())
-    assert payload["text"] == "regel 1\nregel 2"
+    assert payload["text"] == "line 1\nline 2"
 
 
-# ---------------------------------------------------------------- SSE-generator
+# ---------------------------------------------------------------- SSE generator
 
 
-class NepProvider:
-    """Provider die vaste chunks teruggeeft, zonder HTTP."""
+class FakeProvider:
+    """Provider that returns fixed chunks, without HTTP."""
 
     name = "test"
     label = "Test"
@@ -241,7 +241,7 @@ class NepProvider:
 
     def __init__(self, *chunks: dict, error: BaseException | None = None) -> None:
         self._chunks = chunks
-        self._fout = error
+        self._error = error
 
     async def list_models(self) -> list[str]:
         return [MODEL]
@@ -249,11 +249,11 @@ class NepProvider:
     async def stream(self, model, messages, *, temperature, max_tokens, timeout):
         for chunk in self._chunks:
             yield chunk
-        if self._fout is not None:
-            raise self._fout
+        if self._error is not None:
+            raise self._error
 
 
-async def _verzamel(gen) -> list[str]:
+async def _collect(gen) -> list[str]:
     return [frame async for frame in gen]
 
 
@@ -272,47 +272,47 @@ def parse_frames(frames: list[str]) -> list[tuple[str, dict]]:
     return events
 
 
-def draai_generator(provider) -> list[tuple[str, dict]]:
-    return parse_frames(asyncio.run(_verzamel(_event_stream(provider, MODEL, [USER], 0.7))))
+def run_generator(provider) -> list[tuple[str, dict]]:
+    return parse_frames(asyncio.run(_collect(_event_stream(provider, MODEL, [USER], 0.7))))
 
 
 def test_event_stream_finishes_without_done_chunk() -> None:
-    events = draai_generator(NepProvider({"text": "Hoi"}))
+    events = run_generator(FakeProvider({"text": "Hi"}))
 
-    assert [soort for soort, _ in events] == ["start", "delta", "done"]
-    assert events[-1][1]["chars"] == 3
+    assert [kind for kind, _ in events] == ["start", "delta", "done"]
+    assert events[-1][1]["chars"] == 2
 
 
 def test_event_stream_catches_unexpected_error() -> None:
-    events = draai_generator(NepProvider(error=RuntimeError("boem")))
+    events = run_generator(FakeProvider(error=RuntimeError("boom")))
 
-    assert [soort for soort, _ in events] == ["start", "error"]
-    assert "boem" in events[-1][1]["message"]
+    assert [kind for kind, _ in events] == ["start", "error"]
+    assert "boom" in events[-1][1]["message"]
 
 
 def test_event_stream_translates_provider_error() -> None:
-    events = draai_generator(NepProvider(error=ProviderError("provider kapot")))
+    events = run_generator(FakeProvider(error=ProviderError("provider broken")))
 
     assert events[-1][0] == "error"
-    assert "provider kapot" in events[-1][1]["message"]
+    assert "provider broken" in events[-1][1]["message"]
 
 
 def test_event_stream_propagates_cancellation() -> None:
     with pytest.raises(asyncio.CancelledError):
-        draai_generator(NepProvider(error=asyncio.CancelledError()))
+        run_generator(FakeProvider(error=asyncio.CancelledError()))
 
 
-# ---------------------------------------------------------------- antwoorden bewaren
+# ---------------------------------------------------------------- saving answers
 
 
-def test_event_stream_saves_stopped_answer(db_fabriek) -> None:
+def test_event_stream_saves_stopped_answer(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
+        async with db_factory() as session:
             conversation = await repository.create_conversation(session)
-            provider = NepProvider({"text": "Half"}, error=asyncio.CancelledError())
+            provider = FakeProvider({"text": "Half"}, error=asyncio.CancelledError())
 
             with pytest.raises(asyncio.CancelledError):
-                await _verzamel(
+                await _collect(
                     _event_stream(
                         provider,
                         MODEL,
@@ -323,20 +323,20 @@ def test_event_stream_saves_stopped_answer(db_fabriek) -> None:
                     )
                 )
 
-            berichten = await repository.list_messages(session, conversation.id)
+            messages = await repository.list_messages(session, conversation.id)
 
-            assert [message.content for message in berichten] == ["Half"]
-            assert berichten[0].stopped is True
+            assert [message.content for message in messages] == ["Half"]
+            assert messages[0].stopped is True
 
     asyncio.run(scenario())
 
 
-def test_event_stream_without_conversation_saves_nothing(db_fabriek) -> None:
+def test_event_stream_without_conversation_saves_nothing(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
-            frames = await _verzamel(
+        async with db_factory() as session:
+            frames = await _collect(
                 _event_stream(
-                    NepProvider({"text": "Hoi"}, {"done": True}),
+                    FakeProvider({"text": "Hi"}, {"done": True}),
                     MODEL,
                     [USER],
                     0.7,
@@ -349,14 +349,14 @@ def test_event_stream_without_conversation_saves_nothing(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_event_stream_saves_no_empty_answer(db_fabriek) -> None:
+def test_event_stream_saves_no_empty_answer(db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
+        async with db_factory() as session:
             conversation = await repository.create_conversation(session)
 
-            frames = await _verzamel(
+            frames = await _collect(
                 _event_stream(
-                    NepProvider(),
+                    FakeProvider(),
                     MODEL,
                     [USER],
                     0.7,
@@ -371,19 +371,19 @@ def test_event_stream_saves_no_empty_answer(db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-def test_event_stream_survives_storage_error(monkeypatch, db_fabriek) -> None:
+def test_event_stream_survives_storage_error(monkeypatch, db_factory) -> None:
     async def scenario() -> None:
-        async with db_fabriek() as session:
+        async with db_factory() as session:
             conversation = await repository.create_conversation(session)
 
-            async def kapot(*args: object, **kwargs: object) -> None:
-                raise RuntimeError("database stuk")
+            async def broken_add_message(*args: object, **kwargs: object) -> None:
+                raise RuntimeError("database broken")
 
-            monkeypatch.setattr("app.repository.add_message", kapot)
+            monkeypatch.setattr("app.repository.add_message", broken_add_message)
 
-            frames = await _verzamel(
+            frames = await _collect(
                 _event_stream(
-                    NepProvider({"text": "Hoi"}, {"done": True}),
+                    FakeProvider({"text": "Hi"}, {"done": True}),
                     MODEL,
                     [USER],
                     0.7,
@@ -397,23 +397,26 @@ def test_event_stream_survives_storage_error(monkeypatch, db_fabriek) -> None:
     asyncio.run(scenario())
 
 
-# ---------------------------------------------------------------- providers en statische frontend
+# ---------------------------------------------------------------- providers and static frontend
 
 
 def test_chat_with_unknown_provider_returns_400(test_client: TestClient) -> None:
     response = test_client.post(
         "/api/chat",
         json={
-            "provider": "bestaat-niet",
-            "messages": [{"role": "user", "content": "Hoi"}],
+            "provider": "does-not-exist",
+            "messages": [{"role": "user", "content": "Hi"}],
         },
     )
 
     assert response.status_code == 400
-    assert "bestaat-niet" in response.json()["detail"]
+    assert "does-not-exist" in response.json()["detail"]
 
 
-def test_root_without_build_points_to_api(test_client: TestClient) -> None:
+def test_root_without_build_points_to_api(test_client: TestClient, monkeypatch, work_dir) -> None:
+    # Independent of whether a local frontend build exists.
+    use_settings(monkeypatch, frontend_dist=work_dir / "no-build")
+
     response = test_client.get("/")
 
     assert response.status_code == 200
@@ -422,26 +425,26 @@ def test_root_without_build_points_to_api(test_client: TestClient) -> None:
     assert "npm run dev" in data["frontend"]
 
 
-def test_root_serves_built_frontend(test_client: TestClient, monkeypatch, werkmap) -> None:
-    dist = werkmap / "dist"
+def test_root_serves_built_frontend(test_client: TestClient, monkeypatch, work_dir) -> None:
+    dist = work_dir / "dist"
     dist.mkdir()
-    (dist / "index.html").write_text("<h1>hoi</h1>", encoding="utf-8")
+    (dist / "index.html").write_text("<h1>hi</h1>", encoding="utf-8")
     use_settings(monkeypatch, frontend_dist=dist)
 
     response = test_client.get("/")
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert "hoi" in response.text
+    assert "hi" in response.text
 
 
-def test_mount_frontend_only_when_directory_exists(werkmap) -> None:
-    andere_app = FastAPI()
-    dist = werkmap / "dist"
+def test_mount_frontend_only_when_directory_exists(work_dir) -> None:
+    other_app = FastAPI()
+    dist = work_dir / "dist"
 
-    assert mount_frontend(andere_app, dist) is False
+    assert mount_frontend(other_app, dist) is False
 
     dist.mkdir()
     (dist / "index.html").write_text("<html></html>", encoding="utf-8")
 
-    assert mount_frontend(andere_app, dist) is True
+    assert mount_frontend(other_app, dist) is True

@@ -1,4 +1,4 @@
-"""Documenten, chunks en bronnen bij antwoorden.
+"""Documents, chunks and sources for answers.
 
 Revision ID: 0003
 Revises: 0002

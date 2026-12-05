@@ -1,7 +1,7 @@
-"""Provider en model per bericht.
+"""Provider and model per message.
 
-Zo is later per antwoord te zien welk model het gaf, en kan een antwoord
-opnieuw gegenereerd worden met een ander model.
+This shows later which model gave each answer, and lets an answer be
+regenerated with another model.
 
 Revision ID: 0002
 Revises: 0001

@@ -36,7 +36,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
         <span className="code-block__lang">{label || 'code'}</span>
         <button type="button" className="code-block__copy" onClick={copy}>
           {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-          <span>{copied ? 'Gekopieerd' : 'Kopiëren'}</span>
+          <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
       <pre ref={ref}>{children}</pre>

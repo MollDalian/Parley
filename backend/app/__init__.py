@@ -1,3 +1,3 @@
-"""Parley-backend (FastAPI + Ollama)."""
+"""Parley backend (FastAPI + Ollama)."""
 
 __version__ = "0.2.0"
