@@ -1905,7 +1905,8 @@ html:not([data-style='line']) .send__label {
    API keys dialog (shell shared with the view dialog)
    ============================================ */
 
-.keys-dialog {
+/* Two classes: the .view-dialog width further down must not win. */
+.view-dialog.keys-dialog {
   width: min(560px, calc(100vw - 24px));
 }
 

@@ -29,6 +29,7 @@ export async function fetchCloudProvider(vendor: CloudVendor, key: string): Prom
   return {
     name: vendor.name,
     label: vendor.label,
+    cloud: true,
     reachable: true,
     models: data.models,
     default_model: data.default_model,
@@ -41,9 +42,28 @@ export function offlineProvider(vendor: CloudVendor, detail: string): ProviderIn
   return {
     name: vendor.name,
     label: vendor.label,
+    cloud: true,
     reachable: false,
     models: [],
     default_model: '',
     detail,
   }
+}
+
+/**
+ * The models for a stored key, or an offline entry with the reason. Null when the
+ * key was removed or replaced while the request was running.
+ */
+export async function loadCloudProvider(
+  vendor: CloudVendor,
+  key: string,
+  currentKey: () => string | undefined,
+): Promise<ProviderInfo | null> {
+  let info: ProviderInfo
+  try {
+    info = await fetchCloudProvider(vendor, key)
+  } catch (error) {
+    info = offlineProvider(vendor, error instanceof Error ? error.message : '')
+  }
+  return currentKey() === key ? info : null
 }

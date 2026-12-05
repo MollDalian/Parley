@@ -19,8 +19,8 @@ import {
 import type { ConversationSummary } from './lib/conversations'
 import { deleteDocument, listDocuments, uploadDocument } from './lib/documents'
 import { loadKeys, removeKey, saveKey } from './lib/keys'
-import { nextSelection, providerForConversation } from './lib/models'
-import { fetchCloudProvider, fetchCloudVendors, offlineProvider } from './lib/providers'
+import { nextSelection, pickModel, providerForConversation } from './lib/models'
+import { fetchCloudProvider, fetchCloudVendors, loadCloudProvider } from './lib/providers'
 import {
   loadLastConversation,
   loadModelChoice,
@@ -99,6 +99,10 @@ export default function App() {
   const atBottomRef = useRef(true)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const providersRef = useRef<ProviderInfo[]>([])
+  const providerRef = useRef(provider)
+  const apiKeysRef = useRef(apiKeys)
+  const vendorsRef = useRef<CloudVendor[]>([])
+  const loadingKeysRef = useRef(new Set<string>())
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -139,29 +143,35 @@ export default function App() {
   }, [checkHealth])
 
   // The vendors that accept a user key, and the models for the keys we have.
-  useEffect(() => {
-    async function load() {
-      const list = await fetchCloudVendors()
-      setVendors(list)
-      const stored = loadKeys()
-      await Promise.all(
-        list.map(async (vendor) => {
-          const key = stored[vendor.name]
-          if (!key) return
-          let info: ProviderInfo
-          try {
-            info = await fetchCloudProvider(vendor, key)
-          } catch (error) {
-            info = offlineProvider(vendor, error instanceof Error ? error.message : '')
-          }
-          setCloud((current) => ({ ...current, [vendor.name]: info }))
-        }),
-      )
+  // Whatever failed earlier is tried again.
+  const loadCloud = useCallback(async () => {
+    if (vendorsRef.current.length === 0) {
+      vendorsRef.current = await fetchCloudVendors()
+      setVendors(vendorsRef.current)
     }
-    load().catch(() => {
+    await Promise.all(
+      vendorsRef.current.map(async (vendor) => {
+        const { name } = vendor
+        const key = apiKeysRef.current[name]
+        const loaded = providersRef.current.some((item) => item.name === name && item.reachable)
+        if (!key || loaded || loadingKeysRef.current.has(name)) return
+        loadingKeysRef.current.add(name)
+        try {
+          const info = await loadCloudProvider(vendor, key, () => apiKeysRef.current[name])
+          if (info) setCloud((current) => ({ ...current, [name]: info }))
+        } finally {
+          loadingKeysRef.current.delete(name)
+        }
+      }),
+    )
+  }, [])
+
+  // At startup, and again after every health check.
+  useEffect(() => {
+    loadCloud().catch(() => {
       /* without the list the app still works with the local providers */
     })
-  }, [])
+  }, [health, loadCloud])
 
   const providers = useMemo(
     () => [...(health?.providers ?? []), ...vendors.flatMap((vendor) => cloud[vendor.name] ?? [])],
@@ -171,6 +181,10 @@ export default function App() {
   useEffect(() => {
     providersRef.current = providers
   }, [providers])
+
+  useEffect(() => {
+    providerRef.current = provider
+  }, [provider])
 
   useEffect(() => {
     if (!health) return
@@ -188,15 +202,27 @@ export default function App() {
     // Only a key that works is stored.
     const info = await fetchCloudProvider(vendor, key)
     saveKey(vendor.name, key, remember)
-    setApiKeys((current) => ({ ...current, [vendor.name]: key }))
+    apiKeysRef.current = { ...apiKeysRef.current, [vendor.name]: key }
+    setApiKeys(apiKeysRef.current)
     setCloud((current) => ({ ...current, [vendor.name]: info }))
+
+    // Adding a key while the selected local provider is down is a request to use it.
+    const selected = providerRef.current
+    const works = providersRef.current.some(
+      (item) => item.name === selected && item.reachable && item.models.length > 0,
+    )
+    if (!works && !(selected in apiKeysRef.current) && info.models.length > 0) {
+      setProvider(vendor.name)
+      setModel(pickModel(info.models, '', info.default_model))
+    }
   }, [])
 
   const forgetKey = useCallback((name: string) => {
     removeKey(name)
     const others = <T,>(current: Record<string, T>): Record<string, T> =>
       Object.fromEntries(Object.entries(current).filter(([vendor]) => vendor !== name))
-    setApiKeys(others)
+    apiKeysRef.current = others(apiKeysRef.current)
+    setApiKeys(apiKeysRef.current)
     setCloud(others)
   }, [])
 
@@ -280,7 +306,8 @@ export default function App() {
       const loaded = detail.messages.map(asChatMessage)
       setMessages(loaded)
       if (detail.model) {
-        const providerName = providerForConversation(loaded, providersRef.current, detail.model)
+        const providerName =
+          detail.provider ?? providerForConversation(loaded, providersRef.current, detail.model)
         if (providerName) setProvider(providerName)
         setModel(detail.model)
       }
@@ -550,7 +577,7 @@ export default function App() {
       setProvider(providerName)
       setModel(chosen)
       if (activeId) {
-        void updateConversation(activeId, { model: chosen }).catch(() => {
+        void updateConversation(activeId, { model: chosen, provider: providerName }).catch(() => {
           /* the conversation keeps its old model; the next turn sets it again */
         })
       }

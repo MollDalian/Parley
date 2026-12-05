@@ -70,15 +70,23 @@ def check_status(response: httpx.Response, api_key: str | None) -> None:
     status = response.status_code
     if status < 400:
         return
-    if status in (401, 403):
+    if status == 401:
         raise ProviderError("The provider rejected the API key.")
     if status == 402:
         raise ProviderError("The credit at the provider has run out.")
-    if status == 429:
-        raise ProviderError("The provider is receiving too many requests; try again later.")
     if status == 404:
         raise ProviderError("The provider does not know this model or route.")
+
     detail = _error_detail(response, api_key)
+    # 403 and 429 have several causes (region, model access, no credit), so the
+    # vendor's explanation is added.
+    explanation = f" The provider says: {detail}" if detail else ""
+    if status == 403:
+        raise ProviderError(f"The provider refused the API key or the request.{explanation}")
+    if status == 429:
+        raise ProviderError(
+            f"The provider is receiving too many requests; try again later.{explanation}"
+        )
     raise ProviderError(f"The provider returned status {status}{f': {detail}' if detail else '.'}")
 
 

@@ -104,7 +104,7 @@ export function ModelMenu({
     onManageKeys()
   }
 
-  if (options.length === 0) {
+  if (options.length === 0 && !providers.some((item) => item.cloud)) {
     return (
       <button type="button" className="model-trigger" onClick={onManageKeys}>
         Add API key
@@ -150,7 +150,9 @@ export function ModelMenu({
 
           {providers.map((item) => {
             const models = item.models.filter((name) => name.toLowerCase().includes(needle))
-            if (models.length === 0) return null
+            // A cloud provider that failed stays visible, so it does not just vanish.
+            const offline = item.cloud && !item.reachable && !needle
+            if (models.length === 0 && !offline) return null
             return (
               <div key={item.name} className="model-menu__group">
                 <span className="model-menu__heading">

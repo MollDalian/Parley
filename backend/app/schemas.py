@@ -18,6 +18,7 @@ class ConversationUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     pinned: bool | None = None
     model: str | None = Field(default=None, max_length=100)
+    provider: str | None = Field(default=None, max_length=50)
 
 
 class Source(BaseModel):
@@ -68,6 +69,7 @@ class ConversationOut(BaseModel):
     id: str
     title: str
     model: str | None
+    provider: str | None
     pinned: bool
     created_at: datetime
     updated_at: datetime
