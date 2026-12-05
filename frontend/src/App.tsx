@@ -586,6 +586,7 @@ export default function App() {
           onPalette={setPalette}
           onExpand={() => setCollapsed(false)}
           onToggleTheme={toggleTheme}
+          onTheme={setTheme}
           onNewChat={newConversation}
           onToggleSidebar={() => setSidebarOpen((open) => !open)}
           hasMessages={messages.length > 0}

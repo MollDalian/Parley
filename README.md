@@ -474,6 +474,8 @@ docs/adr/              # Architecture Decision Records
 - Error messages with a retry option and a clear offline notice.
 - Three styles (Lijn, Salon, Diepzee) and six colour combinations, each in light
   and dark, and a collapsible sidebar. Your choices are saved in the browser.
+- "Weergave" (appearance) opens a dialog with a preview of every style and colour
+  combination.
 - The theme is saved in the browser; the last conversation opens automatically.
 - Model selection in the top bar as soon as there are multiple models.
 - Accessible: keyboard navigation, focus rings, `aria-live` on the message log.
