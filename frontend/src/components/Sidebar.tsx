@@ -1,23 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { exportUrl } from '../lib/conversations'
 import type { ConversationSummary } from '../lib/conversations'
+import { groupConversations } from '../lib/groups'
 import type { DocumentInfo } from '../lib/types'
 import {
   CloseIcon,
+  DotsIcon,
   DownloadIcon,
+  PanelIcon,
   PencilIcon,
   PinIcon,
   PlusIcon,
   SearchIcon,
   TrashIcon,
 } from './icons'
-
-const datumFormatter = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' })
-
-function datum(iso: string): string {
-  const tijd = Date.parse(iso)
-  return Number.isNaN(tijd) ? '' : datumFormatter.format(new Date(tijd))
-}
+import { Logo } from './Logo'
 
 function maat(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -40,6 +37,7 @@ interface SidebarProps {
   onPin: (id: string, pinned: boolean) => void
   onDelete: (id: string) => void
   onClose: () => void
+  onCollapse: () => void
 }
 
 export function Sidebar({
@@ -57,9 +55,11 @@ export function Sidebar({
   onPin,
   onDelete,
   onClose,
+  onCollapse,
 }: SidebarProps) {
   const [bewerkId, setBewerkId] = useState<string | null>(null)
   const [concept, setConcept] = useState('')
+  const [menuId, setMenuId] = useState<string | null>(null)
   const invoerRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -67,6 +67,7 @@ export function Sidebar({
   }, [bewerkId])
 
   function startBewerken(conversation: ConversationSummary) {
+    setMenuId(null)
     setBewerkId(conversation.id)
     setConcept(conversation.title)
   }
@@ -86,6 +87,97 @@ export function Sidebar({
 
   const empty = laden ? 'Laden…' : searchTerm ? 'Niets gevonden.' : 'Nog geen gesprekken.'
 
+  function renderRow(conversation: ConversationSummary) {
+    const menuOpen = menuId === conversation.id
+
+    return (
+      <li
+        key={conversation.id}
+        className={`conversation${conversation.id === activeId ? ' is-active' : ''}`}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setMenuId(null)
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setMenuId(null)
+        }}
+      >
+        <div className="conversation__row">
+          {bewerkId === conversation.id ? (
+            <input
+              ref={invoerRef}
+              className="conversation__input"
+              value={concept}
+              aria-label="Titel wijzigen"
+              onChange={(event) => setConcept(event.target.value)}
+              onBlur={saveTitle}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  saveTitle()
+                }
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  setBewerkId(null)
+                }
+              }}
+            />
+          ) : (
+            <button
+              type="button"
+              className="conversation__button"
+              title={conversation.title}
+              aria-current={conversation.id === activeId ? 'true' : undefined}
+              onClick={() => onSelect(conversation.id)}
+            >
+              {conversation.title}
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon-btn icon-btn--klein conversation__more"
+            aria-expanded={menuOpen}
+            aria-label={`Acties voor ${conversation.title}`}
+            title="Acties"
+            onClick={(event) => {
+              // Safari does not focus a button on click; without focus onBlur never closes.
+              event.currentTarget.focus()
+              setMenuId(menuOpen ? null : conversation.id)
+            }}
+          >
+            <DotsIcon size={15} />
+          </button>
+        </div>
+
+        {menuOpen && (
+          <div className="conversation__menu" onMouseDown={(event) => event.preventDefault()}>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuId(null)
+                onPin(conversation.id, !conversation.pinned)
+              }}
+            >
+              <PinIcon size={14} />
+              <span>{conversation.pinned ? 'Losmaken' : 'Vastpinnen'}</span>
+            </button>
+            <button type="button" onClick={() => startBewerken(conversation)}>
+              <PencilIcon size={14} />
+              <span>Titel wijzigen</span>
+            </button>
+            <a href={exportUrl(conversation.id)} download>
+              <DownloadIcon size={14} />
+              <span>Exporteren als Markdown</span>
+            </a>
+            <button type="button" onClick={() => remove(conversation)}>
+              <TrashIcon size={14} />
+              <span>Verwijderen</span>
+            </button>
+          </div>
+        )}
+      </li>
+    )
+  }
+
   return (
     <>
       {open && (
@@ -99,28 +191,33 @@ export function Sidebar({
 
       <aside className={`sidebar${open ? ' is-open' : ''}`} aria-label="Gesprekken">
         <div className="sidebar__head">
-          <span className="sidebar__heading">Gesprekken</span>
-          <div className="sidebar__buttons">
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={onNewChat}
-              title="Nieuw gesprek"
-              aria-label="Nieuw gesprek"
-            >
-              <PlusIcon size={17} />
-            </button>
-            <button
-              type="button"
-              className="icon-btn sidebar__close"
-              onClick={onClose}
-              title="Zijbalk sluiten"
-              aria-label="Zijbalk sluiten"
-            >
-              <CloseIcon size={17} />
-            </button>
-          </div>
+          <span className="sidebar__brand">
+            <Logo />
+          </span>
+          <button
+            type="button"
+            className="icon-btn sidebar__collapse"
+            onClick={onCollapse}
+            title="Zijbalk inklappen"
+            aria-label="Zijbalk inklappen"
+          >
+            <PanelIcon size={17} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn sidebar__close"
+            onClick={onClose}
+            title="Zijbalk sluiten"
+            aria-label="Zijbalk sluiten"
+          >
+            <CloseIcon size={17} />
+          </button>
         </div>
+
+        <button type="button" className="sidebar__new" onClick={onNewChat}>
+          <PlusIcon size={15} />
+          <span>Nieuw gesprek</span>
+        </button>
 
         <label className="sidebar__search">
           <SearchIcon size={15} />
@@ -133,88 +230,16 @@ export function Sidebar({
           />
         </label>
 
-        <ul className="sidebar__list">
-          {conversations.length === 0 && <li className="sidebar__empty">{empty}</li>}
+        <div className="sidebar__list">
+          {conversations.length === 0 && <p className="sidebar__empty">{empty}</p>}
 
-          {conversations.map((conversation) => (
-            <li
-              key={conversation.id}
-              className={`conversation${conversation.id === activeId ? ' is-active' : ''}`}
-            >
-              {bewerkId === conversation.id ? (
-                <input
-                  ref={invoerRef}
-                  className="conversation__input"
-                  value={concept}
-                  aria-label="Titel wijzigen"
-                  onChange={(event) => setConcept(event.target.value)}
-                  onBlur={saveTitle}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault()
-                      saveTitle()
-                    }
-                    if (event.key === 'Escape') {
-                      event.preventDefault()
-                      setBewerkId(null)
-                    }
-                  }}
-                />
-              ) : (
-                <button
-                  type="button"
-                  className="conversation__button"
-                  onClick={() => onSelect(conversation.id)}
-                >
-                  <span className="conversation__title">{conversation.title}</span>
-                  <span className="conversation__meta">
-                    {conversation.pinned && <PinIcon size={11} />}
-                    {datum(conversation.updated_at)}
-                  </span>
-                </button>
-              )}
-
-              <div className="conversation__actions">
-                <button
-                  type="button"
-                  className="icon-btn icon-btn--klein"
-                  onClick={() => onPin(conversation.id, !conversation.pinned)}
-                  title={conversation.pinned ? 'Losmaken' : 'Vastpinnen'}
-                  aria-label={conversation.pinned ? 'Losmaken' : 'Vastpinnen'}
-                >
-                  <PinIcon size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-btn icon-btn--klein"
-                  onClick={() => startBewerken(conversation)}
-                  title="Titel wijzigen"
-                  aria-label="Titel wijzigen"
-                >
-                  <PencilIcon size={14} />
-                </button>
-                <a
-                  className="icon-btn icon-btn--klein"
-                  href={exportUrl(conversation.id)}
-                  download
-                  title="Exporteren als Markdown"
-                  aria-label="Exporteren als Markdown"
-                >
-                  <DownloadIcon size={14} />
-                </a>
-                <button
-                  type="button"
-                  className="icon-btn icon-btn--klein"
-                  onClick={() => remove(conversation)}
-                  title="Verwijderen"
-                  aria-label="Verwijderen"
-                >
-                  <TrashIcon size={14} />
-                </button>
-              </div>
-            </li>
+          {groupConversations(conversations).map((group) => (
+            <section key={group.label}>
+              <h2 className="sidebar__heading">{group.label}</h2>
+              <ul>{group.conversations.map(renderRow)}</ul>
+            </section>
           ))}
-        </ul>
+        </div>
 
         {documenten.length > 0 && (
           <section className="sidebar__docs" aria-label="Documenten">

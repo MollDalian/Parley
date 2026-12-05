@@ -1,5 +1,6 @@
-import type { HealthInfo, ProviderInfo, Theme } from '../lib/types'
-import { MenuIcon, MoonIcon, PlusIcon, SparkIcon, SunIcon } from './icons'
+import type { HealthInfo, Palette, ProviderInfo, Style, Theme } from '../lib/types'
+import { MenuIcon, MoonIcon, PanelIcon, PlusIcon, SunIcon } from './icons'
+import { ViewMenu } from './ViewMenu'
 
 type Status = {
   tone: 'ok' | 'warn' | 'off' | 'idle'
@@ -48,6 +49,12 @@ interface TopBarProps {
   healthError: string | null
   provider: string
   theme: Theme
+  style: Style
+  title: string
+  onStyle: (style: Style) => void
+  palette: Palette
+  onPalette: (palette: Palette) => void
+  onExpand: () => void
   onToggleTheme: () => void
   onNewChat: () => void
   onToggleSidebar: () => void
@@ -59,6 +66,12 @@ export function TopBar({
   healthError,
   provider,
   theme,
+  style,
+  title,
+  onStyle,
+  palette,
+  onPalette,
+  onExpand,
   onToggleTheme,
   onNewChat,
   onToggleSidebar,
@@ -79,12 +92,19 @@ export function TopBar({
           <MenuIcon size={17} />
         </button>
 
-        <div className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            <SparkIcon size={15} />
-          </span>
-          <span className="brand__name">Chat AI</span>
-        </div>
+        <button
+          type="button"
+          className="icon-btn topbar__expand"
+          onClick={onExpand}
+          title="Zijbalk uitklappen"
+          aria-label="Zijbalk uitklappen"
+        >
+          <PanelIcon size={17} />
+        </button>
+
+        <span className="topbar__title" title={title}>
+          {title}
+        </span>
 
         <div className="topbar__status">
           <span className={`status status--${status.tone}`} title={status.title}>
@@ -94,9 +114,10 @@ export function TopBar({
         </div>
 
         <div className="topbar__actions">
+          <ViewMenu style={style} palette={palette} onStyle={onStyle} onPalette={onPalette} />
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn topbar__new"
             onClick={onNewChat}
             disabled={!hasMessages}
             title="Nieuw gesprek"
