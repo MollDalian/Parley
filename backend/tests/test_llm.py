@@ -24,6 +24,7 @@ def _stream(fake: FakeOllama, *, timeout: float = 5.0):
         MESSAGES,
         temperature=0.7,
         max_tokens=16,
+        num_ctx=2048,
         timeout=timeout,
     )
 
@@ -77,6 +78,14 @@ def test_list_models_sorts_and_filters(fake_ollama: FakeOllama) -> None:
 # ---------------------------------------------------------------- stream_chat
 
 
+def test_stream_chat_sends_history_and_context_window(fake_ollama: FakeOllama) -> None:
+    asyncio.run(_collect(_stream(fake_ollama)))
+
+    assert fake_ollama.last_payload is not None
+    assert fake_ollama.last_payload["messages"] == MESSAGES
+    assert fake_ollama.last_payload["options"]["num_ctx"] == 2048
+
+
 def test_stream_chat_raises_on_server_error(fake_ollama: FakeOllama) -> None:
     fake_ollama.chat_status = 500
 
@@ -125,6 +134,7 @@ def test_stream_chat_reports_connection_error() -> None:
                 MESSAGES,
                 temperature=0.7,
                 max_tokens=16,
+                num_ctx=2048,
                 timeout=2.0,
             )
         )
@@ -144,6 +154,7 @@ def test_stream_chat_reports_missing_model(fake_ollama: FakeOllama) -> None:
                 MESSAGES,
                 temperature=0.7,
                 max_tokens=16,
+                num_ctx=2048,
                 timeout=4.0,
             )
         )

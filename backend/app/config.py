@@ -61,6 +61,9 @@ class Settings:
 
     ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3.2")
+    # Context window in tokens. Ollama's own default (often 4096) silently drops
+    # the oldest messages of a long conversation.
+    ollama_num_ctx: int = _int("OLLAMA_NUM_CTX", 16_384)
     database_url: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./chat.db")
     # Second provider (OpenAI-compatible). Only active when the URL is set.
     openai_base_url: str = os.getenv("OPENAI_BASE_URL", "").rstrip("/")
