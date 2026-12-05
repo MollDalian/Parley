@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ChatMessage } from '../lib/types'
 import { Markdown } from './Markdown'
-import { AlertIcon, CheckIcon, CopyIcon, RefreshIcon, SparkIcon } from './icons'
+import { AlertIcon, CheckIcon, CopyIcon, RefreshIcon } from './icons'
 
 function TypingDots() {
   return (
@@ -46,25 +46,23 @@ export function MessageItem({ message, streaming, onRetry, onRegenerate }: Messa
 
   return (
     <article className={`msg${isUser ? ' msg--user' : ' msg--assistant'}`}>
-      <div className="msg__avatar" aria-hidden="true">
-        {isUser ? 'J' : <SparkIcon size={14} />}
-      </div>
-
       <div className="msg__body">
-        <div className="msg__head">
-          <span className="msg__author">{isUser ? 'Jij' : 'AI'}</span>
-          {message.stopped && <span className="chip">Gestopt</span>}
-          {!isUser && message.model && (
-            <span className="chip chip--model" title={`Model: ${message.model}`}>
-              {message.model}
-            </span>
-          )}
-          {message.error && (
-            <span className="chip chip--error">
-              <AlertIcon size={11} /> Fout
-            </span>
-          )}
-        </div>
+        <span className="sr-only">{isUser ? 'Jij' : 'AI'}</span>
+        {(message.stopped || message.error || (!isUser && message.model)) && (
+          <div className="msg__head">
+            {message.stopped && <span className="chip">Gestopt</span>}
+            {!isUser && message.model && (
+              <span className="chip chip--model" title={`Model: ${message.model}`}>
+                {message.model}
+              </span>
+            )}
+            {message.error && (
+              <span className="chip chip--error">
+                <AlertIcon size={11} /> Fout
+              </span>
+            )}
+          </div>
+        )}
 
         {message.error ? (
           <div className="error-box" role="alert">

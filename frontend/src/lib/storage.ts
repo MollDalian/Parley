@@ -1,7 +1,11 @@
-import type { Theme } from './types'
+import { PALETTES, STYLES } from './styles.ts'
+import type { Palette, Style, Theme } from './types'
 
 const THEME_KEY = 'chatai.theme'
 const LAATSTE_KEY = 'chatai.laatste-gesprek'
+const STYLE_KEY = 'chatai.style'
+const PALETTE_KEY = 'chatai.palette'
+const SIDEBAR_KEY = 'chatai.sidebar'
 
 export function loadTheme(): Theme | null {
   try {
@@ -18,6 +22,52 @@ export function saveTheme(theme: Theme): void {
   } catch {
     /* storage blocked */
   }
+}
+
+/** Reads a stored choice; anything that is not a known option counts as absent. */
+function loadChoice<T extends string>(key: string, options: readonly { id: T }[]): T | null {
+  try {
+    const value = localStorage.getItem(key)
+    return options.find((option) => option.id === value)?.id ?? null
+  } catch {
+    return null
+  }
+}
+
+function store(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    /* storage blocked */
+  }
+}
+
+export function loadStyle(): Style | null {
+  return loadChoice(STYLE_KEY, STYLES)
+}
+
+export function saveStyle(style: Style): void {
+  store(STYLE_KEY, style)
+}
+
+export function loadPalette(): Palette | null {
+  return loadChoice(PALETTE_KEY, PALETTES)
+}
+
+export function savePalette(palette: Palette): void {
+  store(PALETTE_KEY, palette)
+}
+
+export function loadSidebarCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === 'collapsed'
+  } catch {
+    return false
+  }
+}
+
+export function saveSidebarCollapsed(collapsed: boolean): void {
+  store(SIDEBAR_KEY, collapsed ? 'collapsed' : 'open')
 }
 
 export function loadLastConversation(): string | null {
