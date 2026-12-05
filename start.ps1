@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-    Start de Chat AI-app lokaal: Python-backend + Vite-frontend.
+    Start the Parley app locally: Python backend + Vite frontend.
 
 .DESCRIPTION
-    Controleert Python en Node, maakt zo nodig de virtuele omgeving en
-    node_modules aan, waarschuwt als Ollama niet draait en start daarna
-    de servers op de achtergrond. Logs komen in de map .run.
+    Checks Python and Node, creates the virtual environment and node_modules
+    if needed, warns when Ollama is not running and then starts the servers
+    in the background. Logs are written to the .run folder.
 
 .EXAMPLE
     .\start.ps1
@@ -39,41 +39,41 @@ if (-not (Test-Path $runDir)) {
     New-Item -ItemType Directory -Path $runDir | Out-Null
 }
 
-function Write-Stap([string]$tekst) {
+function Write-Step([string]$text) {
     Write-Host ""
-    Write-Host "==> $tekst" -ForegroundColor Cyan
+    Write-Host "==> $text" -ForegroundColor Cyan
 }
 
-function Write-Ok([string]$tekst) {
-    Write-Host "    $tekst" -ForegroundColor Green
+function Write-Ok([string]$text) {
+    Write-Host "    $text" -ForegroundColor Green
 }
 
-function Write-LetOp([string]$tekst) {
-    Write-Host "    $tekst" -ForegroundColor Yellow
+function Write-Attention([string]$text) {
+    Write-Host "    $text" -ForegroundColor Yellow
 }
 
-# Leest de luisterende processen op een poort via netstat (betrouwbaarder
-# dan Get-NetTCPConnection, dat niet overal beschikbaar is).
-function Get-LuisterendePids([int]$poort) {
-    $gevonden = @()
-    foreach ($regel in (netstat -ano -p tcp)) {
-        if ($regel -match ('^\s*TCP\s+\S+:' + $poort + '\s+\S+\s+LISTENING\s+(\d+)\s*$')) {
-            $gevonden += [int]$Matches[1]
+# Reads the processes listening on a port through netstat (more reliable
+# than Get-NetTCPConnection, which is not available everywhere).
+function Get-ListeningPids([int]$port) {
+    $found = @()
+    foreach ($line in (netstat -ano -p tcp)) {
+        if ($line -match ('^\s*TCP\s+\S+:' + $port + '\s+\S+\s+LISTENING\s+(\d+)\s*$')) {
+            $found += [int]$Matches[1]
         }
     }
-    return @($gevonden | Select-Object -Unique)
+    return @($found | Select-Object -Unique)
 }
 
-function Test-PoortBezet([int]$poort) {
-    return (Get-LuisterendePids $poort).Count -gt 0
+function Test-PortInUse([int]$port) {
+    return (Get-ListeningPids $port).Count -gt 0
 }
 
-function Test-TcpPoort([string]$doel, [int]$poort) {
+function Test-TcpPort([string]$target, [int]$port) {
     $client = New-Object System.Net.Sockets.TcpClient
     try {
-        $resultaat = $client.BeginConnect($doel, $poort, $null, $null)
-        if ($resultaat.AsyncWaitHandle.WaitOne(300)) {
-            $client.EndConnect($resultaat)
+        $result = $client.BeginConnect($target, $port, $null, $null)
+        if ($result.AsyncWaitHandle.WaitOne(300)) {
+            $client.EndConnect($result)
             return $true
         }
         return $false
@@ -86,23 +86,23 @@ function Test-TcpPoort([string]$doel, [int]$poort) {
     }
 }
 
-function Show-LogStaart([string]$pad) {
-    if (-not (Test-Path $pad)) {
+function Show-LogTail([string]$path) {
+    if (-not (Test-Path $path)) {
         return
     }
-    $regels = Get-Content $pad -Tail 12 -ErrorAction SilentlyContinue
-    if ($regels) {
-        Write-Host '    Laatste regels uit het logboek:' -ForegroundColor DarkGray
-        foreach ($regel in $regels) {
-            Write-Host "      $regel" -ForegroundColor DarkGray
+    $lines = Get-Content $path -Tail 12 -ErrorAction SilentlyContinue
+    if ($lines) {
+        Write-Host '    Last lines of the log:' -ForegroundColor DarkGray
+        foreach ($line in $lines) {
+            Write-Host "      $line" -ForegroundColor DarkGray
         }
     }
 }
 
-function Test-OllamaDraait {
+function Test-OllamaRunning {
     try {
-        $antwoord = Invoke-WebRequest -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 3 -UseBasicParsing
-        return $antwoord.StatusCode -eq 200
+        $response = Invoke-WebRequest -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 3 -UseBasicParsing
+        return $response.StatusCode -eq 200
     }
     catch {
         return $false
@@ -111,32 +111,32 @@ function Test-OllamaDraait {
 
 # ---------------------------------------------------------------- Python
 
-Write-Stap 'Python controleren'
+Write-Step 'Checking Python'
 $python = Get-Command python -ErrorAction SilentlyContinue
 if (-not $python) {
-    throw 'Python is niet gevonden. Installeer Python 3.10 of nieuwer via https://python.org.'
+    throw 'Python was not found. Install Python 3.10 or newer from https://python.org.'
 }
 Write-Ok (& $python.Source --version)
 
 $venvPython = Join-Path $backend '.venv\Scripts\python.exe'
 if (-not (Test-Path $venvPython)) {
-    Write-Stap 'Virtuele omgeving aanmaken (backend/.venv)'
+    Write-Step 'Creating the virtual environment (backend/.venv)'
     & $python.Source -m venv (Join-Path $backend '.venv')
     if ($LASTEXITCODE -ne 0) {
-        throw 'Kon de virtuele omgeving niet aanmaken. Probeer: python -m venv backend\.venv'
+        throw 'Could not create the virtual environment. Try: python -m venv backend\.venv'
     }
-    Write-Ok 'Aangemaakt'
+    Write-Ok 'Created'
 }
 
 & $venvPython -c "import fastapi, uvicorn, httpx, dotenv" *> $null
 if ($LASTEXITCODE -ne 0) {
-    Write-Stap 'Python-pakketten installeren (eenmalig, kan even duren)'
+    Write-Step 'Installing Python packages (one time, may take a while)'
     & $venvPython -m pip install --quiet --upgrade pip
     & $venvPython -m pip install --quiet -r (Join-Path $backend 'requirements.txt')
     if ($LASTEXITCODE -ne 0) {
-        throw 'Installeren van de Python-pakketten is mislukt.'
+        throw 'Installing the Python packages failed.'
     }
-    Write-Ok 'Klaar'
+    Write-Ok 'Done'
 }
 
 # ---------------------------------------------------------------- Node
@@ -144,85 +144,85 @@ if ($LASTEXITCODE -ne 0) {
 $useFrontend = -not $BackendOnly
 $npm = $null
 if ($useFrontend) {
-    Write-Stap 'Node en frontend controleren'
+    Write-Step 'Checking Node and the frontend'
     $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
     if (-not $npm) {
-        throw 'npm is niet gevonden. Installeer Node.js 22 of nieuwer via https://nodejs.org.'
+        throw 'npm was not found. Install Node.js 22 or newer from https://nodejs.org.'
     }
     Write-Ok (& $npm.Source --version)
 
     if (-not (Test-Path (Join-Path $frontend 'node_modules'))) {
-        Write-Stap 'Frontend-pakketten installeren (eenmalig, kan even duren)'
+        Write-Step 'Installing frontend packages (one time, may take a while)'
         Push-Location $frontend
         try {
             & $npm.Source install --no-audit --no-fund
             if ($LASTEXITCODE -ne 0) {
-                throw 'Installeren van de frontend-pakketten is mislukt.'
+                throw 'Installing the frontend packages failed.'
             }
         }
         finally {
             Pop-Location
         }
-        Write-Ok 'Klaar'
+        Write-Ok 'Done'
     }
 }
 
 # ---------------------------------------------------------------- Ollama
 
-Write-Stap 'Ollama controleren'
-if (Test-OllamaDraait) {
-    Write-Ok 'Ollama is bereikbaar op http://127.0.0.1:11434'
+Write-Step 'Checking Ollama'
+if (Test-OllamaRunning) {
+    Write-Ok 'Ollama is reachable at http://127.0.0.1:11434'
     try {
         $tags = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 3
-        $modellen = @($tags.models | ForEach-Object { $_.name })
-        if ($modellen.Count -eq 0) {
-            Write-LetOp 'Er zijn nog geen modellen. Haal er een op met: ollama pull llama3.2'
+        $models = @($tags.models | ForEach-Object { $_.name })
+        if ($models.Count -eq 0) {
+            Write-Attention 'There are no models yet. Pull one with: ollama pull llama3.2'
         }
         else {
-            Write-Ok ('Modellen: ' + ($modellen -join ', '))
+            Write-Ok ('Models: ' + ($models -join ', '))
         }
     }
     catch {
-        Write-LetOp 'Kon de modellenlijst niet ophalen.'
+        Write-Attention 'Could not fetch the model list.'
     }
 }
 else {
     $ollamaExe = Get-Command ollama -ErrorAction SilentlyContinue
-    $standaardPaden = @(
+    $defaultPaths = @(
         (Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama.exe'),
         (Join-Path $env:PROGRAMFILES 'Ollama\ollama.exe')
     )
-    $geinstalleerd = ($null -ne $ollamaExe) -or (@($standaardPaden | Where-Object { Test-Path $_ }).Count -gt 0)
+    $installed = ($null -ne $ollamaExe) -or (@($defaultPaths | Where-Object { Test-Path $_ }).Count -gt 0)
 
-    if ($geinstalleerd) {
-        Write-LetOp 'Ollama lijkt geïnstalleerd, maar draait niet.'
-        Write-Host '        Start Ollama (het icoon in de systeemvak of `ollama serve`) en daarna:' -ForegroundColor DarkGray
+    if ($installed) {
+        Write-Attention 'Ollama seems to be installed, but is not running.'
+        Write-Host '        Start Ollama (the system tray icon or `ollama serve`) and then:' -ForegroundColor DarkGray
         Write-Host '            ollama pull llama3.2' -ForegroundColor DarkGray
     }
     else {
-        Write-LetOp 'Ollama is niet geïnstalleerd.'
-        Write-Host '        Installeer het met een van deze twee opties:' -ForegroundColor DarkGray
+        Write-Attention 'Ollama is not installed.'
+        Write-Host '        Install it with one of these two options:' -ForegroundColor DarkGray
         Write-Host '            winget install --id Ollama.Ollama -e' -ForegroundColor DarkGray
-        Write-Host '            of https://ollama.com/download' -ForegroundColor DarkGray
-        Write-Host '        Daarna in een nieuw terminalvenster:' -ForegroundColor DarkGray
+        Write-Host '            or https://ollama.com/download' -ForegroundColor DarkGray
+        Write-Host '        Then, in a new terminal window:' -ForegroundColor DarkGray
         Write-Host '            ollama pull llama3.2' -ForegroundColor DarkGray
-        Write-Host '        De app start wel door; zonder model kan hij nog geen antwoorden geven.' -ForegroundColor DarkGray
+        Write-Host '        The app will still start; without a model it cannot answer yet.' -ForegroundColor DarkGray
     }
 }
 
 # ---------------------------------------------------------------- Backend
 
-if (Test-PoortBezet $BackendPort) {
-    throw "Poort $BackendPort is al in gebruik. Stop eerst .\stop.ps1 of kies -BackendPort."
+if (Test-PortInUse $BackendPort) {
+    throw "Port $BackendPort is already in use. Run .\stop.ps1 first or choose -BackendPort."
 }
 
-Write-Stap "Backend starten op http://127.0.0.1:$BackendPort"
+Write-Step "Starting the backend at http://127.0.0.1:$BackendPort"
 $backendLog = Join-Path $runDir 'backend.log'
 $backendErr = Join-Path $runDir 'backend.err.log'
-$stilleInvoer = Join-Path $runDir 'stdin.txt'
+$quietInput = Join-Path $runDir 'stdin.txt'
 Remove-Item $backendLog, $backendErr -ErrorAction SilentlyContinue
-if (-not (Test-Path $stilleInvoer)) {
-    Set-Content -Path $stilleInvoer -Value '' -NoNewline
+if (-not (Test-Path $quietInput)) {
+    Set-Content -Path $quietInput -Value '' -NoNewline
 }
 
 $backendArgs = @(
@@ -231,37 +231,37 @@ $backendArgs = @(
     '--port', "$BackendPort"
 )
 if (-not $NoReload) {
-    # Alleen de app-map volgen: .venv en chat.db hoeven geen herstart te geven.
+    # Only watch the app folder: changes in .venv and chat.db need no restart.
     $backendArgs += '--reload', '--reload-dir', 'app'
 }
 
 $backendProcess = Start-Process -FilePath $venvPython -ArgumentList $backendArgs `
     -WorkingDirectory $backend -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput $backendLog -RedirectStandardError $backendErr `
-    -RedirectStandardInput $stilleInvoer
+    -RedirectStandardInput $quietInput
 
 $backendReady = $false
-for ($poging = 0; $poging -lt 60; $poging++) {
-    if (Test-TcpPoort '127.0.0.1' $BackendPort) {
+for ($attempt = 0; $attempt -lt 60; $attempt++) {
+    if (Test-TcpPort '127.0.0.1' $BackendPort) {
         $backendReady = $true
         break
     }
     Start-Sleep -Milliseconds 500
 }
 
-# Het venv-startproces kan verschillen van het proces dat daadwerkelijk luistert.
+# The venv launcher process can differ from the process that actually listens.
 $backendPid = $backendProcess.Id
 if ($backendReady) {
-    $pids = Get-LuisterendePids $BackendPort
+    $pids = Get-ListeningPids $BackendPort
     if ($pids.Count -gt 0) {
         $backendPid = $pids[0]
     }
-    Write-Ok "Backend draait (pid $backendPid)"
+    Write-Ok "Backend is running (pid $backendPid)"
 }
 else {
-    Write-LetOp 'De backend startte niet.'
-    Show-LogStaart $backendErr
-    Show-LogStaart $backendLog
+    Write-Attention 'The backend did not start.'
+    Show-LogTail $backendErr
+    Show-LogTail $backendLog
 }
 
 # ---------------------------------------------------------------- Frontend
@@ -271,35 +271,35 @@ $frontendPid = $null
 $frontendReady = $false
 
 if ($useFrontend) {
-    if (Test-PoortBezet $FrontendPort) {
-        throw "Poort $FrontendPort is al in gebruik. Stop eerst .\stop.ps1 of kies -FrontendPort."
+    if (Test-PortInUse $FrontendPort) {
+        throw "Port $FrontendPort is already in use. Run .\stop.ps1 first or choose -FrontendPort."
     }
 
-    Write-Stap "Frontend starten op http://localhost:$FrontendPort"
+    Write-Step "Starting the frontend at http://localhost:$FrontendPort"
     $frontendLog = Join-Path $runDir 'frontend.log'
     $frontendErr = Join-Path $runDir 'frontend.err.log'
     Remove-Item $frontendLog, $frontendErr -ErrorAction SilentlyContinue
 
     $frontendArgs = @('run', 'dev', '--', '--port', "$FrontendPort")
-    $vorigeNotifier = $env:npm_config_update_notifier
+    $previousNotifier = $env:npm_config_update_notifier
     $env:npm_config_update_notifier = 'false'
     try {
         $frontendProcess = Start-Process -FilePath $npm.Source -ArgumentList $frontendArgs `
             -WorkingDirectory $frontend -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput $frontendLog -RedirectStandardError $frontendErr `
-            -RedirectStandardInput $stilleInvoer
+            -RedirectStandardInput $quietInput
     }
     finally {
-        if ($null -eq $vorigeNotifier) {
+        if ($null -eq $previousNotifier) {
             Remove-Item Env:\npm_config_update_notifier -ErrorAction SilentlyContinue
         }
         else {
-            $env:npm_config_update_notifier = $vorigeNotifier
+            $env:npm_config_update_notifier = $previousNotifier
         }
     }
 
-    for ($poging = 0; $poging -lt 80; $poging++) {
-        if (Test-TcpPoort '127.0.0.1' $FrontendPort) {
+    for ($attempt = 0; $attempt -lt 80; $attempt++) {
+        if (Test-TcpPort '127.0.0.1' $FrontendPort) {
             $frontendReady = $true
             break
         }
@@ -307,24 +307,24 @@ if ($useFrontend) {
     }
 
     if ($frontendReady) {
-        $pids = Get-LuisterendePids $FrontendPort
+        $pids = Get-ListeningPids $FrontendPort
         $frontendPid = $frontendProcess.Id
         if ($pids.Count -gt 0) {
             $frontendPid = $pids[0]
         }
-        Write-Ok "Frontend draait (pid $frontendPid)"
+        Write-Ok "Frontend is running (pid $frontendPid)"
     }
     else {
-        Write-LetOp 'De frontend startte niet.'
-        Show-LogStaart $frontendErr
-        Show-LogStaart $frontendLog
+        Write-Attention 'The frontend did not start.'
+        Show-LogTail $frontendErr
+        Show-LogTail $frontendLog
     }
 }
 
-# ---------------------------------------------------------------- Afronden
+# ---------------------------------------------------------------- Wrap up
 
 $pids = [ordered]@{
-    gestart  = (Get-Date).ToString('s')
+    started  = (Get-Date).ToString('s')
     backend  = $null
     frontend = $null
 }
@@ -338,20 +338,20 @@ $pids | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $runDir 'pids.jso
 
 Write-Host ""
 if ($backendReady -and (-not $useFrontend -or $frontendReady)) {
-    Write-Host 'De app draait.' -ForegroundColor Green
+    Write-Host 'The app is running.' -ForegroundColor Green
 }
 else {
-    Write-Host 'De app is niet volledig gestart; zie de meldingen hierboven.' -ForegroundColor Yellow
+    Write-Host 'The app did not start completely; see the messages above.' -ForegroundColor Yellow
 }
 
 if ($useFrontend -and $frontendReady) {
-    Write-Host "  App:              http://localhost:$FrontendPort"
+    Write-Host "  App:       http://localhost:$FrontendPort"
 }
 if ($backendReady) {
-    Write-Host "  API-documentatie: http://127.0.0.1:$BackendPort/docs"
+    Write-Host "  API docs:  http://127.0.0.1:$BackendPort/docs"
 }
-Write-Host '  Logboeken:        .run\backend.log en .run\frontend.log'
-Write-Host '  Stoppen:          .\stop.cmd'
+Write-Host '  Logs:      .run\backend.log and .run\frontend.log'
+Write-Host '  Stop:      .\stop.cmd'
 Write-Host ''
 
 if ($useFrontend -and $frontendReady -and -not $NoBrowser) {

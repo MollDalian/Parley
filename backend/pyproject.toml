@@ -2,12 +2,12 @@
 line-length = 100
 target-version = "py310"
 src = ["app", "tests"]
-extend-exclude = ["tests/_werk"]
+extend-exclude = ["tests/_work"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RUF"]
 ignore = [
-    "E501", # regellengte doet de formatter
+    "E501", # line length is handled by the formatter
 ]
 
 [tool.ruff.lint.isort]
@@ -30,7 +30,7 @@ ignore_missing_imports = true
 
 
 [tool.coverage.run]
-# SQLAlchemy's async-laag wisselt van greenlet; zonder deze regel raakt
-# coverage de tel kwijt na een database-await en lijkt code ongedekt.
+# SQLAlchemy's async layer switches greenlets; without this line coverage
+# loses track after a database await and code appears uncovered.
 concurrency = ["greenlet", "thread"]
 source = ["app"]

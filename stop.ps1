@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Stopt de backend en frontend die met start.ps1 zijn gestart.
+    Stop the backend and frontend that were started with start.ps1.
 
 .EXAMPLE
     .\stop.ps1
@@ -17,25 +17,25 @@ $ErrorActionPreference = 'Stop'
 
 $root = $PSScriptRoot
 $runDir = Join-Path $root '.run'
-$pidsPad = Join-Path $runDir 'pids.json'
+$pidsFile = Join-Path $runDir 'pids.json'
 
-function Get-LuisterendePids([int]$poort) {
-    $gevonden = @()
-    foreach ($regel in (netstat -ano -p tcp)) {
-        if ($regel -match ('^\s*TCP\s+\S+:' + $poort + '\s+\S+\s+LISTENING\s+(\d+)\s*$')) {
-            $gevonden += [int]$Matches[1]
+function Get-ListeningPids([int]$port) {
+    $found = @()
+    foreach ($line in (netstat -ano -p tcp)) {
+        if ($line -match ('^\s*TCP\s+\S+:' + $port + '\s+\S+\s+LISTENING\s+(\d+)\s*$')) {
+            $found += [int]$Matches[1]
         }
     }
-    return @($gevonden | Select-Object -Unique)
+    return @($found | Select-Object -Unique)
 }
 
-function Stop-Boom([int]$procesId) {
-    # Eerst taskkill (stopt ook kindprocessen), daarna Stop-Process als
-    # taskkill geweigerd wordt (bijvoorbeeld in een beperkte omgeving).
-    $vorigeVoorkeur = $ErrorActionPreference
+function Stop-Tree([int]$processId) {
+    # First taskkill (also stops child processes), then Stop-Process if
+    # taskkill is refused (for example in a restricted environment).
+    $previousPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        & taskkill /PID $procesId /T /F *> $null
+        & taskkill /PID $processId /T /F *> $null
         if ($LASTEXITCODE -eq 0) {
             return $true
         }
@@ -43,11 +43,11 @@ function Stop-Boom([int]$procesId) {
     catch {
     }
     finally {
-        $ErrorActionPreference = $vorigeVoorkeur
+        $ErrorActionPreference = $previousPreference
     }
 
     try {
-        Stop-Process -Id $procesId -Force -ErrorAction Stop
+        Stop-Process -Id $processId -Force -ErrorAction Stop
         return $true
     }
     catch {
@@ -55,82 +55,82 @@ function Stop-Boom([int]$procesId) {
     }
 }
 
-function Stop-OpPoort([int]$poort) {
-    $aantal = 0
-    foreach ($luisterPid in (Get-LuisterendePids $poort)) {
-        if (Stop-Boom $luisterPid) {
-            $aantal++
+function Stop-OnPort([int]$port) {
+    $count = 0
+    foreach ($listenerPid in (Get-ListeningPids $port)) {
+        if (Stop-Tree $listenerPid) {
+            $count++
         }
     }
-    return $aantal
+    return $count
 }
 
-$onderdelen = @()
+$components = @()
 
-if (Test-Path $pidsPad) {
-    $info = Get-Content $pidsPad -Raw | ConvertFrom-Json
-    foreach ($naam in @('frontend', 'backend')) {
-        $onderdeel = $info.$naam
-        if ($null -ne $onderdeel) {
-            $onderdelen += @{ naam = $naam; pid = $onderdeel.pid; port = $onderdeel.port }
+if (Test-Path $pidsFile) {
+    $info = Get-Content $pidsFile -Raw | ConvertFrom-Json
+    foreach ($name in @('frontend', 'backend')) {
+        $component = $info.$name
+        if ($null -ne $component) {
+            $components += @{ name = $name; pid = $component.pid; port = $component.port }
         }
     }
 }
 else {
-    # Geen administratie: val terug op de standaardpoorten.
-    $onderdelen += @{ naam = 'frontend'; pid = $null; port = 5173 }
-    $onderdelen += @{ naam = 'backend'; pid = $null; port = 8000 }
+    # No record: fall back to the default ports.
+    $components += @{ name = 'frontend'; pid = $null; port = 5173 }
+    $components += @{ name = 'backend'; pid = $null; port = 8000 }
 }
 
-if ($onderdelen.Count -eq 0) {
-    Write-Host 'Er is niets om te stoppen.'
+if ($components.Count -eq 0) {
+    Write-Host 'There is nothing to stop.'
     exit 0
 }
 
-Write-Host 'App stoppen...'
-$totaal = 0
+Write-Host 'Stopping the app...'
+$total = 0
 
-foreach ($onderdeel in $onderdelen) {
-    $gestopt = 0
+foreach ($component in $components) {
+    $stopped = 0
 
-    if ($null -ne $onderdeel.pid) {
-        $proces = Get-Process -Id $onderdeel.pid -ErrorAction SilentlyContinue
-        if ($proces) {
-            if (Stop-Boom $onderdeel.pid) {
-                $gestopt++
+    if ($null -ne $component.pid) {
+        $process = Get-Process -Id $component.pid -ErrorAction SilentlyContinue
+        if ($process) {
+            if (Stop-Tree $component.pid) {
+                $stopped++
             }
         }
     }
 
-    # Resten van hetzelfde onderdeel (bijvoorbeeld een herstart kindproces).
-    $gestopt += Stop-OpPoort $onderdeel.port
+    # Leftovers of the same component (for example a restarted child process).
+    $stopped += Stop-OnPort $component.port
 
-    if ($gestopt -gt 0) {
-        Write-Host "  Gestopt: $($onderdeel.naam) (poort $($onderdeel.port))"
-        $totaal += $gestopt
+    if ($stopped -gt 0) {
+        Write-Host "  Stopped: $($component.name) (port $($component.port))"
+        $total += $stopped
     }
     else {
-        Write-Host "  Niets te stoppen voor $($onderdeel.naam) (poort $($onderdeel.port))"
+        Write-Host "  Nothing to stop for $($component.name) (port $($component.port))"
     }
 }
 
-Remove-Item $pidsPad -ErrorAction SilentlyContinue
+Remove-Item $pidsFile -ErrorAction SilentlyContinue
 
 Write-Host ''
-if ($totaal -gt 0) {
-    Write-Host "Klaar. $totaal proces(sen) gestopt." -ForegroundColor Green
+if ($total -gt 0) {
+    Write-Host "Done. Stopped $total process(es)." -ForegroundColor Green
 }
 else {
-    Write-Host 'Klaar. Er draaide niets meer.'
+    Write-Host 'Done. Nothing was running anymore.'
 }
 
 if ($Logs) {
-    foreach ($naam in @('backend', 'frontend')) {
-        $pad = Join-Path $runDir "$naam.log"
-        if (Test-Path $pad) {
+    foreach ($name in @('backend', 'frontend')) {
+        $logFile = Join-Path $runDir "$name.log"
+        if (Test-Path $logFile) {
             Write-Host ""
-            Write-Host "--- $naam.log (laatste 20 regels) ---" -ForegroundColor Cyan
-            Get-Content $pad -Tail 20 -ErrorAction SilentlyContinue
+            Write-Host "--- $name.log (last 20 lines) ---" -ForegroundColor Cyan
+            Get-Content $logFile -Tail 20 -ErrorAction SilentlyContinue
         }
     }
 }

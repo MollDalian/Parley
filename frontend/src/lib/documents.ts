@@ -1,15 +1,15 @@
 import { ApiError } from './api.ts'
 import type { DocumentInfo } from './types.ts'
 
-async function verzoek<T>(pad: string, opties: RequestInit = {}): Promise<T> {
-  const isFormulier = typeof FormData !== 'undefined' && opties.body instanceof FormData
-  const response = await fetch(pad, {
-    headers: isFormulier ? {} : { 'Content-Type': 'application/json' },
-    ...opties,
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData
+  const response = await fetch(path, {
+    headers: isForm ? {} : { 'Content-Type': 'application/json' },
+    ...options,
   })
 
   if (!response.ok) {
-    let detail = `Server gaf status ${response.status}.`
+    let detail = `The server returned status ${response.status}.`
     try {
       const data = (await response.json()) as { detail?: string }
       if (typeof data.detail === 'string') detail = data.detail
@@ -24,15 +24,15 @@ async function verzoek<T>(pad: string, opties: RequestInit = {}): Promise<T> {
 }
 
 export function listDocuments(): Promise<DocumentInfo[]> {
-  return verzoek<DocumentInfo[]>('/api/documents')
+  return request<DocumentInfo[]>('/api/documents')
 }
 
 export function uploadDocument(file: File): Promise<DocumentInfo> {
-  const formulier = new FormData()
-  formulier.append('file', file)
-  return verzoek<DocumentInfo>('/api/documents', { method: 'POST', body: formulier })
+  const form = new FormData()
+  form.append('file', file)
+  return request<DocumentInfo>('/api/documents', { method: 'POST', body: form })
 }
 
 export function deleteDocument(id: string): Promise<void> {
-  return verzoek<void>(`/api/documents/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  return request<void>(`/api/documents/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

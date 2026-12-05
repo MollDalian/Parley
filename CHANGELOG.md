@@ -1,135 +1,152 @@
 # Changelog
 
-Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
-[Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versienummering volgens
-[Semantic Versioning](https://semver.org/lang/nl/).
+All notable changes to this project. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
+follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
 ### Added
 
-- "Weergave" opent een venster met voorbeelden van elke stijl en kleurcombinatie.
-- Zes kleurcombinaties, los van de stijl te kiezen onder "Weergave".
-- De app heet nu **Parley** en heeft een eigen logo in zijbalk en browsertab.
-- **Drie stijlen** (Lijn, Salon, Diepzee), elk licht en donker, met een kiezer in
-  de topbar. Lettertypes worden meegebundeld.
-- Inklapbare zijbalk, gesprekken gegroepeerd op datum en acties achter een menu.
-- De titel van het open gesprek staat in de topbar.
-- **OCR voor scans**: een PDF zonder tekstlaag wordt gerenderd met pypdfium2 en
-  gelezen met Tesseract, met een duidelijke melding als Tesseract ontbreekt.
+- "Appearance" opens a window with a preview of every style and colour scheme.
+- Six colour schemes, selectable under "Appearance" independently of the style.
+- The app is now called **Parley** and has its own logo in the sidebar and browser
+  tab.
+- **Three styles** (Line, Salon, Deep sea), each in light and dark, with a picker
+  in the top bar. Fonts are bundled.
+- Collapsible sidebar, conversations grouped by date and actions behind a menu.
+- The title of the open conversation is shown in the top bar.
+- **OCR for scans**: a PDF without a text layer is rendered with pypdfium2 and read
+  with Tesseract, with a clear message when Tesseract is missing.
 
-- **RAG-evaluatie**: een vaste set van zes documenten en zestien vragen met
-  recall@k en MRR (`app/eval_rag.py`, `scripts/eval_rag.py`). Gemeten stand:
-  recall@4 100%, MRR 0,94.
+- **RAG evaluation**: a fixed set of six documents and sixteen questions with
+  recall@k and MRR (`backend/app/eval_rag.py`, `backend/scripts/eval_rag.py`).
+  Measured: recall@4 100%, MRR 0.97.
 
-- **Documenten-chat (RAG)**: `.txt`, `.md` en `.pdf` uploaden (multipart), chunking, embeddings via
-  Ollama, retrieval met cosine-similariteit en bronnen bij elk antwoord
-  (`POST /api/documents`, `use_documents` in `/api/chat`); documenten zijn in de
-  zijbalk te beheren.
-- **Alembic-migraties** (`backend/migrations/`): het schema wordt bij het starten
-  bijgewerkt in plaats van met `create_all`.
-- **Model per antwoord** — elk assistant-bericht bewaart provider en model, en de
-  UI toont dat als chip.
-- **Opnieuw genereren** — vervangt het laatste antwoord; de backend verwijdert
-  daarvoor het oude antwoord in plaats van er een toe te voegen.
-- **Provider-abstractie**: `LLMProvider` met een Ollama- en een
-  OpenAI-compatibele implementatie (LM Studio, vLLM, OpenRouter, Groq), elk met
-  genormaliseerde stream-chunks.
-- **Modelselector** gegroepeerd per provider in de topbar, met "(offline)" voor
-  providers die niet bereikbaar zijn.
-- `/api/health` en `/api/models` melden per provider wat er bereikbaar is;
-  `/api/chat` accepteert een optionele `provider`.
-- Foutnormalisatie: ongeldige sleutel, rate limit, onbekend model en timeouts
-  worden begrijpelijke meldingen.
-- Gesprekken worden in SQLite bewaard (SQLAlchemy 2.0 async): aanmaken, een lijst
-  met zoekterm, detail met berichten, hernoemen, vastpinnen, soft delete en export
-  naar Markdown of JSON.
-- `POST /api/chat` accepteert een `conversation_id` en bewaart dan het nieuwe
-  bericht en het antwoord; de titel komt automatisch uit het eerste bericht.
-- **Zijbalk** met gesprekken: zoeken, hernoemen, vastpinnen, verwijderen,
-  exporteren als Markdown en een knop voor een nieuw gesprek.
-- Het laatst geopende gesprek opent automatisch; thema blijft lokaal bewaard.
-- Tests: 107 backend-tests en 34 frontend-tests, 100% backenddekking.
+- **Chat with documents (RAG)**: upload `.txt`, `.md` and `.pdf` (multipart),
+  chunking, embeddings through Ollama, retrieval with cosine similarity and sources
+  with every answer (`POST /api/documents`, `use_documents` in `/api/chat`);
+  documents can be managed in the sidebar.
+- **Alembic migrations** (`backend/migrations/`): the schema is updated on startup
+  instead of being created with `create_all`.
+- **Model per answer** — every assistant message stores its provider and model, and
+  the UI shows that as a chip.
+- **Regenerate** — replaces the last answer; the backend deletes the old answer
+  instead of adding one.
+- **Provider abstraction**: `LLMProvider` with an Ollama and an OpenAI-compatible
+  implementation (LM Studio, vLLM, OpenRouter, Groq), each with normalised stream
+  chunks.
+- **Model selector** grouped by provider in the top bar, with "(offline)" for
+  providers that cannot be reached.
+- `/api/health` and `/api/models` report per provider what is reachable;
+  `/api/chat` accepts an optional `provider`.
+- Error normalisation: invalid key, rate limit, unknown model and timeouts become
+  understandable messages.
+- Conversations are stored in SQLite (SQLAlchemy 2.0 async): create, a list with a
+  search term, detail with messages, rename, pin, soft delete and export to
+  Markdown or JSON.
+- `POST /api/chat` accepts a `conversation_id` and then stores the new message and
+  the answer; the title is taken from the first message automatically.
+- **Sidebar** with conversations: search, rename, pin, delete, export as Markdown
+  and a button for a new chat.
+- The most recently opened conversation opens automatically; the theme is still
+  stored locally.
+- Tests: 107 backend tests and 34 frontend tests, 100% backend coverage.
 
 ### Changed
 
-- De stream van een provider levert `{"text": ...}` en `{"done": ...}` in plaats
-  van Ollama's NDJSON; de conversielaag zit in de provider.
-- Nieuwe instellingen `DATABASE_URL` en `OPENAI_*`; Docker bewaart de database in
-  een volume.
-- Coverage meet nu ook code na een database-await (`concurrency = greenlet`).
+- The interface, the code and the documentation are now in English.
+- The API query parameters `limiet` and `formaat` are now `limit` and `format`.
+- The project identifier is now `parley` instead of `chat-ai` (Docker Compose
+  project and image, Render service, CI image tags). The Compose data volume is
+  therefore now `parley_chat-data`. To keep data from an earlier Compose setup,
+  stop the old one (`docker compose -p chat-ai down`) and, before starting the new
+  one, copy the volume:
+  `docker run --rm -v chat-ai_chat-data:/from -v parley_chat-data:/to alpine cp -a /from/. /to/`.
+- A provider stream yields `{"text": ...}` and `{"done": ...}` instead of Ollama's
+  NDJSON; the conversion layer lives in the provider.
+- New settings `DATABASE_URL` and `OPENAI_*`; Docker keeps the database in a
+  volume.
+- Coverage now also measures code after a database await
+  (`concurrency = greenlet`).
+
+### Removed
+
+- The old WebSocket exercise (`server.js`, `public/`, `utils/`).
 
 ### Added
 
-- Rate limiting per IP op `/api/chat` (`RATE_LIMIT_PER_MINUTE`, standaard 20),
-  met `429` en `Retry-After`.
-- Beveiligingsheaders op elke respons (nosniff, geen referrer, geen framing,
-  beperkende `Permissions-Policy`).
-- `render.yaml` als deploy-blueprint voor een publieke demo met een
-  OpenAI-compatibele provider.
+- Rate limiting per IP on `/api/chat` (`RATE_LIMIT_PER_MINUTE`, default 20), with
+  `429` and `Retry-After`.
+- Security headers on every response (nosniff, no referrer, no framing, a
+  restrictive `Permissions-Policy`).
+- `render.yaml` as a deployment blueprint for a public demo with an
+  OpenAI-compatible provider.
 
 ### Changed
 
-- Uploads tot 25 MB worden geaccepteerd; te lange tekst wordt afgekapt op
-  `MAX_DOCUMENT_CHARS` in plaats van het bestand te weigeren, met een
-  `truncated`-vlag en "ingekort" in de zijbalk.
-- Embeddings gaan in porties van 32 naar Ollama, zodat grote documenten niet
-  meer op een 503 stuklopen.
+- Uploads up to 25 MB are accepted; text that is too long is truncated at
+  `MAX_DOCUMENT_CHARS` instead of rejecting the file, with a `truncated` flag and a
+  "truncated" label in the sidebar.
+- Embeddings are sent to Ollama in batches of 32, so large documents no longer
+  fail with a 503.
 
 ### Fixed
 
-- Documenten blijven na het herladen van de pagina zichtbaar in de zijbalk.
+- Documents remain visible in the sidebar after reloading the page.
 
-- Een PDF die alleen afbeeldingen bevat (een scan) of met een wachtwoord beveiligd
-  is, geeft nu een gerichte melding in plaats van "geen leesbare tekst".
+- A PDF that contains only images (a scan) or is password-protected now gives a
+  specific message instead of "no readable text".
 
 ### Fixed
 
-- Een gestopt of afgebroken antwoord wordt nu bewaard met een `stopped`-markering;
-  voorheen ging het deelantwoord verloren. De opslag is afgeschermd tegen de
-  annulering, en het wisselen van gesprek stopt de lopende generatie netjes.
+- A stopped or interrupted answer is now stored with a `stopped` marker; previously
+  the partial answer was lost. Saving is shielded from the cancellation, and
+  switching conversations stops the running generation cleanly.
 
 ## [0.2.0] - 2026-12-04
 
-Fase 0 van de roadmap: het kwaliteitsfundament.
+The quality foundation.
 
 ### Added
 
-- `ruff` (lint en formattering) en `mypy --strict` voor de backend, met
-  configuratie in `backend/pyproject.toml`.
-- ESLint 9 en Prettier voor de frontend, met `lint`, `format` en `typecheck`-scripts.
-- `scripts/check.py`: één ingang voor alle checks, met `fix` voor automatische
-  correcties.
-- pre-commit hooks: ruff, mypy, ESLint, Prettier en tsc bij elke commit, pytest bij
-  elke push. Opslag in `.git/pre-commit-store` via `scripts/install_hooks.py`.
-- GitHub Actions-workflow met backend-matrix (Python 3.12 en 3.13), frontend-job en
-  een Docker-job die de image bouwt en een smoke test doet.
-- Multi-stage `Dockerfile`, `docker-compose.yml` en `.dockerignore`.
+- `ruff` (linting and formatting) and `mypy --strict` for the backend, configured
+  in `backend/pyproject.toml`.
+- ESLint 9 and Prettier for the frontend, with `lint`, `format` and `typecheck`
+  scripts.
+- `scripts/check.py`: a single entry point for all checks, with `fix` for automatic
+  corrections.
+- pre-commit hooks: ruff, mypy, ESLint, Prettier and tsc on every commit, pytest on
+  every push. Store in `.git/pre-commit-store` through `scripts/install_hooks.py`.
+- GitHub Actions workflow with a backend matrix (Python 3.12 and 3.13), a frontend
+  job and a Docker job that builds the image and runs a smoke test.
+- Multi-stage `Dockerfile`, `docker-compose.yml` and `.dockerignore`.
 - Architecture Decision Records in `docs/adr/`.
-- `LICENSE` (MIT), `SECURITY.md`, `CHANGELOG.md` en Dependabot-configuratie.
+- `LICENSE` (MIT), `SECURITY.md`, `CHANGELOG.md` and Dependabot configuration.
 
 ### Changed
 
-- mypy vastgezet op 1.18: versie 2.x leunt op de native `librt`-module, die in
-  sommige beveiligde Windows-omgevingen geblokkeerd is.
-- README uitgebreid met kwaliteit, Docker en probleemoplossing.
+- mypy pinned to 1.18: version 2.x relies on the native `librt` module, which is
+  blocked in some locked-down Windows environments.
+- README extended with quality, Docker and troubleshooting.
 
 ## [0.1.0] - 2026-12-03
 
-Eerste werkende versie.
+First working version.
 
 ### Added
 
-- FastAPI-backend die Ollama's NDJSON-stream omzet naar Server-Sent Events, met
-  `/api/chat`, `/api/health` en `/api/models`.
-- React-frontend met streaming antwoorden, stop-knop, markdown, codeblokken,
-  licht/donker thema en modelkeuze.
-- Invoervalidatie, timeouts en nette foutmeldingen bij een ontbrekend model of een
-  onbereikbare Ollama.
-- Tests: 49 pytest-tests met 100% dekking (regels en branches) en 23 frontend-tests.
-- Start- en stopscripts voor Windows.
+- FastAPI backend that turns Ollama's NDJSON stream into Server-Sent Events, with
+  `/api/chat`, `/api/health` and `/api/models`.
+- React frontend with streaming answers, stop button, markdown, code blocks,
+  light/dark theme and model choice.
+- Input validation, timeouts and clear error messages for a missing model or an
+  unreachable Ollama.
+- Tests: 49 pytest tests with 100% coverage (lines and branches) and 23 frontend
+  tests.
+- Start and stop scripts for Windows.
 
 ### Fixed
 
-- Modelnamen met een tag (`llama3.2:latest`) werden als ontbrekend gezien; de
-  controle vergelijkt nu ook zonder tag.
+- Model names with a tag (`llama3.2:latest`) were seen as missing; the check now
+  also compares without the tag.

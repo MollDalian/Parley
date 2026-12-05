@@ -1,54 +1,39 @@
-# Bijdragen
+# Contributing
 
-## Taal
+## Language
 
-De scheiding is bewust:
+Everything in this repository is written in **English**: code (identifiers,
+comments, docstrings and test names), the user interface, documentation and commit
+messages. Write commit messages in the present tense.
 
-- **Code in het Engels** — identifiers, comments, docstrings en testnamen.
-- **Gebruikersinterface in het Nederlands** — alle tekst die de gebruiker ziet.
-- **README in het Engels** — de ingang van het project.
-- **Overige documentatie in het Nederlands** — ADRs, CHANGELOG en ROADMAP.
-- **Commit-boodschappen in het Nederlands**, in de tegenwoordige tijd.
-
-Een nieuwe foutmelding voor de gebruiker is dus Nederlands; de variabele die hem
-draagt is Engels.
-
-```ts
-// Goed
-const conversationTitle = titleForMessage(content)
-
-// Niet
-const gesprekTitel = titelVoorBericht(inhoud)
-```
-
-## Lokaal draaien
+## Running locally
 
 ```powershell
-.\start.cmd        # backend + frontend, Ollama moet draaien
+.\start.cmd        # backend + frontend; Ollama must be running
 .\stop.cmd
 ```
 
 ## CI
 
-De workflow draait **alleen op pull requests** en op handmatige start
-(Actions → CI → Run workflow). Een push naar `main` kost dus geen
-CI-minuten. Zolang een PR open staat, draait CI wel bij elke nieuwe push
-naar die branch — dat is het `synchronize`-event van de PR.
+The workflow runs on pull requests, on pushes to `main` and on manual start
+(Actions → CI → Run workflow). While a PR is open, CI runs again on every new
+push to that branch.
 
-## Kwaliteit
+## Quality
 
-Alles wat CI doet, kan lokaal met één commando:
+Everything CI checks, apart from the frontend tests and build and the Docker smoke
+test, can be run locally with one command:
 
 ```powershell
-python scripts\check.py          # alles
-python scripts\check.py --fix    # formatteren en autofixes
+python scripts\check.py          # all checks
+python scripts\check.py fix      # format and apply autofixes
 ```
 
-Dat draait ruff, mypy, pytest (met 100% dekkingseis), eslint, prettier en tsc.
-De pre-commit hooks gebruiken hetzelfde script.
+That runs ruff, mypy, pytest (with a 100% coverage requirement), eslint, prettier
+and tsc. The pre-commit hooks use the same script.
 
 ## Tests
 
-- Backend: `pytest`, met een nep-Ollama; geen draaiende server nodig.
-- Frontend: `node --test`, zonder browser.
-- Dekking moet op 100% blijven; nieuwe code zonder test faalt dus.
+- Backend: `pytest`, with a fake Ollama; no running server needed.
+- Frontend: `npm test` in `frontend/` (`node --test`), without a browser.
+- Backend coverage must stay at 100%, so new code without a test fails.

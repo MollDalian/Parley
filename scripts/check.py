@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Draait de kwaliteitschecks met de juiste interpreters.
+"""Run the quality checks with the right interpreters.
 
-Gebruik:
-    python scripts/check.py                 # alle checks
-    python scripts/check.py ruff mypy       # losse stappen
-    python scripts/check.py fix             # automatisch formatteren en fixen
+Usage:
+    python scripts/check.py                 # all checks
+    python scripts/check.py ruff mypy       # individual steps
+    python scripts/check.py fix             # format and fix automatically
 
-Stappen: ruff, format, mypy, pytest, eslint, prettier, tsc, fix
+Steps: ruff, format, mypy, pytest, eslint, prettier, tsc, fix
 
-Het script zoekt zelf de virtuele omgeving en Node op, zodat het ook werkt
-zonder dat de omgeving geactiveerd is (pre-commit, CI, losse terminal).
+The script locates the virtual environment and Node itself, so it also works
+without an activated environment (pre-commit, CI, a plain terminal).
 """
 
 from __future__ import annotations
@@ -23,63 +23,63 @@ ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
 
-STAPPEN = ("ruff", "format", "mypy", "pytest", "eslint", "prettier", "tsc")
+STEPS = ("ruff", "format", "mypy", "pytest", "eslint", "prettier", "tsc")
 
 
 def venv_python() -> Path:
-    for kandidaat in (BACKEND / ".venv/Scripts/python.exe", BACKEND / ".venv/bin/python"):
-        if kandidaat.exists():
-            return kandidaat
+    for candidate in (BACKEND / ".venv/Scripts/python.exe", BACKEND / ".venv/bin/python"):
+        if candidate.exists():
+            return candidate
     raise SystemExit(
-        "Geen virtuele omgeving gevonden. Maak er een:\n"
+        "No virtual environment found. Create one:\n"
         "  python -m venv backend/.venv\n"
         "  backend/.venv/Scripts/python.exe -m pip install -r backend/requirements-dev.txt"
     )
 
 
 def ruff_binary() -> Path:
-    for kandidaat in (BACKEND / ".venv/Scripts/ruff.exe", BACKEND / ".venv/bin/ruff"):
-        if kandidaat.exists():
-            return kandidaat
-    gevonden = shutil.which("ruff")
-    if gevonden:
-        return Path(gevonden)
-    raise SystemExit("ruff niet gevonden; installeer backend/requirements-dev.txt")
+    for candidate in (BACKEND / ".venv/Scripts/ruff.exe", BACKEND / ".venv/bin/ruff"):
+        if candidate.exists():
+            return candidate
+    found = shutil.which("ruff")
+    if found:
+        return Path(found)
+    raise SystemExit("ruff not found; install backend/requirements-dev.txt")
 
 
 def node_binary() -> str:
-    gevonden = shutil.which("node")
-    if not gevonden:
-        raise SystemExit("Node.js niet gevonden; installeer Node 22 of nieuwer.")
-    return gevonden
+    found = shutil.which("node")
+    if not found:
+        raise SystemExit("Node.js not found; install Node 22 or newer.")
+    return found
 
 
-def node_tool(pad: str) -> list[str]:
-    bestand = FRONTEND / pad
-    if not bestand.exists():
-        raise SystemExit(f"{bestand} ontbreekt; voer eerst `npm install` uit in frontend/.")
-    return [node_binary(), str(bestand)]
+def node_tool(path: str) -> list[str]:
+    tool = FRONTEND / path
+    if not tool.exists():
+        raise SystemExit(f"{tool} is missing; run `npm install` in frontend/ first.")
+    return [node_binary(), str(tool)]
 
 
-def opdracht(stap: str) -> tuple[list[str], Path]:
-    if stap == "ruff":
+def command(step: str) -> tuple[list[str], Path]:
+    if step == "ruff":
         return ([str(ruff_binary()), "check", "app", "tests"], BACKEND)
-    if stap == "format":
+    if step == "format":
         return ([str(ruff_binary()), "format", "--check", "app", "tests"], BACKEND)
-    if stap == "mypy":
+    if step == "mypy":
         return ([str(venv_python()), "-m", "mypy"], BACKEND)
-    if stap == "pytest":
+    if step == "pytest":
         return ([str(venv_python()), "-m", "pytest"], BACKEND)
-    if stap == "eslint":
+    if step == "eslint":
         return ([*node_tool("node_modules/eslint/bin/eslint.js"), "."], FRONTEND)
-    if stap == "prettier":
+    if step == "prettier":
         return ([*node_tool("node_modules/prettier/bin/prettier.cjs"), "--check", "."], FRONTEND)
-    if stap == "tsc":
+    if step == "tsc":
         return ([*node_tool("node_modules/typescript/bin/tsc"), "--noEmit"], FRONTEND)
-    raise SystemExit(f"Onbekende stap '{stap}'. Kies uit: {', '.join(STAPPEN)} of fix.")
+    raise SystemExit(f"Unknown step '{step}'. Choose from: {', '.join(STEPS)} or fix.")
 
 
-def fix_opdrachten() -> list[tuple[list[str], Path]]:
+def fix_commands() -> list[tuple[list[str], Path]]:
     return [
         ([str(ruff_binary()), "check", "--fix", "app", "tests"], BACKEND),
         ([str(ruff_binary()), "format", "app", "tests"], BACKEND),
@@ -88,37 +88,37 @@ def fix_opdrachten() -> list[tuple[list[str], Path]]:
     ]
 
 
-def draai(cmd: list[str], cwd: Path) -> int:
+def run(cmd: list[str], cwd: Path) -> int:
     print(f"\n> {' '.join(cmd)}", flush=True)
     print(f"  in {cwd.relative_to(ROOT) or '.'}", flush=True)
     try:
         return subprocess.run(cmd, cwd=cwd, check=False).returncode
-    except FileNotFoundError as fout:
-        print(f"  kon {cmd[0]} niet starten: {fout}", file=sys.stderr, flush=True)
+    except FileNotFoundError as error:
+        print(f"  could not start {cmd[0]}: {error}", file=sys.stderr, flush=True)
         return 127
 
 
 def main(argv: list[str]) -> int:
-    gekozen = argv or list(STAPPEN)
+    selected = argv or list(STEPS)
 
-    if gekozen == ["fix"]:
-        for cmd, cwd in fix_opdrachten():
-            if draai(cmd, cwd) != 0:
+    if selected == ["fix"]:
+        for cmd, cwd in fix_commands():
+            if run(cmd, cwd) != 0:
                 return 1
-        print("\nAutomatische fixes klaar; controleer het resultaat met `python scripts/check.py`.")
+        print("\nAutomatic fixes done; check the result with `python scripts/check.py`.")
         return 0
 
-    onbekend = [stap for stap in gekozen if stap not in STAPPEN]
-    if onbekend:
-        raise SystemExit(f"Onbekende stap(pen): {', '.join(onbekend)}")
+    unknown = [step for step in selected if step not in STEPS]
+    if unknown:
+        raise SystemExit(f"Unknown step(s): {', '.join(unknown)}")
 
-    mislukt = [stap for stap in gekozen if draai(*opdracht(stap)) != 0]
+    failed = [step for step in selected if run(*command(step)) != 0]
 
     print()
-    if mislukt:
-        print(f"Mislukt: {', '.join(mislukt)}", file=sys.stderr)
+    if failed:
+        print(f"Failed: {', '.join(failed)}", file=sys.stderr)
         return 1
-    print(f"Alles groen ({len(gekozen)} check{'s' if len(gekozen) > 1 else ''}).")
+    print(f"All green ({len(selected)} check{'s' if len(selected) > 1 else ''}).")
     return 0
 
 

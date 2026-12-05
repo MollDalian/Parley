@@ -6,7 +6,7 @@ import { ApiError } from '../src/lib/api.ts'
 
 const DOCUMENT = {
   id: 'd1',
-  name: 'notitie.txt',
+  name: 'note.txt',
   size: 12,
   truncated: false,
   created_at: '2026-12-04T10:00:00Z',
@@ -19,25 +19,25 @@ function stub(response: Response) {
 test('listDocuments fetches the documents', async (t) => {
   t.mock.method(globalThis, 'fetch', stub(Response.json([DOCUMENT])))
 
-  const documenten = await listDocuments()
+  const documents = await listDocuments()
 
-  assert.equal(documenten.length, 1)
-  assert.equal(documenten[0].name, 'notitie.txt')
+  assert.equal(documents.length, 1)
+  assert.equal(documents[0].name, 'note.txt')
 })
 
 test('uploadDocument sends the file as FormData', async (t) => {
-  let verstuurd: RequestInit | undefined
+  let sent: RequestInit | undefined
   t.mock.method(globalThis, 'fetch', async (_url: string, init?: RequestInit) => {
-    verstuurd = init
+    sent = init
     return Response.json(DOCUMENT, { status: 201 })
   })
 
-  const bestand = new File(['hallo wereld'], 'notitie.txt', { type: 'text/plain' })
-  const document = await uploadDocument(bestand)
+  const file = new File(['hello world'], 'note.txt', { type: 'text/plain' })
+  const document = await uploadDocument(file)
 
   assert.equal(document.id, 'd1')
-  assert.ok(verstuurd?.body instanceof FormData)
-  assert.equal((verstuurd?.body as FormData).get('file'), bestand)
+  assert.ok(sent?.body instanceof FormData)
+  assert.equal((sent?.body as FormData).get('file'), file)
 })
 
 test('deleteDocument accepts an empty 204', async (t) => {
@@ -50,12 +50,12 @@ test('errors become an ApiError with the server message', async (t) => {
   t.mock.method(
     globalThis,
     'fetch',
-    stub(Response.json({ detail: 'Embedding-model ontbreekt' }, { status: 503 })),
+    stub(Response.json({ detail: 'Embedding model missing' }, { status: 503 })),
   )
 
-  await assert.rejects(uploadDocument(new File(['tekst'], 'x.txt')), (error: unknown) => {
+  await assert.rejects(uploadDocument(new File(['text'], 'x.txt')), (error: unknown) => {
     assert.ok(error instanceof ApiError)
-    assert.equal(error.message, 'Embedding-model ontbreekt')
+    assert.equal(error.message, 'Embedding model missing')
     return true
   })
 })

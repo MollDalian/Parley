@@ -51,15 +51,15 @@ class MessageOut(BaseModel):
 
     @field_validator("sources", mode="before")
     @classmethod
-    def _sources_from_json(cls, waarde: object) -> object:
-        if waarde is None:
+    def _sources_from_json(cls, value: object) -> object:
+        if value is None:
             return []
-        if isinstance(waarde, str):
+        if isinstance(value, str):
             try:
-                return json.loads(waarde)
+                return json.loads(value)
             except ValueError:
                 return []
-        return waarde
+        return value
 
 
 class ConversationOut(BaseModel):

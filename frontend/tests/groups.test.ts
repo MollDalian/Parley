@@ -24,10 +24,10 @@ test('conversations are grouped by date, pinned first', () => {
   assert.deepEqual(
     groups.map((group) => [group.label, group.conversations.map((item) => item.id)]),
     [
-      ['Vastgepind', ['pin']],
-      ['Vandaag', ['now']],
-      ['Afgelopen 7 dagen', ['week']],
-      ['Ouder', ['old']],
+      ['Pinned', ['pin']],
+      ['Today', ['now']],
+      ['Previous 7 days', ['week']],
+      ['Older', ['old']],
     ],
   )
 })
@@ -36,6 +36,6 @@ test('empty groups are left out', () => {
   assert.deepEqual(groupConversations([], now), [])
   assert.deepEqual(
     groupConversations([conversation('now', 0)], now).map((group) => group.label),
-    ['Vandaag'],
+    ['Today'],
   )
 })
