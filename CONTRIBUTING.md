@@ -6,7 +6,8 @@ De scheiding is bewust:
 
 - **Code in het Engels** — identifiers, comments, docstrings en testnamen.
 - **Gebruikersinterface in het Nederlands** — alle tekst die de gebruiker ziet.
-- **Documentatie in het Nederlands** — README, ADRs, CHANGELOG en ROADMAP.
+- **README in het Engels** — de ingang van het project.
+- **Overige documentatie in het Nederlands** — ADRs, CHANGELOG en ROADMAP.
 - **Commit-boodschappen in het Nederlands**, in de tegenwoordige tijd.
 
 Een nieuwe foutmelding voor de gebruiker is dus Nederlands; de variabele die hem
