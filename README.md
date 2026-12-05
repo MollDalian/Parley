@@ -3,100 +3,100 @@
 [![CI](https://github.com/MollDalian/Chat-Websocket/actions/workflows/ci.yml/badge.svg)](https://github.com/MollDalian/Chat-Websocket/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Een nette chat-interface voor een lokaal LLM: streaming antwoorden, markdown,
-codeblokken en een licht/donker thema.
+A clean chat interface for a local LLM: streaming responses, Markdown, code
+blocks and a light/dark theme. The user interface is in Dutch.
 
-- **Backend:** Python + FastAPI, streamt Server-Sent Events van Ollama.
-- **Frontend:** React + Vite + TypeScript, eigen CSS (geen UI-framework).
-- **Model:** lokaal via [Ollama](https://ollama.com) — er gaat geen data naar een externe API.
+- **Backend:** Python + FastAPI, streams Server-Sent Events from Ollama.
+- **Frontend:** React + Vite + TypeScript, custom CSS (no UI framework).
+- **Model:** runs locally via [Ollama](https://ollama.com) — no data is sent to an external API.
 
-> De mappen `public/`, `utils/` en `server.js` horen bij de oude WebSocket-chat-oefening.
-> Ze zijn niet nodig voor deze applicatie en kunnen verwijderd worden.
+> The `public/` and `utils/` folders and `server.js` belong to the old WebSocket
+> chat exercise. This application does not need them and they can be removed.
 >
-> Wat er nog bij kan: zie [ROADMAP.md](ROADMAP.md).
+> For what could still be added, see [ROADMAP.md](ROADMAP.md).
 
-## Hoe het werkt
+## How it works
 
 ```mermaid
 flowchart LR
-    UI["React-frontend"] -->|"POST /api/chat → SSE"| API["FastAPI-backend"]
-    API -->|"NDJSON-stream"| OLLAMA["Ollama (lokaal)"]
-    API -.->|"serveert in productie"| DIST["frontend/dist"]
+    UI["React frontend"] -->|"POST /api/chat → SSE"| API["FastAPI backend"]
+    API -->|"NDJSON stream"| OLLAMA["Ollama (local)"]
+    API -.->|"serves in production"| DIST["frontend/dist"]
 ```
 
-De browser stuurt het gesprek naar `/api/chat`. De backend zet Ollama's
-NDJSON-stream om naar Server-Sent Events en de frontend tekent de delta's terwijl
-ze binnenkomen. In productie serveert de backend ook de gebouwde frontend, zodat
-het één poort en één container is. Waarom deze keuzes: zie de
-[ADR's](docs/adr/README.md).
+The browser sends the conversation to `/api/chat`. The backend converts Ollama's
+NDJSON stream into Server-Sent Events and the frontend renders the deltas as they
+arrive. In production the backend also serves the built frontend, so the whole app
+is one port and one container. For the reasoning behind these choices, see the
+[ADRs](docs/adr/README.md).
 
-## Vereisten
+## Requirements
 
-| Nodig | Versie | Waarvoor |
+| Needed | Version | Used for |
 | --- | --- | --- |
-| [Python](https://python.org) | 3.10 of nieuwer | backend |
-| [Node.js](https://nodejs.org) | 22.18 of nieuwer | frontend en tests |
-| [Ollama](https://ollama.com/download) | recent | het taalmodel |
+| [Python](https://python.org) | 3.10 or newer | backend |
+| [Node.js](https://nodejs.org) | 22.18 or newer | frontend and tests |
+| [Ollama](https://ollama.com/download) | recent | the language model |
 
-## Snel starten
+## Quick start
 
-1. **Ollama installeren** (eenmalig). In PowerShell:
+1. **Install Ollama** (once). In PowerShell:
 
    ```powershell
    winget install --id Ollama.Ollama -e
    ```
 
-   Of download de installer via <https://ollama.com/download>. Open daarna een
-   **nieuw** terminalvenster, zodat `ollama` op het pad staat, en haal een model op:
+   Or download the installer from <https://ollama.com/download>. Then open a
+   **new** terminal window, so that `ollama` is on the path, and pull a model:
 
    ```powershell
    ollama pull llama3.2
    ```
 
-2. **De app starten**: dubbelklik op `start.cmd` in Verkenner, of typ in PowerShell:
+2. **Start the app**: double-click `start.cmd` in File Explorer, or type in PowerShell:
 
    ```powershell
    .\start.cmd
    ```
 
-   Die punt-slash is nodig: PowerShell start standaard geen commando's uit de
-   huidige map, en het scriptbeleid staat op de meeste systemen op `Restricted`
-   (waardoor `.\start.ps1` wordt geweigerd). `start.cmd` vangt beide op.
+   The dot-backslash is required: PowerShell does not run commands from the current
+   folder by default, and the script execution policy is `Restricted` on most
+   systems (which makes `.\start.ps1` fail). `start.cmd` handles both.
 
-   Het script controleert Python en Node, maakt zo nodig de virtuele omgeving en
-   `node_modules` aan, meldt het als Ollama ontbreekt en start beide servers.
-   Daarna opent de browser op <http://localhost:5173>.
+   The script checks Python and Node, creates the virtual environment and
+   `node_modules` if needed, tells you if Ollama is missing and starts both
+   servers. It then opens the browser at <http://localhost:5173>.
 
-3. **Stoppen**:
+3. **Stop**:
 
    ```powershell
    .\stop.cmd
    ```
 
-   Logboeken staan in `.run\backend.log` en `.run\frontend.log`
-   (`.\stop.cmd -Logs` toont de laatste regels).
+   Logs are written to `.run\backend.log` and `.run\frontend.log`
+   (`.\stop.cmd -Logs` shows the last lines).
 
-Opties (werken met `start.cmd` en met `start.ps1`):
+Options (they work with both `start.cmd` and `start.ps1`):
 
-| Optie | Effect |
+| Option | Effect |
 | --- | --- |
-| `-BackendOnly` | alleen de API starten |
-| `-NoReload` | backend niet automatisch herstarten bij codewijzigingen |
-| `-NoBrowser` | de browser niet openen |
-| `-BackendPort 8001` | andere API-poort |
-| `-FrontendPort 5174` | andere frontend-poort |
+| `-BackendOnly` | start the API only |
+| `-NoReload` | do not restart the backend automatically on code changes |
+| `-NoBrowser` | do not open the browser |
+| `-BackendPort 8001` | use a different API port |
+| `-FrontendPort 5174` | use a different frontend port |
 
-### Tijdens het ontwikkelen
+### During development
 
-De backend herstart automatisch bij een wijziging in `backend/app` (uvicorn
-`--reload`, alleen die map). De frontend heeft HMR via Vite: wijzigingen in
-componenten en CSS verschijnen zonder herladen. Een herstart is dus alleen nodig
-bij wijzigingen in `backend/requirements.txt`, `frontend/package.json` of
+The backend restarts automatically when something changes in `backend/app`
+(uvicorn `--reload`, that folder only). The frontend has HMR through Vite: changes
+to components and CSS appear without a page reload. A restart is only needed after
+changes to `backend/requirements.txt`, `frontend/package.json` or
 `vite.config.ts`.
 
-## Handmatig starten
+## Manual start
 
-Liever zelf de twee processen beheren?
+Prefer to manage the two processes yourself?
 
 ```sh
 # terminal 1 — backend
@@ -113,9 +113,9 @@ npm install
 npm run dev
 ```
 
-De Vite-devserver stuurt `/api/*` door naar poort 8000.
+The Vite dev server proxies `/api/*` to port 8000.
 
-### Productie (één poort)
+### Production (single port)
 
 ```sh
 cd frontend
@@ -125,12 +125,12 @@ cd ../backend
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-De backend serveert `frontend/dist` automatisch als die map bestaat.
+The backend serves `frontend/dist` automatically if that folder exists.
 
 ## Tests
 
-Beide suites draaien zonder Ollama: de backend gebruikt een neppe Ollama-server
-in de testfixture.
+Both suites run without Ollama: the backend uses a fake Ollama server in the test
+fixture.
 
 ### Backend (pytest)
 
@@ -141,188 +141,188 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Pytest draait standaard met coverage (regels én branches) en **faalt onder 100%**.
-Even snel zonder coverage: `pytest --no-cov`.
+By default pytest runs with coverage (lines and branches) and **fails below 100%**.
+For a quick run without coverage: `pytest --no-cov`.
 
-Dekt: health (bereikbaar, onbereikbaar, ontbrekend model), modellen-endpoint,
-volledige SSE-stream, systeemprompt en generatie-opties, foutpad bij onbekend
-model, invoervalidatie (400/413/422), alle foutpaden van de Ollama-client
-(timeout, verbinding, serverfout, kapotte regels), de SSE-generator en het
-serveren van de gebouwde frontend.
+Covers: health (reachable, unreachable, missing model), the models endpoint, the
+full SSE stream, system prompt and generation options, the error path for an
+unknown model, input validation (400/413/422), all error paths of the Ollama
+client (timeout, connection, server error, broken lines), the SSE generator and
+serving the built frontend.
 
-### Frontend (Node-testrunner)
+### Frontend (Node test runner)
 
 ```sh
 cd frontend
 npm test
 ```
 
-Dekt: SSE-parsing over chunk-grenzen en met CRLF, `error`-events, foutresponsen,
-welke berichten naar de server gaan, en het bewaren/lezen van gesprek en thema.
+Covers: SSE parsing across chunk boundaries and with CRLF, `error` events, error
+responses, which messages are sent to the server, and saving/reading the
+conversation and theme.
 
-Typecontrole van de hele frontend (inclusief tests):
+Type check of the whole frontend (including tests):
 
 ```sh
 cd frontend
 npm run build
 ```
 
-## Kwaliteit
+## Quality
 
-Naast de tests:
+Besides the tests:
 
-| Onderdeel | Commando (vanuit de betreffende map) |
+| Check | Command (from the relevant folder) |
 | --- | --- |
 | Backend lint | `ruff check app tests` |
-| Backend opmaak | `ruff format --check app tests` |
+| Backend formatting | `ruff format --check app tests` |
 | Backend types | `mypy` (strict) |
 | Frontend lint | `npm run lint` |
-| Frontend opmaak | `npm run format:check` |
+| Frontend formatting | `npm run format:check` |
 | Frontend types | `npm run typecheck` |
 
-Alle tools komen mee met `pip install -r requirements-dev.txt` en `npm install`.
-De regels staan in `backend/pyproject.toml`, `frontend/eslint.config.js` en
+All tools are installed by `pip install -r requirements-dev.txt` and `npm install`.
+The rules live in `backend/pyproject.toml`, `frontend/eslint.config.js` and
 `frontend/.prettierrc.json`.
 
-Alles in één keer (werkt ook zonder geactiveerde omgeving):
+Everything in one go (also works without an activated environment):
 
 ```sh
-python scripts/check.py          # alle checks
-python scripts/check.py ruff     # één stap
-python scripts/check.py fix      # automatisch formatteren en fixen
+python scripts/check.py          # all checks
+python scripts/check.py ruff     # a single step
+python scripts/check.py fix      # format and fix automatically
 ```
 
-### Git-hooks
+### Git hooks
 
-Eenmalig installeren:
+Install once:
 
 ```sh
 python scripts/install_hooks.py
 ```
 
-De hooks draaien bij elke commit automatisch ruff, mypy, ESLint, Prettier en tsc;
-**pytest draait bij `git push`** (te langzaam voor elke commit). Ze gebruiken de
-tools uit dit project — geen aparte omgevingen of downloads.
+The hooks run ruff, mypy, ESLint, Prettier and tsc automatically on every commit;
+**pytest runs on `git push`** (too slow for every commit). They use the tools from
+this project — no separate environments or downloads.
 
-Het installatiescript zet de opslag van pre-commit in `.git/pre-commit-store`
-in plaats van je profielmap. Dat werkt ook als `~/.cache` op je machine niet
-beschrijfbaar is (bijvoorbeeld op een beheerde Windows-laptop), en het werkt
-in elke git-client, ook een GUI.
+The install script puts the pre-commit store in `.git/pre-commit-store` instead of
+your profile folder. This also works when `~/.cache` is not writable on your
+machine (for example on a managed Windows laptop), and it works in every Git
+client, including a GUI.
 
 ### Continuous integration
 
-Dezelfde checks draaien op GitHub in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
-Python 3.13 (de code werkt ook op 3.12), Node 22, met de coverage-gate op 100%.
-De badge bovenaan laat de status zien.
+The same checks run on GitHub in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+Python 3.13 (the code also works on 3.12), Node 22, with the coverage gate at 100%.
+The badge at the top shows the status.
 
 ## Providers
 
-Standaard draait alles op Ollama. Een tweede provider toevoegen kan met elke
-OpenAI-compatibele API (LM Studio, vLLM, OpenRouter, Groq) — zet in
+By default everything runs on Ollama. You can add a second provider with any
+OpenAI-compatible API (LM Studio, vLLM, OpenRouter, Groq) — set this in
 `backend/.env`:
 
 ```sh
 OPENAI_BASE_URL=http://127.0.0.1:1234/v1
-OPENAI_API_KEY=je-sleutel
+OPENAI_API_KEY=your-key
 OPENAI_MODEL=qwen2.5-7b-instruct
 ```
 
-De selector in de topbar groepeert de modellen per provider; een provider die
-niet bereikbaar is staat er met "(offline)" bij, en fouten als een ongeldige
-sleutel of een te lange context worden als leesbare melding getoond.
+The selector in the top bar groups the models by provider. A provider that cannot
+be reached is listed with "(offline)", and errors such as an invalid key or a
+context that is too long are shown as readable messages.
 
-## Bijdragen
+## Contributing
 
-Code is Engels, de interface en documentatie zijn Nederlands. Zie
-[CONTRIBUTING.md](CONTRIBUTING.md) voor de afspraken en de checks.
+Code and this README are in English; the interface and the other documentation are
+in Dutch. See [CONTRIBUTING.md](CONTRIBUTING.md) for the conventions and checks.
 
-## Documenten-chat (RAG)
+## Document chat (RAG)
 
-1. Haal een embedding-model op: `ollama pull nomic-embed-text`.
-2. Klik op de paperclip in de composer en kies een `.txt`, `.md` of `.pdf` bestand.
-3. Zet **Documenten** aan in de balk onder het invoerveld.
+1. Pull an embedding model: `ollama pull nomic-embed-text`.
+2. Click the paperclip in the composer and choose a `.txt`, `.md` or `.pdf` file.
+3. Turn on **Documenten** (documents) in the bar below the input field.
 
-In de zijbalk staat een lijst met documenten; met de prullenbak haal je er een weg
-(de bijbehorende chunks verdwijnen mee).
+The sidebar lists your documents; use the trash can to remove one (its chunks are
+removed with it).
 
-Een scan zonder tekstlaag wordt met **OCR** gelezen zodra Tesseract is
-geïnstalleerd (`winget install UB-Mannheim.TesseractOCR`). Zonder Tesseract
-krijg je een melding met die opdracht; de rest van de app werkt gewoon.
+A scan without a text layer is read with **OCR** once Tesseract is installed
+(`winget install UB-Mannheim.TesseractOCR`). Without Tesseract you get a message
+with that command; the rest of the app works as usual.
 
-Tesseract levert alleen Engels mee. Voor Nederlands zet je `nld.traineddata` in
-`backend/tessdata/` (bijvoorbeeld uit de tessdata_fast-repo van tesseract-ocr);
-de taaldata in die map gaat voor op de systeemmap. Ontbreekt Nederlands, dan
-valt de app terug op Engels in plaats van te falen.
+Tesseract only ships with English. For Dutch, put `nld.traineddata` in
+`backend/tessdata/` (for example from the tessdata_fast repository of
+tesseract-ocr); language data in that folder takes precedence over the system
+folder. If Dutch is missing, the app falls back to English instead of failing.
 
-Een groot bestand wordt niet geweigerd: tot 25 MB wordt de tekst uitgelezen en op
-`MAX_DOCUMENT_CHARS` (200.000 tekens) afgekapt. In de zijbalk staat dan
-"ingekort" bij het document.
+A large file is not rejected: up to 25 MB the text is extracted and truncated at
+`MAX_DOCUMENT_CHARS` (200,000 characters). The sidebar then shows "ingekort"
+(truncated) next to the document.
 
-De tekst wordt in overlappende stukken gehakt, elk stuk krijgt een embedding via
-Ollama en de best passende stukken gaan mee in de prompt. Bij het antwoord staan
-de bronnen als chips; de tooltip toont het fragment.
+The text is split into overlapping chunks, each chunk gets an embedding via Ollama,
+and the best matching chunks are added to the prompt. The sources appear as chips
+with the answer; the tooltip shows the excerpt.
 
-Endpoints: `POST /api/documents` (multipart met veld `file`),
-`GET /api/documents`, `DELETE /api/documents/{id}`. In `/api/chat` zet je
-`"use_documents": true` om de documenten mee te laten wegen.
+Endpoints: `POST /api/documents` (multipart with a `file` field),
+`GET /api/documents`, `DELETE /api/documents/{id}`. In `/api/chat`, set
+`"use_documents": true` to take the documents into account.
 
-## Evaluatie van de retrieval
+## Retrieval evaluation
 
-`backend/eval/rag_set.json` bevat zes documenten en zestien vragen, elk met het
-fragment waar het antwoord in hoort te staan. Het meetscript rapporteert
-recall@k en MRR:
+`backend/eval/rag_set.json` contains six documents and sixteen questions, each with
+the excerpt that should contain the answer. The evaluation script reports recall@k
+and MRR:
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe scripts\eval_rag.py
 ```
 
-Huidige stand met `nomic-embed-text`: **recall@4 100%, MRR 0,94** (16 vragen).
-Het script eindigt met exitcode 1 onder de 80% recall, zodat je het in een
-pipeline kunt hangen. De gewone tests gebruiken een nep-embedder en hebben geen
-Ollama nodig.
+Current result with `nomic-embed-text`: **recall@4 100%, MRR 0.94** (16 questions).
+The script exits with code 1 below 80% recall, so you can add it to a pipeline.
+The regular tests use a fake embedder and do not need Ollama.
 
-## Deployen (demo)
+## Deploying (demo)
 
-De app is één Docker-image. Voor een publieke demo heb je een model nodig dat
-niet op je eigen laptop draait: gebruik een OpenAI-compatibele API (Groq,
-OpenRouter, Together) via `OPENAI_BASE_URL` en `OPENAI_API_KEY`.
+The app is a single Docker image. A public demo needs a model that does not run on
+your own laptop: use an OpenAI-compatible API (Groq, OpenRouter, Together) via
+`OPENAI_BASE_URL` and `OPENAI_API_KEY`.
 
-**Render**: koppel de repository en kies *Blueprint* — `render.yaml` staat klaar
-en vraagt alleen om `OPENAI_API_KEY`. De healthcheck staat op `/api/health`.
+**Render**: connect the repository and choose *Blueprint* — `render.yaml` is ready
+and only asks for `OPENAI_API_KEY`. The health check is at `/api/health`.
 
-Let op: de gratis tier heeft geen permanente schijf, dus gesprekken verdwijnen
-bij een redeploy. Voor blijvende historie koppel je later Postgres.
+Note: the free tier has no persistent disk, so conversations are lost on a
+redeploy. For lasting history you would connect Postgres later.
 
-**Beveiliging voor een publieke demo:**
+**Security for a public demo:**
 
-- `RATE_LIMIT_PER_MINUTE` (standaard 20) begrenst chatverzoeken per IP.
-- Elke respons krijgt `X-Content-Type-Options`, `Referrer-Policy`,
-  `X-Frame-Options` en een beperkende `Permissions-Policy`.
-- Zet nooit je Ollama-poort open naar buiten; de backend is de enige die praat.
-- Zet `LLM_MAX_TOKENS` laag, zodat één bezoeker niet je hele quotum opmaakt.
+- `RATE_LIMIT_PER_MINUTE` (default 20) limits chat requests per IP.
+- Every response gets `X-Content-Type-Options`, `Referrer-Policy`,
+  `X-Frame-Options` and a restrictive `Permissions-Policy`.
+- Never expose your Ollama port to the outside; only the backend talks to it.
+- Set `LLM_MAX_TOKENS` low, so a single visitor cannot use up your whole quota.
 
 ## Docker
 
-De hele app in één container: de API serveert ook de gebouwde frontend.
+The whole app in one container: the API also serves the built frontend.
 
 ```sh
 docker compose up --build
 ```
 
-Open <http://localhost:8000>. Ollama moet op de host draaien; de container
-bereikt hem via `host.docker.internal` (op Linux geregeld met `host-gateway`).
+Open <http://localhost:8000>. Ollama must be running on the host; the container
+reaches it through `host.docker.internal` (on Linux set up with `host-gateway`).
 
-Instellingen via een `.env` naast `docker-compose.yml`:
+Settings go in a `.env` next to `docker-compose.yml`:
 
-| Variabele | Standaard |
+| Variable | Default |
 | --- | --- |
 | `APP_PORT` | `8000` |
 | `OLLAMA_MODEL` | `llama3.2` |
 | `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` |
 | `LLM_MAX_TOKENS` | `1024` |
 
-Zonder compose:
+Without compose:
 
 ```sh
 docker build -t chat-ai .
@@ -331,161 +331,190 @@ docker run --rm -p 8000:8000 \
   -e OLLAMA_MODEL=llama3.2 chat-ai
 ```
 
-De image wordt in twee fasen gebouwd (Node voor de frontend, Python voor de
-API), draait als niet-rootgebruiker en heeft een healthcheck op `/api/health`.
+The image is built in two stages (Node for the frontend, Python for the API), runs
+as a non-root user and has a health check on `/api/health`.
 
-## Configuratie
+## Configuration
 
-Alle instellingen staan in `backend/.env` (zie `backend/.env.example`).
+All settings are in `backend/.env` (see `backend/.env.example`).
 
-| Variabele           | Standaard                 | Betekenis                                  |
+| Variable            | Default                   | Meaning                                    |
 | ------------------- | ------------------------- | ------------------------------------------ |
-| `OLLAMA_BASE_URL`   | `http://127.0.0.1:11434`  | Adres van de Ollama-server                 |
-| `OLLAMA_MODEL`      | `llama3.2`                | Standaardmodel                             |
-| `DATABASE_URL`      | `sqlite+aiosqlite:///./chat.db` | Database met gesprekken (SQLite)     |
-| `OPENAI_BASE_URL`   | leeg (uit)                | OpenAI-compatibele provider toevoegen      |
-| `OPENAI_API_KEY`    | leeg                      | Sleutel voor die provider                  |
-| `OPENAI_MODEL`      | `gpt-4o-mini`             | Standaardmodel van die provider            |
-| `LLM_TEMPERATURE`   | `0.7`                     | Creativiteit (0–2)                         |
-| `LLM_MAX_TOKENS`    | `1024`                    | Maximaal aantal tokens per antwoord        |
-| `REQUEST_TIMEOUT`   | `180`                     | Timeout in seconden voor de upstream       |
-| `RATE_LIMIT_PER_MINUTE` | `20`                 | Chatverzoeken per minuut per IP (0 = uit)   |
-| `EMBED_MODEL`       | `nomic-embed-text`        | Ollama-model voor document-embeddings      |
-| `RAG_CHUNKS`        | `4`                       | Aantal fragmenten dat per vraag wordt gebruikt |
-| `MAX_UPLOAD_BYTES`  | `25000000`                | Maximale bestandsgrootte van een upload     |
-| `OCR_ENABLED`       | `true`                    | Scans met Tesseract lezen                   |
-| `OCR_LANGUAGE`      | `nld+eng`                 | Tesseract-talen voor herkenning             |
-| `OCR_MAX_PAGES`     | `20`                      | Hoeveel pagina's per scan worden gelezen    |
-| `MAX_INPUT_CHARS`   | `24000`                   | Maximale totale invoer per verzoek         |
-| `MAX_MESSAGES`      | `60`                      | Maximaal aantal berichten per verzoek      |
-| `SYSTEM_PROMPT`     | Nederlandse assistent     | Systeemprompt (optioneel)                  |
-| `ALLOWED_ORIGINS`   | `localhost:5173,127.0.0.1:5173` | CORS-origins voor dev                |
+| `OLLAMA_BASE_URL`   | `http://127.0.0.1:11434`  | Address of the Ollama server               |
+| `OLLAMA_MODEL`      | `llama3.2`                | Default model                              |
+| `DATABASE_URL`      | `sqlite+aiosqlite:///./chat.db` | Conversation database (SQLite)       |
+| `OPENAI_BASE_URL`   | empty (off)               | Add an OpenAI-compatible provider          |
+| `OPENAI_API_KEY`    | empty                     | Key for that provider                      |
+| `OPENAI_MODEL`      | `gpt-4o-mini`             | Default model of that provider             |
+| `LLM_TEMPERATURE`   | `0.7`                     | Creativity (0–2)                           |
+| `LLM_MAX_TOKENS`    | `1024`                    | Maximum number of tokens per response      |
+| `REQUEST_TIMEOUT`   | `180`                     | Upstream timeout in seconds                |
+| `RATE_LIMIT_PER_MINUTE` | `20`                 | Chat requests per minute per IP (0 = off)   |
+| `EMBED_MODEL`       | `nomic-embed-text`        | Ollama model for document embeddings       |
+| `RAG_CHUNKS`        | `4`                       | Number of chunks used per question         |
+| `MAX_UPLOAD_BYTES`  | `25000000`                | Maximum file size of an upload             |
+| `OCR_ENABLED`       | `true`                    | Read scans with Tesseract                  |
+| `OCR_LANGUAGE`      | `nld+eng`                 | Tesseract languages for recognition        |
+| `OCR_MAX_PAGES`     | `20`                      | Number of pages read per scan              |
+| `MAX_INPUT_CHARS`   | `24000`                   | Maximum total input per request            |
+| `MAX_MESSAGES`      | `60`                      | Maximum number of messages per request     |
+| `SYSTEM_PROMPT`     | Dutch assistant           | System prompt (optional)                   |
+| `ALLOWED_ORIGINS`   | `localhost:5173,127.0.0.1:5173` | CORS origins for development         |
 
-De limieten worden via `/api/health` naar de frontend gestuurd, zodat de teller in
-het invoerveld klopt met wat de server accepteert.
+The limits are sent to the frontend through `/api/health`, so the counter in the
+input field matches what the server accepts.
 
 ## API
 
-| Endpoint        | Methode | Omschrijving                                              |
+| Endpoint        | Method | Description                                               |
 | --------------- | ------- | --------------------------------------------------------- |
-| `/api/health`   | GET     | Status, bereikbaarheid van Ollama en beschikbare modellen |
-| `/api/models`   | GET     | Lijst met lokale modellen                                 |
-| `/api/chat`     | POST    | Start een streaming antwoord                              |
-| `/api/conversations` | GET | Gesprekken, met `?q=`, `?limiet=` en `?offset=`       |
-| `/api/conversations` | POST | Nieuw gesprek aanmaken                                |
-| `/api/conversations/{id}` | GET | Gesprek met alle berichten                          |
-| `/api/conversations/{id}` | PATCH | Titel wijzigen of vastpinnen                       |
-| `/api/conversations/{id}` | DELETE | Verwijderen (soft delete)                          |
-| `/api/conversations/{id}/export` | GET | Downloaden als `?formaat=md` of `json`         |
+| `/api/health`   | GET     | Status, whether Ollama is reachable and available models  |
+| `/api/models`   | GET     | List of local models                                      |
+| `/api/chat`     | POST    | Start a streaming response                                |
+| `/api/conversations` | GET | Conversations, with `?q=`, `?limiet=` and `?offset=`  |
+| `/api/conversations` | POST | Create a new conversation                             |
+| `/api/conversations/{id}` | GET | Conversation with all messages                      |
+| `/api/conversations/{id}` | PATCH | Change the title or pin                           |
+| `/api/conversations/{id}` | DELETE | Delete (soft delete)                             |
+| `/api/conversations/{id}/export` | GET | Download with `?formaat=md` or `json`          |
 
-`POST /api/chat` verwacht:
+`POST /api/chat` expects:
 
 ```json
 {
   "messages": [
-    { "role": "user", "content": "Hoi" },
-    { "role": "assistant", "content": "Hallo!" },
-    { "role": "user", "content": "Leg WebSockets uit" }
+    { "role": "user", "content": "Hi" },
+    { "role": "assistant", "content": "Hello!" },
+    { "role": "user", "content": "Explain WebSockets" }
   ],
   "model": "llama3.2",
-  "conversation_id": "optioneel"
+  "conversation_id": "optional"
 }
 ```
 
-Met een `conversation_id` bewaart de backend het nieuwe bericht en het antwoord; de
-titel wordt bij het eerste bericht automatisch gezet. Zonder `conversation_id`
-werkt de endpoint zoals voorheen, zonder opslag.
+With a `conversation_id` the backend saves the new message and the response; the
+title is set automatically on the first message. Without a `conversation_id` the
+endpoint works as before, without storage.
 
-Het antwoord is `text/event-stream` met vier event-types:
+The response is `text/event-stream` with four event types:
 
 ```
 event: start   data: {"model": "llama3.2"}
-event: delta   data: {"text": "WebSockets zijn "}
+event: delta   data: {"text": "WebSockets are "}
 event: done    data: {"model": "llama3.2", "chars": 842, "eval_count": 210}
 event: error   data: {"message": "Model 'x' is niet geïnstalleerd. Voer uit: ollama pull x"}
 ```
 
-De client stopt de generatie door de fetch af te breken; de backend beëindigt dan
-de upstream-verbinding.
+Error messages are in Dutch; this one says that the model is not installed and
+which command to run.
 
-## Projectstructuur
+The client stops generation by aborting the fetch; the backend then closes the
+upstream connection.
+
+## Project structure
 
 ```
-start.ps1            # alles starten (start.cmd = dubbelklik / PowerShell)
-stop.ps1             # beide servers stoppen (stop.cmd idem)
+start.ps1              # start everything (start.cmd = double-click / PowerShell)
+stop.ps1               # stop both servers (stop.cmd likewise)
 backend/
   app/
-    main.py          # routes, SSE-stream, statische frontend
-    llm.py           # Ollama-client (NDJSON-stream)
-    db.py            # engine, sessie en tabelaanmaak
-    models.py        # ORM: gesprekken en berichten
-    repository.py    # databasebewerkingen en export
-    schemas.py       # pydantic-modellen voor de API
-    config.py        # instellingen uit .env
-  tests/             # pytest-suite met neppe Ollama
-  migrations/        # Alembic-revisies
+    main.py            # routes, SSE stream, static frontend
+    llm.py             # Ollama client (NDJSON stream)
+    providers.py       # one interface for Ollama and OpenAI-compatible APIs
+    db.py              # engine, session factory and model base
+    models.py          # ORM models
+    repository.py      # database operations and export
+    schemas.py         # pydantic models for the API
+    documents.py       # reads text, Markdown and PDF files
+    ocr.py             # OCR for scanned PDFs (Tesseract)
+    chunking.py        # splits documents into chunks
+    embeddings.py      # embeddings via Ollama
+    search.py          # cosine similarity over the stored vectors
+    ratelimit.py       # in-memory rate limiting per client
+    eval_rag.py        # retrieval evaluation (recall@k, MRR)
+    config.py          # settings from .env
+  eval/                # question set for the retrieval evaluation
+  scripts/             # eval_rag.py: evaluation against the real model
+  tests/               # pytest suite with a fake Ollama
+  migrations/          # Alembic revisions
   alembic.ini
-  pyproject.toml     # ruff- en mypy-instellingen
+  pyproject.toml       # ruff and mypy settings
   requirements.txt
   requirements-dev.txt
 frontend/
   src/
-    App.tsx              # gespreksstate en streaming
-    components/          # TopBar, Sidebar, Composer, MessageItem, Markdown, EmptyState
-    lib/api.ts           # SSE-parser en fetch-helpers
-    lib/conversations.ts # gesprekken-API
-    lib/models.ts        # modelkeuze
-    lib/storage.ts       # thema, stijl, zijbalk en laatste gesprek
-    lib/styles.ts        # lijst met stijlen
-    lib/groepen.ts       # gesprekken per datum
-    styles.css           # design tokens per stijl, licht/donker
-  tests/                 # unit-tests (node --test)
+    main.tsx           # entry point and bundled fonts
+    App.tsx            # conversation state and streaming
+    components/        # TopBar, Sidebar, Composer, MessageItem, Markdown,
+                       # EmptyState, ModelMenu, ViewMenu, Logo, icons
+    lib/
+      api.ts           # SSE parser and fetch helpers
+      conversations.ts # conversations API
+      documents.ts     # documents API
+      groups.ts        # conversations by date
+      models.ts        # model selection
+      storage.ts       # theme, style, sidebar and last conversation
+      styles.ts        # list of styles and colour combinations
+      types.ts         # shared types
+    styles.css         # design tokens per style, light/dark
+  tests/               # unit tests (node --test)
+scripts/               # quality checks and Git hook installation
+docs/adr/              # Architecture Decision Records
 ```
 
-## Wat er werkt
+## What works
 
-- Streaming antwoorden met stop-knop en automatisch scrollen.
-- **Gesprekken in SQLite**: zijbalk met zoeken, hernoemen, vastpinnen, verwijderen
-  en exporteren naar Markdown of JSON; de titel komt uit het eerste bericht.
-- Elk antwoord toont welk model het gaf; het laatste antwoord kun je opnieuw
-  genereren.
-- **Documenten-chat (RAG)**: upload een `.txt`, `.md` of `.pdf`, zet "Documenten"
-  aan en antwoorden komen met bronnen erbij; beheren doe je in de zijbalk.
-- Markdown, tabellen, codeblokken met taallabel en kopieerknop.
-- Foutmeldingen met "opnieuw proberen" en een duidelijke offline-melding.
-- Drie stijlen (Lijn, Salon, Diepzee) en zes kleurcombinaties, elk licht en
-  donker, en een inklapbare zijbalk. De keuzes blijven bewaard in de browser.
-- Thema blijft bewaard in de browser; het laatste gesprek opent automatisch.
-- Modelkeuze in de topbar zodra er meerdere modellen zijn.
-- Toegankelijk: toetsenbordnavigatie, focusringen, `aria-live` op het berichtenlog.
+- Streaming responses with a stop button and automatic scrolling.
+- **Conversations in SQLite**: a sidebar with search, rename, pin, delete and
+  export to Markdown or JSON; the title comes from the first message.
+- Every response shows which model produced it; you can regenerate the last one.
+- **Document chat (RAG)**: upload a `.txt`, `.md` or `.pdf`, turn on "Documenten"
+  and answers come with their sources; manage the files in the sidebar.
+- Markdown, tables, code blocks with a language label and a copy button.
+- Error messages with a retry option and a clear offline notice.
+- Three styles (Lijn, Salon, Diepzee) and six colour combinations, each in light
+  and dark, and a collapsible sidebar. Your choices are saved in the browser.
+- The theme is saved in the browser; the last conversation opens automatically.
+- Model selection in the top bar as soon as there are multiple models.
+- Accessible: keyboard navigation, focus rings, `aria-live` on the message log.
 
-## Nog niet gebouwd
+## Not built yet
 
-1. **Meerdere gesprekken** in een zijbalk, met opslag in SQLite in plaats van localStorage.
-2. **Accounts en quota**, rate limiting per IP en een kostenplafond.
-3. **Deploy** met HTTPS (Render, Fly, Railway) en verzamelde logs.
-4. **UI-verfijning**: visuele afwerking, animaties en een visuele regressietest.
+- **Message actions**: edit and resend, quote, and answer with another model.
+- **Keyboard shortcuts**, such as `Ctrl+K` to search and `Esc` to stop a response.
+- **Temperature presets** per conversation.
+- **Accessibility and performance**: automated `axe-core` checks, calmer screen
+  reader announcements and virtualisation for long conversations.
+- **Interface languages** (Dutch and English) and a "system" theme option.
+- **Public demo**: a live link, visitors using their own API key, optional sign-in
+  and structured logging.
 
-## Documentatie
+The full plan is in [ROADMAP.md](ROADMAP.md) (in Dutch).
 
-- [Architecture Decision Records](docs/adr/README.md) — waarom SSE, Ollama, eigen CSS en lokale hooks
-- [CHANGELOG.md](CHANGELOG.md) — wat er per versie veranderde
-- [SECURITY.md](SECURITY.md) — zo meld je een kwetsbaarheid, en de grenzen van deze app
-- [ROADMAP.md](ROADMAP.md) — wat er nog komt
+## Documentation
 
-## Problemen oplossen
+These documents are in Dutch.
 
-| Symptoom | Oorzaak en oplossing |
+- [Architecture Decision Records](docs/adr/README.md) — why SSE, Ollama, custom CSS, local hooks, SQLite and the provider abstraction
+- [CHANGELOG.md](CHANGELOG.md) — what changed per version
+- [SECURITY.md](SECURITY.md) — how to report a vulnerability, and the limits of this app
+- [ROADMAP.md](ROADMAP.md) — what is still to come
+
+## Troubleshooting
+
+Messages from the app are in Dutch and are quoted here as they appear.
+
+| Symptom | Cause and fix |
 | --- | --- |
-| `start.cmd is not recognized` | PowerShell start niets uit de huidige map; typ `.\start.cmd` of dubbelklik het bestand. |
-| `... .ps1 cannot be loaded` / scripts zijn uitgeschakeld | Scriptbeleid staat op `Restricted`; gebruik `.\start.cmd`, of `powershell -ExecutionPolicy Bypass -File .\start.ps1`. |
-| `ollama is not recognized` | Ollama is niet geïnstalleerd of staat niet op het pad. Installeer met `winget install --id Ollama.Ollama -e` en open een nieuw terminalvenster. |
-| "Kon geen nieuw gesprek aanmaken" | De backend is ouder dan de frontend: de route `/api/conversations` ontbreekt. Herstart met `.\stop.cmd` en `.\start.cmd`. |
-| "Ollama is niet bereikbaar" | `ollama serve` draait niet, of `OLLAMA_BASE_URL` wijst verkeerd. |
-| "Model … is niet gevonden" | `ollama pull <model>` of kies een ander model in de topbar. |
-| Poort is al in gebruik | `.\stop.cmd`, of start met `-BackendPort` / `-FrontendPort`. |
-| Frontend start niet | Bekijk `.run\frontend.log`; vaak ontbreken nog `node_modules`. |
-| `npm.ps1 cannot be loaded` | Zelfde scriptbeleid; gebruik `npm.cmd` of `start.cmd`. |
-| `PermissionError: ... .cache\pre-commit` bij commit of push | De pre-commit-opslag staat in je profielmap. Voer `python scripts/install_hooks.py` uit; die verplaatst de opslag naar `.git/pre-commit-store`. |
-| `EADDRINUSE` | Er draait al een proces op die poort; stop het of kies een andere. |
-| Leeg antwoord | Het model stopte direct; probeer een ander model of verhoog `LLM_MAX_TOKENS`. |
+| `start.cmd is not recognized` | PowerShell does not run anything from the current folder; type `.\start.cmd` or double-click the file. |
+| `... .ps1 cannot be loaded` / running scripts is disabled | The execution policy is `Restricted`; use `.\start.cmd`, or `powershell -ExecutionPolicy Bypass -File .\start.ps1`. |
+| `ollama is not recognized` | Ollama is not installed or not on the path. Install it with `winget install --id Ollama.Ollama -e` and open a new terminal window. |
+| "Kon geen nieuw gesprek aanmaken" (could not create a new conversation) | The backend is older than the frontend: the `/api/conversations` route is missing. Restart with `.\stop.cmd` and `.\start.cmd`. |
+| "Ollama is niet bereikbaar" (Ollama is unreachable) | `ollama serve` is not running, or `OLLAMA_BASE_URL` points to the wrong place. |
+| "Model … is niet gevonden" (model not found) | Run `ollama pull <model>` or choose another model in the top bar. |
+| Port is already in use | Run `.\stop.cmd`, or start with `-BackendPort` / `-FrontendPort`. |
+| Frontend does not start | Check `.run\frontend.log`; often `node_modules` is still missing. |
+| `npm.ps1 cannot be loaded` | Same execution policy; use `npm.cmd` or `start.cmd`. |
+| `PermissionError: ... .cache\pre-commit` on commit or push | The pre-commit store is in your profile folder. Run `python scripts/install_hooks.py`; it moves the store to `.git/pre-commit-store`. |
+| `EADDRINUSE` | A process is already using that port; stop it or choose another. |
+| Empty response | The model stopped immediately; try another model or increase `LLM_MAX_TOKENS`. |
