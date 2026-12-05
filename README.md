@@ -1,4 +1,4 @@
-# Chat AI
+# Parley
 
 [![CI](https://github.com/MollDalian/Chat-Websocket/actions/workflows/ci.yml/badge.svg)](https://github.com/MollDalian/Chat-Websocket/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -435,8 +435,10 @@ frontend/
     lib/api.ts           # SSE-parser en fetch-helpers
     lib/conversations.ts # gesprekken-API
     lib/models.ts        # modelkeuze
-    lib/storage.ts       # thema en laatste gesprek
-    styles.css           # design tokens, licht/donker
+    lib/storage.ts       # thema, stijl, zijbalk en laatste gesprek
+    lib/styles.ts        # lijst met stijlen
+    lib/groepen.ts       # gesprekken per datum
+    styles.css           # design tokens per stijl, licht/donker
   tests/                 # unit-tests (node --test)
 ```
 
@@ -451,6 +453,8 @@ frontend/
   aan en antwoorden komen met bronnen erbij; beheren doe je in de zijbalk.
 - Markdown, tabellen, codeblokken met taallabel en kopieerknop.
 - Foutmeldingen met "opnieuw proberen" en een duidelijke offline-melding.
+- Drie stijlen (Lijn, Salon, Diepzee) en zes kleurcombinaties, elk licht en
+  donker, en een inklapbare zijbalk. De keuzes blijven bewaard in de browser.
 - Thema blijft bewaard in de browser; het laatste gesprek opent automatisch.
 - Modelkeuze in de topbar zodra er meerdere modellen zijn.
 - Toegankelijk: toetsenbordnavigatie, focusringen, `aria-live` op het berichtenlog.

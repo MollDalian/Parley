@@ -8,6 +8,12 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ### Added
 
+- Zes kleurcombinaties, los van de stijl te kiezen onder "Weergave".
+- De app heet nu **Parley** en heeft een eigen logo in zijbalk en browsertab.
+- **Drie stijlen** (Lijn, Salon, Diepzee), elk licht en donker, met een kiezer in
+  de topbar. Lettertypes worden meegebundeld.
+- Inklapbare zijbalk, gesprekken gegroepeerd op datum en acties achter een menu.
+- De titel van het open gesprek staat in de topbar.
 - **OCR voor scans**: een PDF zonder tekstlaag wordt gerenderd met pypdfium2 en
   gelezen met Tesseract, met een duidelijke melding als Tesseract ontbreekt.
 
@@ -70,6 +76,8 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
   meer op een 503 stuklopen.
 
 ### Fixed
+
+- Documenten blijven na het herladen van de pagina zichtbaar in de zijbalk.
 
 - Een PDF die alleen afbeeldingen bevat (een scan) of met een wachtwoord beveiligd
   is, geeft nu een gerichte melding in plaats van "geen leesbare tekst".

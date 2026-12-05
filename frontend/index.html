@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl" data-theme="light">
+<html lang="nl" data-theme="light" data-style="line">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -7,11 +7,11 @@
     <meta name="description" content="Een nette AI-chat die lokaal draait op Ollama." />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234f46e5'/%3E%3Cpath d='M16 7l2.6 6.4L25 16l-6.4 2.6L16 25l-2.6-6.4L7 16l6.4-2.6z' fill='white'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cg transform='translate(8 8) scale(.75)'%3E%3Crect x='3' y='10' width='41' height='19' rx='9.5' fill='white'/%3E%3Crect x='21' y='36' width='39' height='17' rx='8.5' fill='none' stroke='white' stroke-width='6'/%3E%3C/g%3E%3C/svg%3E"
     />
-    <title>Chat AI</title>
+    <title>Parley</title>
     <script>
-      // Zet het thema vóór de eerste render, zodat er geen flits ontstaat.
+      // Set theme and style before the first render, so nothing flashes.
       ;(function () {
         try {
           var saved = localStorage.getItem('chatai.theme')
@@ -22,6 +22,13 @@
                 ? 'dark'
                 : 'light'
           document.documentElement.dataset.theme = theme
+          var style = localStorage.getItem('chatai.style')
+          if (style === 'salon' || style === 'deepsea') {
+            document.documentElement.dataset.style = style
+          }
+          // An unknown value matches no CSS rule and therefore does nothing.
+          document.documentElement.dataset.palette =
+            localStorage.getItem('chatai.palette') || 'style'
         } catch (error) {
           document.documentElement.dataset.theme = 'light'
         }
