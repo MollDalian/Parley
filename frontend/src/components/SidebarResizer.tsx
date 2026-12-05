@@ -14,12 +14,12 @@ export function SidebarResizer({ width, onChange }: SidebarResizerProps) {
       className="sidebar__resizer"
       role="separator"
       aria-orientation="vertical"
-      aria-label="Breedte van de zijbalk"
+      aria-label="Sidebar width"
       aria-valuenow={width}
       aria-valuemin={SIDEBAR_WIDTH.min}
       aria-valuemax={SIDEBAR_WIDTH.max}
       tabIndex={0}
-      title="Sleep om de breedte te wijzigen, dubbelklik om te herstellen"
+      title="Drag to change the width, double-click to reset"
       onPointerDown={(event) => {
         if (event.button !== 0) return
         // No text selection while dragging.

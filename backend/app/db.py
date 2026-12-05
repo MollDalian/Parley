@@ -55,7 +55,7 @@ def migrations_config(url: str) -> Config:
     return config
 
 
-def _sqlite_pad(url: str) -> Path | None:
+def _sqlite_path(url: str) -> Path | None:
     """Path of a SQLite database, or None for other databases."""
     parsed = make_url(url)
     if not parsed.drivername.startswith("sqlite") or not parsed.database:
@@ -65,34 +65,34 @@ def _sqlite_pad(url: str) -> Path | None:
     return Path(parsed.database)
 
 
-def _is_oude_database(url: str) -> bool:
+def _is_legacy_database(url: str) -> bool:
     """Tables already exist, but no revision has been recorded yet.
 
     That is the situation of a database created with ``create_all``, and
     also of a migration that was interrupted (empty ``alembic_version``).
     """
-    pad = _sqlite_pad(url)
-    if pad is None or not pad.exists():
+    path = _sqlite_path(url)
+    if path is None or not path.exists():
         return False
 
-    with sqlite3.connect(pad) as verbinding:
-        tabellen = {
-            rij[0]
-            for rij in verbinding.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    with sqlite3.connect(path) as connection:
+        tables = {
+            row[0]
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
-        if "conversations" not in tabellen:
+        if "conversations" not in tables:
             return False
-        if "alembic_version" not in tabellen:
+        if "alembic_version" not in tables:
             return True
-        rij = verbinding.execute("SELECT version_num FROM alembic_version LIMIT 1").fetchone()
+        row = connection.execute("SELECT version_num FROM alembic_version LIMIT 1").fetchone()
 
-    return rij is None or not rij[0]
+    return row is None or not row[0]
 
 
 def upgrade_database(url: str) -> None:
     """Bring the database to the latest revision."""
     config = migrations_config(url)
-    if _is_oude_database(url):
+    if _is_legacy_database(url):
         # Existing database without a revision: stamp it on the first revision first,
         # otherwise 0001 tries to create the tables again.
         command.stamp(config, "0001")

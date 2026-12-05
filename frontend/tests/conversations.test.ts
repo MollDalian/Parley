@@ -26,7 +26,7 @@ function stubFetch(t: TestContext, handler: FetchHandler): void {
 
 const CONVERSATION = {
   id: 'abc',
-  title: 'Koffie',
+  title: 'Coffee',
   model: 'llama3.2',
   pinned: false,
   created_at: '2026-12-04T10:00:00Z',
@@ -39,30 +39,30 @@ test('list without a search term requests the base path', async (t) => {
     return Response.json([CONVERSATION])
   })
 
-  const lijst = await listConversations()
+  const list = await listConversations()
 
-  assert.equal(lijst.length, 1)
-  assert.equal(lijst[0].title, 'Koffie')
+  assert.equal(list.length, 1)
+  assert.equal(list[0].title, 'Coffee')
 })
 
 test('list with a search term encodes q', async (t) => {
   stubFetch(t, (url) => {
-    assert.equal(url, '/api/conversations?q=koffie+bar')
+    assert.equal(url, '/api/conversations?q=coffee+bar')
     return Response.json([])
   })
 
-  assert.deepEqual(await listConversations(' koffie bar '), [])
+  assert.deepEqual(await listConversations(' coffee bar '), [])
 })
 
 test('create sends a POST with the title', async (t) => {
   stubFetch(t, (url, init) => {
     assert.equal(url, '/api/conversations')
     assert.equal(init?.method, 'POST')
-    assert.deepEqual(JSON.parse(String(init?.body)), { title: 'Nieuw' })
+    assert.deepEqual(JSON.parse(String(init?.body)), { title: 'New' })
     return Response.json(CONVERSATION, { status: 201 })
   })
 
-  assert.equal((await createConversation('Nieuw')).id, 'abc')
+  assert.equal((await createConversation('New')).id, 'abc')
 })
 
 test('create without a title sends an empty object', async (t) => {
@@ -105,7 +105,7 @@ test('delete accepts 204 and 404', async (t) => {
 })
 
 test('delete throws on a real error', async (t) => {
-  stubFetch(t, () => new Response('stuk', { status: 500 }))
+  stubFetch(t, () => new Response('broken', { status: 500 }))
 
   await assert.rejects(deleteConversation('abc'), (error: unknown) => {
     assert.ok(error instanceof ApiError)
@@ -116,24 +116,24 @@ test('delete throws on a real error', async (t) => {
 test('error response with detail becomes an ApiError with that text', async (t) => {
   stubFetch(
     t,
-    () => new Response(JSON.stringify({ detail: 'Gesprek niet gevonden.' }), { status: 404 }),
+    () => new Response(JSON.stringify({ detail: 'Conversation not found.' }), { status: 404 }),
   )
 
   await assert.rejects(getConversation('abc'), (error: unknown) => {
     assert.ok(error instanceof ApiError)
-    assert.equal(error.message, 'Gesprek niet gevonden.')
+    assert.equal(error.message, 'Conversation not found.')
     return true
   })
 })
 
 test('exportUrl contains format and id', () => {
-  assert.equal(exportUrl('abc'), '/api/conversations/abc/export?formaat=md')
-  assert.equal(exportUrl('abc', 'json'), '/api/conversations/abc/export?formaat=json')
+  assert.equal(exportUrl('abc'), '/api/conversations/abc/export?format=md')
+  assert.equal(exportUrl('abc', 'json'), '/api/conversations/abc/export?format=json')
 })
 
 test('titleForMessage makes the title visible immediately', () => {
-  assert.equal(titleForMessage('  Wat   is FastAPI? '), 'Wat is FastAPI?')
-  assert.equal(titleForMessage('   '), 'Nieuw gesprek')
+  assert.equal(titleForMessage('  What   is FastAPI? '), 'What is FastAPI?')
+  assert.equal(titleForMessage('   '), 'New conversation')
   assert.equal(titleForMessage('x'.repeat(100)).length, 61)
   assert.equal(titleForMessage('x'.repeat(100)).endsWith('…'), true)
 })
@@ -143,7 +143,7 @@ test('asChatMessage maps server fields', () => {
     {
       id: 'm1',
       role: 'assistant',
-      content: 'Hallo',
+      content: 'Hello',
       created_at: '2026-12-04T10:00:00Z',
       error: null,
       stopped: true,
@@ -156,7 +156,7 @@ test('asChatMessage maps server fields', () => {
 
   assert.equal(message.id, 'm1')
   assert.equal(message.role, 'assistant')
-  assert.equal(message.content, 'Hallo')
+  assert.equal(message.content, 'Hello')
   assert.equal(message.error, undefined)
   assert.equal(message.stopped, true)
   assert.equal(message.model, 'llama3.2')
@@ -164,14 +164,14 @@ test('asChatMessage maps server fields', () => {
 })
 
 test('asChatMessage falls back to now on an invalid date', () => {
-  const voor = Date.now()
+  const before = Date.now()
   const message = asChatMessage(
     {
       id: '',
       role: 'user',
-      content: 'Hoi',
-      created_at: 'geen datum',
-      error: 'stuk',
+      content: 'Hi',
+      created_at: 'not a date',
+      error: 'broken',
       stopped: false,
       provider: null,
       model: null,
@@ -181,8 +181,8 @@ test('asChatMessage falls back to now on an invalid date', () => {
   )
 
   assert.equal(message.id, 'server-7')
-  assert.equal(message.createdAt >= voor, true)
-  assert.equal(message.error, 'stuk')
+  assert.equal(message.createdAt >= before, true)
+  assert.equal(message.error, 'broken')
 })
 
 test('update can be the model alone', async (t) => {
@@ -191,7 +191,7 @@ test('update can be the model alone', async (t) => {
     return Response.json({ ...CONVERSATION, model: 'qwen2.5:7b' })
   })
 
-  const bijgewerkt = await updateConversation('abc', { model: 'qwen2.5:7b' })
+  const updated = await updateConversation('abc', { model: 'qwen2.5:7b' })
 
-  assert.equal(bijgewerkt.model, 'qwen2.5:7b')
+  assert.equal(updated.model, 'qwen2.5:7b')
 })

@@ -1,24 +1,24 @@
-"""Kleine PDF-bouwer voor de tests (met geldige xref, want pypdf is streng)."""
+"""Small PDF builder for the tests (with a valid xref, because pypdf is strict)."""
 
 from __future__ import annotations
 
 
-def maak_pdf(text: str, *, afbeelding: bool = False) -> bytes:
+def make_pdf(text: str, *, image: bool = False) -> bytes:
     stream = f"BT /F1 12 Tf 20 100 Td ({text}) Tj ET".encode()
-    if afbeelding:
-        pagina = (
+    if image:
+        page = (
             b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]"
             b"/Resources<</XObject<</Fm1 6 0 R/Im1 7 0 R>>>>>>"
         )
     else:
-        pagina = (
+        page = (
             b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R"
             b"/Resources<</Font<</F1 5 0 R>>>>>>"
         )
-    objecten = [
+    objects = [
         b"<</Type/Catalog/Pages 2 0 R>>",
         b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
-        pagina,
+        page,
         b"<</Length " + str(len(stream)).encode() + b">>stream\n" + stream + b"\nendstream",
         b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
         b"<</Type/XObject/Subtype/Form/BBox[0 0 1 1]/Length 0>>stream\n\nendstream",
@@ -28,18 +28,18 @@ def maak_pdf(text: str, *, afbeelding: bool = False) -> bytes:
         ),
     ]
 
-    uit = bytearray(b"%PDF-1.4\n")
+    out = bytearray(b"%PDF-1.4\n")
     offsets: list[int] = []
-    for index, content in enumerate(objecten, start=1):
-        offsets.append(len(uit))
-        uit += f"{index} 0 obj\n".encode() + content + b"\nendobj\n"
+    for index, content in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{index} 0 obj\n".encode() + content + b"\nendobj\n"
 
-    xref_positie = len(uit)
-    uit += f"xref\n0 {len(objecten) + 1}\n".encode()
-    uit += b"0000000000 65535 f \n"
+    xref_position = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n".encode()
+    out += b"0000000000 65535 f \n"
     for offset in offsets:
-        uit += f"{offset:010d} 00000 n \n".encode()
-    uit += (
-        f"trailer\n<</Size {len(objecten) + 1}/Root 1 0 R>>\nstartxref\n{xref_positie}\n%%EOF\n"
+        out += f"{offset:010d} 00000 n \n".encode()
+    out += (
+        f"trailer\n<</Size {len(objects) + 1}/Root 1 0 R>>\nstartxref\n{xref_position}\n%%EOF\n"
     ).encode()
-    return bytes(uit)
+    return bytes(out)

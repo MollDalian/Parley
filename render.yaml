@@ -1,8 +1,9 @@
-# Blueprint voor Render: leest deze repo en bouwt de Dockerfile.
-# Zet OPENAI_API_KEY in het Render-dashboard; de rest staat hieronder.
+# Render blueprint: reads this repository and builds the Dockerfile.
+# Set OPENAI_API_KEY in the Render dashboard; everything else is below.
+# Note: there is no authentication, see SECURITY.md.
 services:
   - type: web
-    name: chat-ai
+    name: parley
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free

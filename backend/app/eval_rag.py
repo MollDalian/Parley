@@ -35,88 +35,88 @@ class Chunk:
 
 
 @dataclass(frozen=True)
-class Treffer:
+class QuestionResult:
     question: str
-    rang: int | None
+    rank: int | None
 
     @property
-    def geraakt(self) -> bool:
-        return self.rang is not None
+    def found(self) -> bool:
+        return self.rank is not None
 
 
 @dataclass(frozen=True)
-class Rapport:
-    treffers: tuple[Treffer, ...]
+class Report:
+    results: tuple[QuestionResult, ...]
     k: int
 
     @property
     def recall(self) -> float:
         """Share of questions whose expected chunk is in the top-k."""
-        if not self.treffers:
+        if not self.results:
             return 0.0
-        return sum(1 for treffer in self.treffers if treffer.geraakt) / len(self.treffers)
+        return sum(1 for result in self.results if result.found) / len(self.results)
 
     @property
     def mrr(self) -> float:
         """Mean reciprocal rank: 1.0 when the expected chunk is always first."""
-        if not self.treffers:
+        if not self.results:
             return 0.0
-        scores = [1 / treffer.rang for treffer in self.treffers if treffer.rang]
-        return sum(scores) / len(self.treffers)
+        scores = [1 / result.rank for result in self.results if result.rank]
+        return sum(scores) / len(self.results)
 
 
-async def bouw_index(documents: Sequence[Document], embedder: Embedder) -> list[Chunk]:
-    teksten: list[str] = []
-    herkomst: list[tuple[str, int]] = []
+async def build_index(documents: Sequence[Document], embedder: Embedder) -> list[Chunk]:
+    texts: list[str] = []
+    origins: list[tuple[str, int]] = []
     for document in documents:
         for position, chunk in enumerate(split_into_chunks(document.text)):
-            teksten.append(chunk)
-            herkomst.append((document.name, position))
+            texts.append(chunk)
+            origins.append((document.name, position))
 
-    if not teksten:
+    if not texts:
         return []
 
-    vectoren = await embedder(teksten)
+    vectors = await embedder(texts)
     return [
         Chunk(name, position, text, tuple(vector))
-        for (name, position), text, vector in zip(herkomst, teksten, vectoren, strict=True)
+        for (name, position), text, vector in zip(origins, texts, vectors, strict=True)
     ]
 
 
-async def evalueer(
+async def evaluate(
     documents: Sequence[Document],
     questions: Sequence[Question],
     embedder: Embedder,
     *,
     k: int = 4,
-) -> Rapport:
-    index = await bouw_index(documents, embedder)
-    query_vectoren = (
+) -> Report:
+    index = await build_index(documents, embedder)
+    query_vectors = (
         await embedder([question.question for question in questions]) if questions else []
     )
 
-    treffers: list[Treffer] = []
-    for question, query_vector in zip(questions, query_vectoren, strict=True):
-        gerangschikt = sorted(
+    results: list[QuestionResult] = []
+    for question, query_vector in zip(questions, query_vectors, strict=True):
+        ranked = sorted(
             ((cosine(query_vector, chunk.vector), chunk) for chunk in index),
-            key=lambda paar: paar[0],
+            key=lambda pair: pair[0],
             reverse=True,
         )
-        rang: int | None = None
-        for position, (_, chunk) in enumerate(gerangschikt[:k], start=1):
+        rank: int | None = None
+        for position, (_, chunk) in enumerate(ranked[:k], start=1):
             if (
                 chunk.document == question.document
                 and question.keyword.lower() in chunk.text.lower()
             ):
-                rang = position
+                rank = position
                 break
-        treffers.append(Treffer(question.question, rang))
+        results.append(QuestionResult(question.question, rank))
 
-    return Rapport(tuple(treffers), k)
+    return Report(tuple(results), k)
 
 
-def load_set(pad: Path) -> tuple[list[Document], list[Question]]:
-    data = json.loads(pad.read_text(encoding="utf-8"))
+def load_set(path: Path) -> tuple[list[Document], list[Question]]:
+    data = json.loads(path.read_text(encoding="utf-8"))
     documents = [Document(item["name"], item["text"]) for item in data["documents"]]
     questions = [
         Question(item["question"], item["document"], item["keyword"]) for item in data["questions"]

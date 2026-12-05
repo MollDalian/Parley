@@ -39,7 +39,7 @@ export function Composer({
   onToggleDocuments,
   onUpload,
 }: ComposerProps) {
-  const bestandRef = useRef<HTMLInputElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   // The text field grows with the content, up to a maximum.
   useEffect(() => {
     const element = textareaRef.current
@@ -67,14 +67,14 @@ export function Composer({
         }}
       >
         <label className="sr-only" htmlFor="prompt">
-          Bericht
+          Message
         </label>
         <textarea
           id="prompt"
           ref={textareaRef}
           rows={1}
           value={value}
-          placeholder="Stel een vraag…"
+          placeholder="Ask a question…"
           spellCheck
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -83,20 +83,20 @@ export function Composer({
           <button
             type="button"
             className="icon-btn composer__attach"
-            onClick={() => bestandRef.current?.click()}
-            title="Document toevoegen (.txt, .md of .pdf)"
-            aria-label="Document toevoegen"
+            onClick={() => fileRef.current?.click()}
+            title="Add document (.txt, .md or .pdf)"
+            aria-label="Add document"
           >
             <PaperclipIcon size={15} />
           </button>
           <input
-            ref={bestandRef}
+            ref={fileRef}
             type="file"
             accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf"
             className="sr-only"
             onChange={(event) => {
-              const bestand = event.target.files?.[0]
-              if (bestand) onUpload(bestand)
+              const file = event.target.files?.[0]
+              if (file) onUpload(file)
               event.target.value = ''
             }}
           />
@@ -112,14 +112,12 @@ export function Composer({
               className={`composer__docs${documentsOn ? ' is-on' : ''}`}
               onClick={onToggleDocuments}
               aria-pressed={documentsOn}
-              title={documentsOn ? 'Antwoorden baseren op je documenten' : 'Documenten staan uit'}
+              title={documentsOn ? 'Answers are based on your documents' : 'Documents are off'}
             >
-              Documenten ({documentCount})
+              Documents ({documentCount})
             </button>
           )}
-          <span className="composer__hint">
-            Enter om te sturen · Shift+Enter voor een nieuwe regel
-          </span>
+          <span className="composer__hint">Enter to send · Shift+Enter for a new line</span>
           {showCounter && (
             <span className={`composer__count${tooLong ? ' is-over' : ''}`}>
               {value.length}/{maxChars}
@@ -130,8 +128,8 @@ export function Composer({
               type="button"
               className="send send--stop"
               onClick={onStop}
-              title="Stop met genereren"
-              aria-label="Stop met genereren"
+              title="Stop generating"
+              aria-label="Stop generating"
             >
               <StopIcon size={14} />
             </button>
@@ -140,10 +138,10 @@ export function Composer({
               type="submit"
               className="send"
               disabled={value.trim().length === 0 || tooLong}
-              title="Verstuur (Enter)"
-              aria-label="Verstuur bericht"
+              title="Send (Enter)"
+              aria-label="Send message"
             >
-              <span className="send__label">Verstuur</span>
+              <span className="send__label">Send</span>
               <SendIcon size={16} />
             </button>
           )}
