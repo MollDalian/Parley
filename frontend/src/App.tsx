@@ -155,6 +155,10 @@ export default function App() {
     }
   }, [])
 
+  useEffect(() => {
+    void loadDocuments()
+  }, [loadDocuments])
+
   const uploadDocument_ = useCallback(
     async (bestand: File) => {
       try {
