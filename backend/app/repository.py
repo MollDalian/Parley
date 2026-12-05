@@ -94,6 +94,7 @@ async def update_conversation(
     title: str | None = None,
     pinned: bool | None = None,
     model: str | None = None,
+    provider: str | None = None,
 ) -> Conversation | None:
     conversation = await get_conversation(session, conversation_id)
     if conversation is None:
@@ -104,6 +105,8 @@ async def update_conversation(
         conversation.pinned = pinned
     if model is not None:
         conversation.model = model
+    if provider is not None:
+        conversation.provider = provider
     await session.commit()
     await session.refresh(conversation)
     return conversation

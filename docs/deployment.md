@@ -52,3 +52,5 @@ redeploy. For lasting history you would connect Postgres later.
   `X-Frame-Options` and a restrictive `Permissions-Policy`.
 - Never expose your Ollama port to the outside; only the backend talks to it.
 - Set `LLM_MAX_TOKENS` low, so a single visitor cannot use up your whole quota.
+- Visitors can use their own key instead of yours. Only offer that over HTTPS.
+  Conversations are not separated per visitor, so everyone sees them.

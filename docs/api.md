@@ -3,7 +3,9 @@
 | Endpoint        | Method | Description                                               |
 | --------------- | ------- | --------------------------------------------------------- |
 | `/api/health`   | GET     | Status, whether Ollama is reachable and available models  |
-| `/api/models`   | GET     | List of local models                                      |
+| `/api/models`   | GET     | Models of the providers configured on the server          |
+| `/api/providers` | GET    | Cloud providers that accept your own key                  |
+| `/api/providers/{name}/models` | GET | Models for the key in `X-Provider-Key`         |
 | `/api/chat`     | POST    | Start a streaming response                                |
 | `/api/conversations` | GET | Conversations, with `?q=`, `?limit=` and `?offset=`  |
 | `/api/conversations` | POST | Create a new conversation                             |
@@ -25,6 +27,9 @@
   "conversation_id": "optional"
 }
 ```
+
+For a cloud provider, add `"provider"` (for example `"anthropic"`) and send your
+key in the `X-Provider-Key` header.
 
 With a `conversation_id` the backend saves the new message and the response; the
 title is set automatically on the first message. Without a `conversation_id` the

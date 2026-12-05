@@ -34,12 +34,20 @@ def client_key(request: Request) -> str:
 
 
 async def enforce_rate_limit(request: Request) -> None:
+    _count(client_key(request))
+
+
+async def enforce_key_check_limit(request: Request) -> None:
+    """Own counter, so checking keys does not eat into the chat limit."""
+    _count(f"key:{client_key(request)}")
+
+
+def _count(key: str) -> None:
     limit = settings.rate_limit_per_minute
     if limit <= 0:
         return
 
     now = time.monotonic()
-    key = client_key(request)
     timestamps = _history[key]
 
     while timestamps and now - timestamps[0] > WINDOW_SECONDS:

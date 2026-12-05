@@ -11,7 +11,16 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import anyio
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -20,13 +29,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import __version__, db, providers, repository
 from .chunking import split_into_chunks
+from .cloud import CLOUD_SPECS, KEY_PATTERN, cloud_provider
 from .config import settings
 from .db import get_session
 from .documents import DocumentError, read_document
 from .embeddings import EmbeddingError, embed
 from .models import Conversation, Document
 from .providers import ProviderError
-from .ratelimit import enforce_rate_limit
+from .ratelimit import enforce_key_check_limit, enforce_rate_limit
 from .schemas import (
     ConversationCreate,
     ConversationDetail,
@@ -154,6 +164,45 @@ async def models() -> dict[str, Any]:
     }
 
 
+def _user_key(provider: str, api_key: str | None) -> str:
+    """The key from the request header. Error messages never repeat it."""
+    label = CLOUD_SPECS[provider].label
+    if not api_key:
+        raise HTTPException(status_code=400, detail=f"Enter your API key for {label} first.")
+    if not KEY_PATTERN.fullmatch(api_key):
+        raise HTTPException(status_code=400, detail=f"The API key for {label} does not look valid.")
+    return api_key
+
+
+@app.get("/api/providers")
+async def cloud_catalogue() -> list[dict[str, str]]:
+    """The vendors a user can add with their own key."""
+    return [
+        {"name": spec.name, "label": spec.label, "key_url": spec.key_url}
+        for spec in CLOUD_SPECS.values()
+    ]
+
+
+@app.get("/api/providers/{name}/models")
+async def cloud_models(
+    name: str,
+    response: Response,
+    x_provider_key: Annotated[str | None, Header()] = None,
+    _: Annotated[None, Depends(enforce_key_check_limit)] = None,
+) -> dict[str, Any]:
+    """Check a key by fetching the models it gives access to."""
+    if name not in CLOUD_SPECS:
+        raise HTTPException(status_code=404, detail=f"Unknown provider '{name}'.")
+    provider = cloud_provider(name, _user_key(name, x_provider_key))
+    try:
+        found = await provider.list_models()
+    except ProviderError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+
+    response.headers["Cache-Control"] = "no-store"
+    return {"models": found, "default_model": provider.default_model}
+
+
 async def _event_stream(
     provider: providers.LLMProvider,
     model: str,
@@ -192,7 +241,7 @@ async def _event_stream(
             model,
             upstream,
             temperature=temperature,
-            max_tokens=settings.max_tokens,
+            max_tokens=provider.max_tokens or settings.max_tokens,
             timeout=settings.request_timeout,
         ):
             text = chunk.get("text") or ""
@@ -238,6 +287,7 @@ async def chat(
     payload: ChatRequest,
     session: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[None, Depends(enforce_rate_limit)] = None,
+    x_provider_key: Annotated[str | None, Header()] = None,
 ) -> StreamingResponse:
     if payload.messages[-1].role != "user":
         raise HTTPException(
@@ -260,8 +310,12 @@ async def chat(
             ),
         )
 
-    all_providers = providers.build_providers()
-    provider = all_providers.get(payload.provider or "ollama")
+    name = payload.provider or "ollama"
+    provider: providers.LLMProvider | None
+    if name in CLOUD_SPECS:
+        provider = cloud_provider(name, _user_key(name, x_provider_key))
+    else:
+        provider = providers.build_providers().get(name)
     if provider is None:
         raise HTTPException(
             status_code=400,
@@ -286,6 +340,7 @@ async def chat(
             if is_new:
                 conversation.title = repository.title_from_message(payload.messages[-1].content)
             conversation.model = model
+            conversation.provider = provider.name
             await session.commit()
 
     sources: list[dict[str, Any]] = []
@@ -388,6 +443,7 @@ async def update_conversation_endpoint(
         title=payload.title,
         pinned=payload.pinned,
         model=payload.model,
+        provider=payload.provider,
     )
     if conversation is None:
         raise HTTPException(status_code=404, detail="Conversation not found.")
