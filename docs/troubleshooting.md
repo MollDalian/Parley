@@ -13,4 +13,5 @@
 | `npm.ps1 cannot be loaded` | Same execution policy; use `npm.cmd` or `start.cmd`. |
 | `PermissionError: ... .cache\pre-commit` on commit or push | The pre-commit store is in your profile folder. Run `python scripts/install_hooks.py`; it moves the store to `.git/pre-commit-store`. |
 | `EADDRINUSE` | A process is already using that port; stop it or choose another. |
+| The model forgets earlier messages | The conversation does not fit the context window; increase `OLLAMA_NUM_CTX`. |
 | Empty response | The model stopped immediately; try another model or increase `LLM_MAX_TOKENS`. |
