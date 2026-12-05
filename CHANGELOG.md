@@ -77,6 +77,8 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ### Fixed
 
+- Documenten blijven na het herladen van de pagina zichtbaar in de zijbalk.
+
 - Een PDF die alleen afbeeldingen bevat (een scan) of met een wachtwoord beveiligd
   is, geeft nu een gerichte melding in plaats van "geen leesbare tekst".
 
