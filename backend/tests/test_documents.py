@@ -77,8 +77,9 @@ def test_upload_rejects_oversized_file(test_client: TestClient, monkeypatch) -> 
     assert response.status_code == 413
 
 
-def test_long_text_is_truncated(test_client: TestClient, monkeypatch) -> None:
-    use_settings(monkeypatch, max_document_chars=5)
+def test_long_text_is_truncated(test_client: TestClient, fake_ollama, monkeypatch) -> None:
+    # use_settings starts from the real settings, so the fake server has to be passed again.
+    use_settings(monkeypatch, max_document_chars=5, ollama_base_url=fake_ollama.base_url)
 
     response = test_client.post(
         "/api/documents", files={"file": ("lang.txt", b"veel meer dan vijf tekens", "text/plain")}
