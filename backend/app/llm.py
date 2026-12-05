@@ -49,6 +49,7 @@ async def stream_chat(
     *,
     temperature: float,
     max_tokens: int,
+    num_ctx: int,
     timeout: float,
 ) -> AsyncIterator[dict[str, Any]]:
     """Stream NDJSON chunks from Ollama.
@@ -59,7 +60,11 @@ async def stream_chat(
         "model": model,
         "messages": messages,
         "stream": True,
-        "options": {"temperature": temperature, "num_predict": max_tokens},
+        "options": {
+            "temperature": temperature,
+            "num_predict": max_tokens,
+            "num_ctx": num_ctx,
+        },
     }
     limits = httpx.Timeout(timeout, connect=5.0, write=30.0, pool=5.0)
 

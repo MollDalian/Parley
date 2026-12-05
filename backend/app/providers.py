@@ -87,9 +87,10 @@ class OllamaProvider:
     label = "Ollama"
     max_tokens: int | None = None
 
-    def __init__(self, base_url: str, default_model: str) -> None:
+    def __init__(self, base_url: str, default_model: str, num_ctx: int) -> None:
         self.base_url = base_url.rstrip("/")
         self.default_model = default_model
+        self.num_ctx = num_ctx
 
     async def list_models(self) -> list[str]:
         try:
@@ -114,6 +115,7 @@ class OllamaProvider:
                 messages,
                 temperature=temperature,
                 max_tokens=max_tokens,
+                num_ctx=self.num_ctx,
                 timeout=timeout,
             ):
                 text = (chunk.get("message") or {}).get("content") or ""
@@ -243,7 +245,9 @@ class ProviderStatus:
 def build_providers() -> dict[str, LLMProvider]:
     """Ollama always participates; OpenAI-compatible only when configured."""
     providers: dict[str, LLMProvider] = {
-        "ollama": OllamaProvider(settings.ollama_base_url, settings.ollama_model)
+        "ollama": OllamaProvider(
+            settings.ollama_base_url, settings.ollama_model, settings.ollama_num_ctx
+        )
     }
     if settings.openai_base_url:
         providers["openai"] = OpenAIProvider(
