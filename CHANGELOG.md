@@ -74,6 +74,11 @@ follow [Semantic Versioning](https://semver.org/).
 - Coverage now also measures code after a database await
   (`concurrency = greenlet`).
 
+### Fixed
+
+- Long conversations no longer lose their first messages with Ollama: the backend
+  now sets the context window (`OLLAMA_NUM_CTX`, default 16384).
+
 ### Removed
 
 - The old WebSocket exercise (`server.js`, `public/`, `utils/`).

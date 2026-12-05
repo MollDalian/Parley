@@ -6,6 +6,7 @@ All settings are in `backend/.env` (see `backend/.env.example`).
 | ------------------- | ------------------------- | ------------------------------------------ |
 | `OLLAMA_BASE_URL`   | `http://127.0.0.1:11434`  | Address of the Ollama server               |
 | `OLLAMA_MODEL`      | `llama3.2`                | Default model                              |
+| `OLLAMA_NUM_CTX`    | `16384`                   | Context window of Ollama in tokens         |
 | `DATABASE_URL`      | `sqlite+aiosqlite:///./chat.db` | Conversation database (SQLite)       |
 | `OPENAI_BASE_URL`   | empty (off)               | Add an OpenAI-compatible provider          |
 | `OPENAI_API_KEY`    | empty                     | Key for that provider                      |
@@ -27,6 +28,12 @@ All settings are in `backend/.env` (see `backend/.env.example`).
 
 The limits are sent to the frontend through `/api/health`, so the counter in the
 input field matches what the server accepts.
+
+Every request carries the whole conversation. `OLLAMA_NUM_CTX` has to be large
+enough for that history, the document excerpts and the answer; otherwise Ollama
+drops the oldest messages without an error. A larger window uses more memory.
+Raise it together with `MAX_INPUT_CHARS`. The OpenAI-compatible provider ignores
+this setting; configure the window on that server.
 
 ## Providers
 
