@@ -19,6 +19,7 @@ Settings go in a `.env` next to `docker-compose.yml`:
 | `OLLAMA_MODEL` | `llama3.2` |
 | `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` |
 | `LLM_MAX_TOKENS` | `1024` |
+| `OLLAMA_NUM_CTX` | `16384` |
 
 Without compose:
 

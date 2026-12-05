@@ -16,6 +16,7 @@ import pytest
 from app import providers
 from app.config import settings as real_settings
 from app.providers import OpenAIProvider, ProviderError, build_providers, provider_status
+from conftest import FakeOllama
 
 MODEL = "test-model"
 
@@ -263,8 +264,8 @@ def test_stream_connection_error() -> None:
 # ---------------------------------------------------------------- Ollama provider
 
 
-def test_ollama_provider_wraps_errors(fake_ollama, monkeypatch) -> None:
-    provider = providers.OllamaProvider("http://127.0.0.1:9", MODEL)
+def test_ollama_provider_wraps_errors(fake_ollama: FakeOllama) -> None:
+    provider = providers.OllamaProvider("http://127.0.0.1:9", MODEL, 2048)
 
     with pytest.raises(ProviderError):
         asyncio.run(provider.list_models())
@@ -283,8 +284,8 @@ def test_ollama_provider_wraps_errors(fake_ollama, monkeypatch) -> None:
         )
 
 
-def test_ollama_provider_streams_normalised(fake_ollama) -> None:
-    provider = providers.OllamaProvider(fake_ollama.base_url, "llama3.2")
+def test_ollama_provider_streams_normalised(fake_ollama: FakeOllama) -> None:
+    provider = providers.OllamaProvider(fake_ollama.base_url, "llama3.2", 2048)
 
     chunks = asyncio.run(
         _collect(
@@ -302,6 +303,8 @@ def test_ollama_provider_streams_normalised(fake_ollama) -> None:
     assert text == "Hello from the test server."
     assert chunks[-1]["done"] is True
     assert chunks[-1]["eval_count"] == 12
+    assert fake_ollama.last_payload is not None
+    assert fake_ollama.last_payload["options"]["num_ctx"] == 2048
 
 
 # ---------------------------------------------------------------- registry
