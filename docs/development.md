@@ -156,6 +156,7 @@ backend/
     main.py            # routes, SSE stream, static frontend
     llm.py             # Ollama client (NDJSON stream)
     providers.py       # one interface for Ollama and OpenAI-compatible APIs
+    cloud.py           # cloud providers that run on the user's own key
     db.py              # engine, session factory and model base
     models.py          # ORM models
     repository.py      # database operations and export
@@ -188,6 +189,8 @@ frontend/
       documents.ts     # documents API
       groups.ts        # conversations by date
       models.ts        # model selection
+      keys.ts          # the user's API keys in the browser
+      providers.ts     # cloud providers API
       storage.ts       # theme, style, sidebar and last conversation
       styles.ts        # list of styles and colour combinations
       types.ts         # shared types

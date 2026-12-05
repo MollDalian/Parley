@@ -5,7 +5,8 @@
 
 A chat app for language models that run on your own machine, with answers grounded
 in your own documents. Built with FastAPI, React, TypeScript and
-[Ollama](https://ollama.com); by default no data leaves your computer.
+[Ollama](https://ollama.com); by default no data leaves your computer. You can also
+use a cloud model with your own API key.
 
 ![A question about uploaded documents, answered with the sources listed](docs/images/documents.png)
 
@@ -15,7 +16,8 @@ in your own documents. Built with FastAPI, React, TypeScript and
 - **Document chat (RAG):** upload `.txt`, `.md` or `.pdf` files and get answers with
   their sources. Scanned PDFs are read with OCR.
 - **Saved conversations** in SQLite: search, rename, pin, delete and export.
-- **More than one provider:** Ollama, or any OpenAI-compatible API.
+- **More than one provider:** Ollama, any OpenAI-compatible API, or Anthropic,
+  OpenAI, Gemini, Mistral, Groq and OpenRouter with your own API key.
 - **Three styles and six colour combinations**, each in light and dark.
 
 | Dark theme with code blocks | Appearance settings |

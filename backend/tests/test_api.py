@@ -238,6 +238,7 @@ class FakeProvider:
     name = "test"
     label = "Test"
     default_model = MODEL
+    max_tokens = None
 
     def __init__(self, *chunks: dict, error: BaseException | None = None) -> None:
         self._chunks = chunks

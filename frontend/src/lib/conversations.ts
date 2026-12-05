@@ -5,6 +5,7 @@ export interface ConversationSummary {
   id: string
   title: string
   model: string | null
+  provider: string | null
   pinned: boolean
   created_at: string
   updated_at: string
@@ -64,7 +65,7 @@ export function getConversation(id: string): Promise<ConversationDetail> {
 
 export function updateConversation(
   id: string,
-  patch: { title?: string; pinned?: boolean; model?: string },
+  patch: { title?: string; pinned?: boolean; model?: string; provider?: string },
 ): Promise<ConversationSummary> {
   return request<ConversationSummary>(`/api/conversations/${id}`, {
     method: 'PATCH',
@@ -105,6 +106,7 @@ export function asChatMessage(message: ServerMessage, index: number): ChatMessag
     error: message.error ?? undefined,
     stopped: message.stopped,
     model: message.model ?? undefined,
+    provider: message.provider ?? undefined,
     sources: message.sources ?? [],
   }
 }

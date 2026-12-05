@@ -8,6 +8,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Cloud models with your own API key**: Anthropic, OpenAI, Google Gemini,
+  Mistral, Groq and OpenRouter, added from the model menu. Long model lists get a
+  search field and the app remembers the chosen provider and model.
 - The sidebar width can be adjusted by dragging its edge (or with the arrow keys);
   double-clicking restores the default width.
 - The action menu of a conversation floats over the list instead of pushing it

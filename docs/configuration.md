@@ -47,6 +47,27 @@ OPENAI_API_KEY=your-key
 OPENAI_MODEL=qwen2.5-7b-instruct
 ```
 
-The selector in the top bar groups the models by provider. A provider that cannot
+### Cloud providers with your own key
+
+Choose **Manage API keys** in the model menu under the input field and paste a key
+for Anthropic, OpenAI, Google Gemini, Mistral, Groq or OpenRouter. No server
+configuration is needed. The key is checked by fetching the model list and the
+usage is billed to your own account.
+
+- The key stays in your browser: until you close the tab, or longer when you tick
+  "remember".
+- The backend receives it in the `X-Provider-Key` header, passes it on to that
+  vendor and neither stores nor logs it.
+- The vendor addresses are fixed in `backend/app/cloud.py`, so a request cannot
+  send a key anywhere else.
+- Your conversation, and document excerpts when "Documents" is on, go to that
+  vendor. Document chat still needs Ollama for the embeddings.
+- `LLM_MAX_TOKENS` does not apply: each vendor has its own limit in `cloud.py`.
+- The app never switches to a cloud provider by itself, apart from selecting the
+  one you just added when the local model does not work.
+
+See [ADR-0007](adr/0007-user-api-keys.md).
+
+The selector under the input field groups the models by provider. A provider that cannot
 be reached is listed with "(offline)", and errors such as an invalid key or a
 context that is too long are shown as readable messages.

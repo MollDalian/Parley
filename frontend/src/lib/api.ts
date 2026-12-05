@@ -1,3 +1,4 @@
+import { KEY_HEADER } from './providers.ts'
 import type { ChatMessage, HealthInfo } from './types'
 
 export class ApiError extends Error {
@@ -55,6 +56,8 @@ export async function streamChat(
     signal: AbortSignal
     model?: string
     provider?: string
+    /** The user's own key, for a cloud provider. */
+    apiKey?: string
     conversationId?: string
     regenerate?: boolean
     useDocuments?: boolean
@@ -74,7 +77,11 @@ export async function streamChat(
 
   const response = await fetch('/api/chat', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      ...(options.apiKey ? { [KEY_HEADER]: options.apiKey } : {}),
+    },
     body: JSON.stringify(body),
     signal: options.signal,
   })
