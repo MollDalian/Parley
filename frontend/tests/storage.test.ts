@@ -53,7 +53,7 @@ test('theme is stored and validated', () => {
   saveTheme('dark')
   assert.equal(loadTheme(), 'dark')
 
-  storage.setItem('chatai.theme', 'paars')
+  storage.setItem('chatai.theme', 'purple')
   assert.equal(loadTheme(), null)
 })
 
@@ -93,13 +93,13 @@ test('last conversation is stored and cleared', () => {
 test('broken storage returns null instead of crashing', () => {
   installStorage({
     getItem(): string | null {
-      throw new Error('geblokkeerd')
+      throw new Error('blocked')
     },
     setItem(): void {
-      throw new Error('geblokkeerd')
+      throw new Error('blocked')
     },
     removeItem(): void {
-      throw new Error('geblokkeerd')
+      throw new Error('blocked')
     },
     clear(): void {},
     key(): string | null {

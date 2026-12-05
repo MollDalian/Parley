@@ -37,12 +37,12 @@ class LLMProvider(Protocol):
     ) -> AsyncIterator[dict[str, Any]]: ...
 
 
-def model_beschikbaar(model: str, modellen: list[str]) -> bool:
+def model_available(model: str, models: list[str]) -> bool:
     """Also compares without a tag: Ollama calls the default model 'name:latest'."""
-    if model in modellen:
+    if model in models:
         return True
-    basis = model.split(":", 1)[0]
-    return any(kandidaat.split(":", 1)[0] == basis for kandidaat in modellen)
+    base = model.split(":", 1)[0]
+    return any(candidate.split(":", 1)[0] == base for candidate in models)
 
 
 class OllamaProvider:
@@ -96,7 +96,7 @@ class OpenAIProvider:
     """Any provider with an OpenAI-compatible API: LM Studio, vLLM, OpenRouter, Groq."""
 
     name = "openai"
-    label = "OpenAI-compatibel"
+    label = "OpenAI-compatible"
 
     def __init__(self, base_url: str, api_key: str | None, default_model: str) -> None:
         self.base_url = base_url.rstrip("/")
@@ -109,25 +109,25 @@ class OpenAIProvider:
             headers["Authorization"] = f"Bearer {self.api_key}"
         return headers
 
-    def _controleer_status(self, status: int) -> None:
+    def _check_status(self, status: int) -> None:
         if status < 400:
             return
         if status in (401, 403):
-            raise ProviderError("De API-sleutel van de provider werd geweigerd.")
+            raise ProviderError("The provider rejected the API key.")
         if status == 429:
-            raise ProviderError("De provider geeft te veel verzoeken; probeer het later opnieuw.")
+            raise ProviderError("The provider is receiving too many requests; try again later.")
         if status == 404:
-            raise ProviderError("De provider kent dit model of deze route niet.")
-        raise ProviderError(f"De provider gaf status {status}.")
+            raise ProviderError("The provider does not know this model or route.")
+        raise ProviderError(f"The provider returned status {status}.")
 
     async def list_models(self) -> list[str]:
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 response = await client.get(f"{self.base_url}/models", headers=self._headers())
         except httpx.HTTPError as error:
-            raise ProviderError(f"{self.label} is niet bereikbaar op {self.base_url}.") from error
+            raise ProviderError(f"{self.label} is not reachable at {self.base_url}.") from error
 
-        self._controleer_status(response.status_code)
+        self._check_status(response.status_code)
         data = response.json()
         return sorted(str(item["id"]) for item in data.get("data", []) if item.get("id"))
 
@@ -159,13 +159,13 @@ class OpenAIProvider:
                 ) as response:
                     if response.status_code >= 400:
                         await response.aread()
-                        self._controleer_status(response.status_code)
+                        self._check_status(response.status_code)
 
                     async for line in response.aiter_lines():
-                        regel = line.strip()
-                        if not regel.startswith("data:"):
+                        stripped = line.strip()
+                        if not stripped.startswith("data:"):
                             continue
-                        content = regel[5:].strip()
+                        content = stripped[5:].strip()
                         if content == "[DONE]":
                             yield {"done": True}
                             return
@@ -174,18 +174,18 @@ class OpenAIProvider:
                         except json.JSONDecodeError:
                             continue
 
-                        keuzes = data.get("choices") or [{}]
-                        keuze = keuzes[0]
-                        text = (keuze.get("delta") or {}).get("content") or ""
+                        choices = data.get("choices") or [{}]
+                        choice = choices[0]
+                        text = (choice.get("delta") or {}).get("content") or ""
                         if text:
                             yield {"text": text}
-                        if keuze.get("finish_reason"):
+                        if choice.get("finish_reason"):
                             yield {"done": True}
                             return
             except httpx.TimeoutException as error:
-                raise ProviderError("De provider reageerde niet op tijd.") from error
+                raise ProviderError("The provider did not respond in time.") from error
             except httpx.HTTPError as error:
-                raise ProviderError(f"Verbinding met de provider mislukt: {error}") from error
+                raise ProviderError(f"Connection to the provider failed: {error}") from error
 
 
 @dataclass(frozen=True)
@@ -198,7 +198,7 @@ class ProviderStatus:
     detail: str | None = None
 
 
-def bouw_providers() -> dict[str, LLMProvider]:
+def build_providers() -> dict[str, LLMProvider]:
     """Ollama always participates; OpenAI-compatible only when configured."""
     providers: dict[str, LLMProvider] = {
         "ollama": OllamaProvider(settings.ollama_base_url, settings.ollama_model)
@@ -214,9 +214,9 @@ def bouw_providers() -> dict[str, LLMProvider]:
 
 async def provider_status() -> list[ProviderStatus]:
     result: list[ProviderStatus] = []
-    for provider in bouw_providers().values():
+    for provider in build_providers().values():
         try:
-            modellen = await provider.list_models()
+            models = await provider.list_models()
         except ProviderError as error:
             result.append(
                 ProviderStatus(
@@ -231,17 +231,17 @@ async def provider_status() -> list[ProviderStatus]:
             continue
 
         detail = None
-        if not model_beschikbaar(provider.default_model, modellen):
+        if not model_available(provider.default_model, models):
             detail = (
-                f"Model '{provider.default_model}' staat niet in de lijst. "
-                f"Haal het op of kies een ander model."
+                f"Model '{provider.default_model}' is not in the list. "
+                f"Pull it or choose another model."
             )
         result.append(
             ProviderStatus(
                 name=provider.name,
                 label=provider.label,
                 reachable=True,
-                models=modellen,
+                models=models,
                 default_model=provider.default_model,
                 detail=detail,
             )

@@ -1,4 +1,4 @@
-"""Tests voor de productie-instellingen: rate limiting en beveiligingsheaders."""
+"""Tests for the production settings: rate limiting and security headers."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ from starlette.requests import Request
 from app import ratelimit
 from conftest import use_settings
 
-BERICHT = {"messages": [{"role": "user", "content": "Hoi"}]}
+PAYLOAD = {"messages": [{"role": "user", "content": "Hi"}]}
 
 
 @pytest.fixture(autouse=True)
-def schone_tellers():
+def clean_counters():
     ratelimit.reset()
     yield
     ratelimit.reset()
@@ -27,7 +27,7 @@ def _request(
         "method": "POST",
         "path": "/api/chat",
         "headers": [
-            (name.lower().encode(), waarde.encode()) for name, waarde in (headers or {}).items()
+            (name.lower().encode(), value.encode()) for name, value in (headers or {}).items()
         ],
         "client": client,
     }
@@ -35,7 +35,7 @@ def _request(
 
 
 def _chat(client: TestClient, **extra: object):
-    return client.post("/api/chat", json=BERICHT, **extra)
+    return client.post("/api/chat", json=PAYLOAD, **extra)
 
 
 # ---------------------------------------------------------------- rate limiting
@@ -47,11 +47,11 @@ def test_limit_returns_429_with_retry_after(test_client: TestClient, monkeypatch
     assert _chat(test_client).status_code == 200
     assert _chat(test_client).status_code == 200
 
-    derde = _chat(test_client)
+    third = _chat(test_client)
 
-    assert derde.status_code == 429
-    assert derde.headers["Retry-After"] == "60"
-    assert "Te veel verzoeken" in derde.json()["detail"]
+    assert third.status_code == 429
+    assert third.headers["Retry-After"] == "60"
+    assert "Too many requests" in third.json()["detail"]
 
 
 def test_zero_limit_disables_counter(test_client: TestClient, monkeypatch) -> None:
@@ -64,12 +64,12 @@ def test_zero_limit_disables_counter(test_client: TestClient, monkeypatch) -> No
 def test_each_client_has_own_counter(test_client: TestClient, monkeypatch) -> None:
     use_settings(monkeypatch, rate_limit_per_minute=1)
 
-    eerste = {"X-Forwarded-For": "1.1.1.1"}
-    tweede = {"X-Forwarded-For": "2.2.2.2"}
+    first = {"X-Forwarded-For": "1.1.1.1"}
+    second = {"X-Forwarded-For": "2.2.2.2"}
 
-    assert _chat(test_client, headers=eerste).status_code == 200
-    assert _chat(test_client, headers=eerste).status_code == 429
-    assert _chat(test_client, headers=tweede).status_code == 200
+    assert _chat(test_client, headers=first).status_code == 200
+    assert _chat(test_client, headers=first).status_code == 429
+    assert _chat(test_client, headers=second).status_code == 200
 
 
 def test_key_uses_first_forwarded_address() -> None:
@@ -84,7 +84,7 @@ def test_key_falls_back_to_client_on_empty_header() -> None:
 
 def test_key_without_client() -> None:
     request = _request(client=None)
-    assert ratelimit.client_key(request) == "onbekend"
+    assert ratelimit.client_key(request) == "unknown"
 
 
 def test_reset_clears_counter() -> None:

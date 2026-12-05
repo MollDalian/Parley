@@ -589,7 +589,7 @@ textarea {
   overflow: hidden;
 }
 
-.app__hoofd {
+.app__main {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -806,7 +806,7 @@ textarea {
   background: var(--surface-2);
 }
 
-.icon-btn.icon-btn--klein {
+.icon-btn.icon-btn--small {
   width: 26px;
   height: 26px;
 }
@@ -1769,7 +1769,7 @@ html:not([data-style='line']) .send__label {
   color: var(--text);
 }
 
-.model-trigger__naam {
+.model-trigger__name {
   max-width: 180px;
   color: var(--text);
   font-weight: 550;
@@ -1798,13 +1798,13 @@ html:not([data-style='line']) .send__label {
   box-shadow: var(--shadow);
 }
 
-.model-menu__groep + .model-menu__groep {
+.model-menu__group + .model-menu__group {
   margin-top: 4px;
   padding-top: 6px;
   border-top: 1px solid var(--border);
 }
 
-.model-menu__kop {
+.model-menu__heading {
   display: block;
   padding: 4px 10px 6px;
   font-size: 12px;
@@ -1836,7 +1836,7 @@ html:not([data-style='line']) .send__label {
   outline: none;
 }
 
-.model-menu__voet {
+.model-menu__footer {
   margin: 6px 4px 2px;
   padding: 8px 6px 2px;
   border-top: 1px solid var(--border);
@@ -1845,7 +1845,7 @@ html:not([data-style='line']) .send__label {
   color: var(--text-faint);
 }
 
-.model-menu__voet code {
+.model-menu__footer code {
   padding: 1px 5px;
   border: 1px solid var(--border);
   border-radius: 5px;

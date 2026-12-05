@@ -1,4 +1,4 @@
-"""Vlag voor ingekorte documenten.
+"""Flag for truncated documents.
 
 Revision ID: 0004
 Revises: 0003

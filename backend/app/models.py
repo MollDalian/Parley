@@ -11,7 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 
 
-def nu() -> datetime:
+def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
@@ -23,11 +23,13 @@ class Conversation(Base):
     __tablename__ = "conversations"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    title: Mapped[str] = mapped_column(String(200), default="Nieuw gesprek")
+    title: Mapped[str] = mapped_column(String(200), default="New conversation")
     model: Mapped[str | None] = mapped_column(String(100), nullable=True)
     pinned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=nu)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=nu, onupdate=nu)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     messages: Mapped[list[Message]] = relationship(
@@ -46,7 +48,7 @@ class Message(Base):
     )
     role: Mapped[str] = mapped_column(String(16))
     content: Mapped[str] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=nu)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     stopped: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     provider: Mapped[str | None] = mapped_column(String(50), nullable=True)
@@ -63,7 +65,7 @@ class Document(Base):
     name: Mapped[str] = mapped_column(String(200))
     size: Mapped[int] = mapped_column(Integer, default=0)
     truncated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=nu)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     chunks: Mapped[list[DocumentChunk]] = relationship(
         back_populates="document",
