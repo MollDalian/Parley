@@ -101,6 +101,9 @@ Jouw tweede idee, maar ik zou het breder trekken dan alleen "welk Ollama-model".
 - [x] **Instellingen** via `.env`: `OPENAI_BASE_URL`, `OPENAI_API_KEY`,
   `OPENAI_MODEL`; zonder URL doet de tweede provider niet mee.
 - [x] **Tests** — nep-OpenAI-server, 107 backend-tests met 100% dekking.
+- [x] **Cloudproviders met eigen sleutel** — Anthropic, OpenAI, Google Gemini,
+  Mistral, Groq en OpenRouter, zie
+  [ADR-0007](docs/adr/0007-eigen-api-sleutels.md).
 
 **Portfolio-waarde:** hoog. "Ik heb een provider-abstractie gemaakt" is een
 architectuurverhaal, niet alleen een dropdown.
@@ -158,8 +161,8 @@ B is een mooie opvulling als je tijd over hebt.
 
 - [x] **Deploy** — Docker-image en een `render.yaml`-blueprint; de live link volgt
   zodra het account gekoppeld is.
-- [ ] **Demo-modus** — knop "gebruik je eigen API-key" voor bezoekers. Rate
-  limiting en de tokenlimiet staan al.
+- [x] **Demo-modus** — bezoekers gebruiken hun eigen API-sleutel. Rate limiting
+  en de tokenlimiet staan al. Gesprekken zijn nog niet per bezoeker gescheiden.
 - [ ] **Optioneel auth** — magic link of GitHub OAuth.
 - [x] **Beveiliging** — rate limiting per IP en security headers. Een volledige
   CSP vraagt nog om een nonce voor het inline thema-script.

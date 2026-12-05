@@ -8,6 +8,9 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ### Added
 
+- **Cloudmodellen met je eigen API-sleutel**: Anthropic, OpenAI, Google Gemini,
+  Mistral, Groq en OpenRouter, in te stellen via het modelmenu. Het menu heeft bij
+  lange lijsten een zoekveld en de app onthoudt de gekozen provider en het model.
 - De breedte van de zijbalk is zelf in te stellen door de rand te verslepen (of
   met de pijltjestoetsen); dubbelklikken zet de standaardbreedte terug.
 - Het actiemenu van een gesprek zweeft over de lijst in plaats van die omlaag te

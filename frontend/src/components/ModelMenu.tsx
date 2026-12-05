@@ -8,14 +8,25 @@ interface ModelMenuProps {
   provider: string
   model: string
   onModelChange: (provider: string, model: string) => void
+  onManageKeys: () => void
 }
+
+/** From this many models on, the menu gets a filter field. */
+const FILTER_FROM = 12
 
 /**
  * Model choice as a popover, like the Claude app: a compact trigger under
  * the input, and a menu that opens upwards.
  */
-export function ModelMenu({ providers, provider, model, onModelChange }: ModelMenuProps) {
+export function ModelMenu({
+  providers,
+  provider,
+  model,
+  onModelChange,
+  onManageKeys,
+}: ModelMenuProps) {
   const [open, setOpen] = useState(false)
+  const [filter, setFilter] = useState('')
   const wikkelRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -65,7 +76,7 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
   function navigeer(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     const items = [
-      ...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? []),
+      ...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]') ?? []),
     ]
     if (items.length === 0) return
     event.preventDefault()
@@ -83,7 +94,25 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
     triggerRef.current?.focus()
   }
 
-  if (opties.length === 0) return null
+  function toggle() {
+    setFilter('')
+    setOpen((huidig) => !huidig)
+  }
+
+  function manageKeys() {
+    setOpen(false)
+    onManageKeys()
+  }
+
+  if (opties.length === 0) {
+    return (
+      <button type="button" className="model-trigger" onClick={onManageKeys}>
+        API-sleutel toevoegen
+      </button>
+    )
+  }
+
+  const needle = filter.trim().toLowerCase()
 
   return (
     <div className="model-menu-wrap" ref={wikkelRef}>
@@ -93,7 +122,7 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
         className={`model-trigger${open ? ' is-open' : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((huidig) => !huidig)}
+        onClick={toggle}
       >
         <span className="model-trigger__naam">{model}</span>
         {activeLabel && <span className="model-trigger__meta">{activeLabel}</span>}
@@ -108,15 +137,27 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
           aria-label="Model kiezen"
           onKeyDown={navigeer}
         >
+          {opties.length >= FILTER_FROM && (
+            <input
+              type="search"
+              className="model-menu__filter"
+              value={filter}
+              placeholder="Zoek een model…"
+              aria-label="Zoek een model"
+              onChange={(event) => setFilter(event.target.value)}
+            />
+          )}
+
           {providers.map((item) => {
-            if (item.models.length === 0) return null
+            const models = item.models.filter((naam) => naam.toLowerCase().includes(needle))
+            if (models.length === 0) return null
             return (
               <div key={item.name} className="model-menu__groep">
                 <span className="model-menu__kop">
                   {item.label}
                   {item.reachable ? '' : ' (offline)'}
                 </span>
-                {item.models.map((naam) => {
+                {models.map((naam) => {
                   const gekozen = item.name === provider && naam === model
                   return (
                     <button
@@ -138,10 +179,16 @@ export function ModelMenu({ providers, provider, model, onModelChange }: ModelMe
 
           {opties.length <= 1 && (
             <p className="model-menu__voet">
-              Meer modellen? Haal er een op met <code>ollama pull &lt;naam&gt;</code> of stel een
-              tweede provider in.
+              Meer modellen? Haal er een op met <code>ollama pull &lt;naam&gt;</code> of voeg een
+              API-sleutel toe.
             </p>
           )}
+
+          <div className="model-menu__groep">
+            <button type="button" role="menuitem" className="model-menu__item" onClick={manageKeys}>
+              API-sleutels beheren…
+            </button>
+          </div>
         </div>
       )}
     </div>

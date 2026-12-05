@@ -1889,6 +1889,91 @@ html:not([data-style='line']) .send__label {
   font-weight: 550;
 }
 
+.model-menu__filter {
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+/* ============================================
+   API keys dialog (shell shared with the view dialog)
+   ============================================ */
+
+.keys-dialog {
+  width: min(560px, calc(100vw - 24px));
+}
+
+.keys-dialog p {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.keys-dialog__remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.keys-dialog__vendor {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.keys-dialog__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.keys-dialog__title a {
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.keys-dialog__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.keys-dialog__row input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.keys-dialog__state {
+  flex: 1;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.keys-dialog .keys-dialog__error {
+  margin: 7px 0 0;
+  color: var(--danger);
+}
+
 /* ============================================
    Documents, sources and model per answer
    ============================================ */

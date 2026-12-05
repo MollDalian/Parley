@@ -105,6 +105,7 @@ export function asChatMessage(message: ServerMessage, index: number): ChatMessag
     error: message.error ?? undefined,
     stopped: message.stopped,
     model: message.model ?? undefined,
+    provider: message.provider ?? undefined,
     sources: message.sources ?? [],
   }
 }
