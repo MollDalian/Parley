@@ -13,8 +13,8 @@ export function providerForModel(providers: ProviderInfo[], model: string): stri
 }
 
 /**
- * The provider for a stored conversation. Two providers can offer a model with
- * the same name, so the one that actually answered wins.
+ * The provider for a conversation that has none stored. Two providers can offer a
+ * model with the same name, so the one that actually answered wins.
  */
 export function providerForConversation(
   messages: ChatMessage[],
@@ -31,6 +31,8 @@ export function providerForConversation(
  * Which provider and model to select when the current choice is not on offer.
  * Returns null to keep the choice: it is valid, or the user has a key for this
  * provider and its model list is still loading or temporarily failing.
+ * It never moves the user to another cloud provider: that would send messages
+ * to a vendor they did not choose.
  */
 export function nextSelection(
   providers: ProviderInfo[],
@@ -43,10 +45,13 @@ export function nextSelection(
   if (hasKey && !active?.reachable) return null
 
   const usable = (item: ProviderInfo) => item.reachable && item.models.length > 0
-  const target = active && usable(active) ? active : (providers.find(usable) ?? providers[0])
+  const local = providers.filter((item) => !item.cloud)
+  const target = active && usable(active) ? active : (local.find(usable) ?? local[0])
   if (!target) return null
 
-  const chosen = pickModel(target.models, model, target.default_model)
+  // A model name means nothing to another provider that has no list to match it.
+  const current = target.name !== provider && target.models.length === 0 ? '' : model
+  const chosen = pickModel(target.models, current, target.default_model)
   if (target.name === provider && chosen === model) return null
   return { provider: target.name, model: chosen }
 }

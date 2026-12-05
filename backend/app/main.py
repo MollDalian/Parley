@@ -340,6 +340,7 @@ async def chat(
             if is_new:
                 conversation.title = repository.title_from_message(payload.messages[-1].content)
             conversation.model = model
+            conversation.provider = provider.name
             await session.commit()
 
     sources: list[dict[str, Any]] = []
@@ -442,6 +443,7 @@ async def update_conversation_endpoint(
         title=payload.title,
         pinned=payload.pinned,
         model=payload.model,
+        provider=payload.provider,
     )
     if conversation is None:
         raise HTTPException(status_code=404, detail="Conversation not found.")

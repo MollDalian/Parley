@@ -45,6 +45,9 @@ class CloudSpec:
     send_temperature: bool = True
     # Route that fails on a bad key, when the model list is public.
     verify_path: str | None = None
+    # Models that accept less than `max_tokens`, and their limit.
+    small_models: str = ""
+    small_max_tokens: int = 4096
     # Which entries of the model list can be used for chat.
     include: str = ""
     exclude: str = ""
@@ -73,8 +76,11 @@ CLOUD_SPECS: dict[str, CloudSpec] = {
             # Reasoning models reject `max_tokens` and a custom temperature.
             token_field="max_completion_tokens",
             send_temperature=False,
+            small_models=r"^(gpt-3\.5|gpt-4(-|$)|gpt-4o-2024-05-13)",
             include=r"^(gpt-|chatgpt-|o\d)",
-            exclude=r"audio|realtime|transcribe|tts|image|search|instruct|embedding|moderation",
+            # "pro", "codex" and "deep-research" models only work on the Responses API.
+            exclude=r"audio|realtime|transcribe|tts|image|search|instruct|embedding|moderation"
+            r"|codex|deep-research|-pro(-|$)",
         ),
         CloudSpec(
             name="google",
@@ -141,6 +147,21 @@ class CloudOpenAIProvider(OpenAIProvider):
         if self.spec.verify_path:
             await self._get(self.spec.verify_path)
         return usable_models(self.spec, await super().list_models())
+
+    def stream(
+        self,
+        model: str,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float,
+        max_tokens: int,
+        timeout: float,
+    ) -> AsyncIterator[dict[str, Any]]:
+        if self.spec.small_models and re.search(self.spec.small_models, model):
+            max_tokens = min(max_tokens, self.spec.small_max_tokens)
+        return super().stream(
+            model, messages, temperature=temperature, max_tokens=max_tokens, timeout=timeout
+        )
 
 
 class AnthropicProvider:

@@ -101,18 +101,26 @@ test('a vanished model stays with the same provider', () => {
   })
 })
 
-test('without Ollama a new key gets selected', () => {
-  const offline = entry('ollama', [], false)
-
-  assert.deepEqual(nextSelection([offline, cloud], 'ollama', 'llama3.2', false), {
-    provider: 'anthropic',
-    model: 'claude-a',
-  })
-})
-
 test('removing the key falls back to a local model', () => {
   assert.deepEqual(nextSelection([local], 'anthropic', 'claude-a', false), {
     provider: 'ollama',
     model: 'llama3.2:latest',
+  })
+})
+
+const remote = (name: string, models: string[]) => ({ ...entry(name, models), cloud: true })
+
+test('a local provider that goes down is not replaced by a cloud provider', () => {
+  const down = entry('ollama', [], false)
+
+  assert.equal(nextSelection([down, remote('anthropic', ['claude-a'])], 'ollama', 'm', false), null)
+})
+
+test('removing a key never moves to another cloud provider', () => {
+  const down = entry('ollama', [], false)
+
+  assert.deepEqual(nextSelection([down, remote('groq', ['g'])], 'anthropic', 'claude-a', false), {
+    provider: 'ollama',
+    model: '',
   })
 })
