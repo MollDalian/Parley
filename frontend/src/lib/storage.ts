@@ -6,6 +6,13 @@ const LAATSTE_KEY = 'chatai.laatste-gesprek'
 const STYLE_KEY = 'chatai.style'
 const PALETTE_KEY = 'chatai.palette'
 const SIDEBAR_KEY = 'chatai.sidebar'
+const SIDEBAR_WIDTH_KEY = 'chatai.sidebar-width'
+
+export const SIDEBAR_WIDTH = { min: 220, default: 264, max: 480 } as const
+
+export function clampSidebarWidth(width: number): number {
+  return Math.round(Math.min(SIDEBAR_WIDTH.max, Math.max(SIDEBAR_WIDTH.min, width)))
+}
 
 export function loadTheme(): Theme | null {
   try {
@@ -68,6 +75,19 @@ export function loadSidebarCollapsed(): boolean {
 
 export function saveSidebarCollapsed(collapsed: boolean): void {
   store(SIDEBAR_KEY, collapsed ? 'collapsed' : 'open')
+}
+
+export function loadSidebarWidth(): number {
+  try {
+    const value = Number.parseInt(localStorage.getItem(SIDEBAR_WIDTH_KEY) ?? '', 10)
+    return Number.isNaN(value) ? SIDEBAR_WIDTH.default : clampSidebarWidth(value)
+  } catch {
+    return SIDEBAR_WIDTH.default
+  }
+}
+
+export function saveSidebarWidth(width: number): void {
+  store(SIDEBAR_WIDTH_KEY, String(width))
 }
 
 export function loadLastConversation(): string | null {
