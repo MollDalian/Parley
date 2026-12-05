@@ -8,7 +8,8 @@ blocks and a light/dark theme. The user interface is in Dutch.
 
 - **Backend:** Python + FastAPI, streams Server-Sent Events from Ollama.
 - **Frontend:** React + Vite + TypeScript, custom CSS (no UI framework).
-- **Model:** runs locally via [Ollama](https://ollama.com) — no data is sent to an external API.
+- **Model:** runs locally via [Ollama](https://ollama.com) by default. Data only goes to an
+  external API when you add your own key for a cloud provider.
 
 > The `public/` and `utils/` folders and `server.js` belong to the old WebSocket
 > chat exercise. This application does not need them and they can be removed.
@@ -228,7 +229,26 @@ OPENAI_API_KEY=your-key
 OPENAI_MODEL=qwen2.5-7b-instruct
 ```
 
-The selector in the top bar groups the models by provider. A provider that cannot
+### Cloud providers with your own key
+
+Choose **API-sleutels beheren** (manage API keys) in the model menu under the input
+field and paste a key for Anthropic, OpenAI, Google Gemini, Mistral, Groq or
+OpenRouter. No server configuration is needed. The key is checked by fetching the
+model list and the usage is billed to your own account.
+
+- The key stays in your browser: until you close the tab, or longer when you tick
+  "Onthoud" (remember).
+- The backend receives it in the `X-Provider-Key` header, passes it on to that
+  vendor and neither stores nor logs it.
+- The vendor addresses are fixed in `backend/app/cloud.py`, so a request cannot
+  send a key anywhere else.
+- Your conversation, and document excerpts when "Documenten" is on, go to that
+  vendor. Document chat still needs Ollama for the embeddings.
+- `LLM_MAX_TOKENS` does not apply: each vendor has its own limit in `cloud.py`.
+
+See [ADR-0007](docs/adr/0007-eigen-api-sleutels.md) (in Dutch).
+
+The selector under the input field groups the models by provider. A provider that cannot
 be reached is listed with "(offline)", and errors such as an invalid key or a
 context that is too long are shown as readable messages.
 
@@ -301,6 +321,8 @@ redeploy. For lasting history you would connect Postgres later.
   `X-Frame-Options` and a restrictive `Permissions-Policy`.
 - Never expose your Ollama port to the outside; only the backend talks to it.
 - Set `LLM_MAX_TOKENS` low, so a single visitor cannot use up your whole quota.
+- Visitors can use their own key instead of yours. Only offer that over HTTPS.
+  Conversations are not separated per visitor, so everyone sees them.
 
 ## Docker
 
@@ -369,7 +391,9 @@ input field matches what the server accepts.
 | Endpoint        | Method | Description                                               |
 | --------------- | ------- | --------------------------------------------------------- |
 | `/api/health`   | GET     | Status, whether Ollama is reachable and available models  |
-| `/api/models`   | GET     | List of local models                                      |
+| `/api/models`   | GET     | Models of the providers configured on the server          |
+| `/api/providers` | GET    | Cloud providers that accept your own key                  |
+| `/api/providers/{name}/models` | GET | Models for the key in `X-Provider-Key`         |
 | `/api/chat`     | POST    | Start a streaming response                                |
 | `/api/conversations` | GET | Conversations, with `?q=`, `?limiet=` and `?offset=`  |
 | `/api/conversations` | POST | Create a new conversation                             |
@@ -391,6 +415,9 @@ input field matches what the server accepts.
   "conversation_id": "optional"
 }
 ```
+
+For a cloud provider, add `"provider"` (for example `"anthropic"`) and send your
+key in the `X-Provider-Key` header.
 
 With a `conversation_id` the backend saves the new message and the response; the
 title is set automatically on the first message. Without a `conversation_id` the
@@ -421,6 +448,7 @@ backend/
     main.py            # routes, SSE stream, static frontend
     llm.py             # Ollama client (NDJSON stream)
     providers.py       # one interface for Ollama and OpenAI-compatible APIs
+    cloud.py           # cloud providers that run on the user's own key
     db.py              # engine, session factory and model base
     models.py          # ORM models
     repository.py      # database operations and export
@@ -453,6 +481,8 @@ frontend/
       documents.ts     # documents API
       groups.ts        # conversations by date
       models.ts        # model selection
+      keys.ts          # the user's API keys in the browser
+      providers.ts     # cloud providers API
       storage.ts       # theme, style, sidebar and last conversation
       styles.ts        # list of styles and colour combinations
       types.ts         # shared types
@@ -477,7 +507,8 @@ docs/adr/              # Architecture Decision Records
 - "Weergave" (appearance) opens a dialog with a preview of every style and colour
   combination.
 - The theme is saved in the browser; the last conversation opens automatically.
-- Model selection in the top bar as soon as there are multiple models.
+- Model selection under the input field, with a filter for long lists.
+- Cloud models (Anthropic, OpenAI, Gemini, Mistral, Groq, OpenRouter) with your own key.
 - Accessible: keyboard navigation, focus rings, `aria-live` on the message log.
 
 ## Not built yet
@@ -488,8 +519,7 @@ docs/adr/              # Architecture Decision Records
 - **Accessibility and performance**: automated `axe-core` checks, calmer screen
   reader announcements and virtualisation for long conversations.
 - **Interface languages** (Dutch and English) and a "system" theme option.
-- **Public demo**: a live link, visitors using their own API key, optional sign-in
-  and structured logging.
+- **Public demo**: a live link, optional sign-in and structured logging.
 
 The full plan is in [ROADMAP.md](ROADMAP.md) (in Dutch).
 
@@ -497,7 +527,7 @@ The full plan is in [ROADMAP.md](ROADMAP.md) (in Dutch).
 
 These documents are in Dutch.
 
-- [Architecture Decision Records](docs/adr/README.md) — why SSE, Ollama, custom CSS, local hooks, SQLite and the provider abstraction
+- [Architecture Decision Records](docs/adr/README.md) — why SSE, Ollama, custom CSS, local hooks, SQLite, the provider abstraction and user API keys
 - [CHANGELOG.md](CHANGELOG.md) — what changed per version
 - [SECURITY.md](SECURITY.md) — how to report a vulnerability, and the limits of this app
 - [ROADMAP.md](ROADMAP.md) — what is still to come

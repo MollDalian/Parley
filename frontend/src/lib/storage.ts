@@ -7,6 +7,7 @@ const STYLE_KEY = 'chatai.style'
 const PALETTE_KEY = 'chatai.palette'
 const SIDEBAR_KEY = 'chatai.sidebar'
 const SIDEBAR_WIDTH_KEY = 'chatai.sidebar-width'
+const MODEL_KEY = 'chatai.model'
 
 export const SIDEBAR_WIDTH = { min: 220, default: 264, max: 480 } as const
 
@@ -88,6 +89,26 @@ export function loadSidebarWidth(): number {
 
 export function saveSidebarWidth(width: number): void {
   store(SIDEBAR_WIDTH_KEY, String(width))
+}
+
+export interface ModelChoice {
+  provider: string
+  model: string
+}
+
+export function loadModelChoice(): ModelChoice | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(MODEL_KEY) ?? 'null') as Partial<ModelChoice>
+    return typeof value?.provider === 'string' && typeof value.model === 'string'
+      ? { provider: value.provider, model: value.model }
+      : null
+  } catch {
+    return null
+  }
+}
+
+export function saveModelChoice(choice: ModelChoice): void {
+  store(MODEL_KEY, JSON.stringify(choice))
 }
 
 export function loadLastConversation(): string | null {

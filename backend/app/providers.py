@@ -23,6 +23,8 @@ class LLMProvider(Protocol):
     name: str
     label: str
     default_model: str
+    # None means: use LLM_MAX_TOKENS.
+    max_tokens: int | None
 
     async def list_models(self) -> list[str]: ...
 
@@ -45,9 +47,45 @@ def model_beschikbaar(model: str, modellen: list[str]) -> bool:
     return any(kandidaat.split(":", 1)[0] == basis for kandidaat in modellen)
 
 
+def _error_detail(response: httpx.Response, api_key: str | None) -> str:
+    """The vendor's own explanation, without the key and not too long."""
+    try:
+        data = response.json()
+        # Google wraps the error in a list.
+        if isinstance(data, list):
+            data = data[0]
+        error = data.get("error", data)
+        message = error if isinstance(error, str) else error.get("message")
+    except (ValueError, IndexError, AttributeError):
+        return ""
+    if not isinstance(message, str) or not message:
+        return ""
+    if api_key:
+        message = message.replace(api_key, "***")
+    return message[:300]
+
+
+def check_status(response: httpx.Response, api_key: str | None) -> None:
+    """Turn an error status into a message the user can act on."""
+    status = response.status_code
+    if status < 400:
+        return
+    if status in (401, 403):
+        raise ProviderError("De API-sleutel van de provider werd geweigerd.")
+    if status == 402:
+        raise ProviderError("Het tegoed bij de provider is op.")
+    if status == 429:
+        raise ProviderError("De provider geeft te veel verzoeken; probeer het later opnieuw.")
+    if status == 404:
+        raise ProviderError("De provider kent dit model of deze route niet.")
+    detail = _error_detail(response, api_key)
+    raise ProviderError(f"De provider gaf status {status}{f': {detail}' if detail else '.'}")
+
+
 class OllamaProvider:
     name = "ollama"
     label = "Ollama"
+    max_tokens: int | None = None
 
     def __init__(self, base_url: str, default_model: str) -> None:
         self.base_url = base_url.rstrip("/")
@@ -97,6 +135,9 @@ class OpenAIProvider:
 
     name = "openai"
     label = "OpenAI-compatibel"
+    max_tokens: int | None = None
+    token_field = "max_tokens"
+    send_temperature = True
 
     def __init__(self, base_url: str, api_key: str | None, default_model: str) -> None:
         self.base_url = base_url.rstrip("/")
@@ -109,27 +150,23 @@ class OpenAIProvider:
             headers["Authorization"] = f"Bearer {self.api_key}"
         return headers
 
-    def _controleer_status(self, status: int) -> None:
-        if status < 400:
-            return
-        if status in (401, 403):
-            raise ProviderError("De API-sleutel van de provider werd geweigerd.")
-        if status == 429:
-            raise ProviderError("De provider geeft te veel verzoeken; probeer het later opnieuw.")
-        if status == 404:
-            raise ProviderError("De provider kent dit model of deze route niet.")
-        raise ProviderError(f"De provider gaf status {status}.")
-
-    async def list_models(self) -> list[str]:
+    async def _get(self, path: str) -> httpx.Response:
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
-                response = await client.get(f"{self.base_url}/models", headers=self._headers())
+                response = await client.get(f"{self.base_url}{path}", headers=self._headers())
         except httpx.HTTPError as error:
             raise ProviderError(f"{self.label} is niet bereikbaar op {self.base_url}.") from error
 
-        self._controleer_status(response.status_code)
-        data = response.json()
-        return sorted(str(item["id"]) for item in data.get("data", []) if item.get("id"))
+        check_status(response, self.api_key)
+        return response
+
+    async def list_models(self) -> list[str]:
+        response = await self._get("/models")
+        try:
+            data = response.json().get("data", [])
+            return sorted(str(item["id"]) for item in data if item.get("id"))
+        except (ValueError, AttributeError, TypeError) as error:
+            raise ProviderError(f"{self.label} gaf een onverwacht antwoord.") from error
 
     async def stream(
         self,
@@ -144,9 +181,10 @@ class OpenAIProvider:
             "model": model,
             "messages": messages,
             "stream": True,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
+            self.token_field: max_tokens,
         }
+        if self.send_temperature:
+            payload["temperature"] = temperature
         limits = httpx.Timeout(timeout, connect=5.0, write=30.0, pool=5.0)
 
         async with httpx.AsyncClient(timeout=limits) as client:
@@ -159,7 +197,7 @@ class OpenAIProvider:
                 ) as response:
                     if response.status_code >= 400:
                         await response.aread()
-                        self._controleer_status(response.status_code)
+                        check_status(response, self.api_key)
 
                     async for line in response.aiter_lines():
                         regel = line.strip()
@@ -173,6 +211,10 @@ class OpenAIProvider:
                             data = json.loads(content)
                         except json.JSONDecodeError:
                             continue
+
+                        # Some vendors report a failure halfway inside the stream.
+                        if data.get("error"):
+                            raise ProviderError("De provider brak het antwoord af.")
 
                         keuzes = data.get("choices") or [{}]
                         keuze = keuzes[0]

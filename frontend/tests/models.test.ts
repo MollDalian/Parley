@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { pickModel, providerForModel } from '../src/lib/models.ts'
+import {
+  nextSelection,
+  pickModel,
+  providerForConversation,
+  providerForModel,
+} from '../src/lib/models.ts'
 
 test('keeps an exactly chosen model', () => {
   assert.equal(pickModel(['llama3.2:latest', 'qwen2.5:7b'], 'qwen2.5:7b', 'llama3.2'), 'qwen2.5:7b')
@@ -55,4 +60,59 @@ test('providerForModel finds the provider for a model', () => {
 
 test('providerForModel returns null when the model is nowhere', () => {
   assert.equal(providerForModel(PROVIDERS, 'onbekend'), null)
+})
+
+const entry = (name: string, models: string[], reachable = true) => ({
+  name,
+  label: name,
+  reachable,
+  models,
+  default_model: models[0] ?? '',
+  detail: null,
+})
+
+const local = entry('ollama', ['llama3.2:latest'])
+const cloud = entry('anthropic', ['claude-a', 'claude-b'])
+
+test('the provider that answered wins over a same-named model elsewhere', () => {
+  const messages = [
+    { id: '1', role: 'assistant' as const, content: 'x', createdAt: 0, model: 'm', provider: 'b' },
+  ]
+  const providers = [entry('a', ['m']), entry('b', ['m'])]
+
+  assert.equal(providerForConversation(messages, providers, 'm'), 'b')
+  assert.equal(providerForConversation([], providers, 'm'), 'a')
+})
+
+test('a valid choice is kept', () => {
+  assert.equal(nextSelection([local, cloud], 'anthropic', 'claude-b', true), null)
+})
+
+test('a cloud choice survives while its models are loading or failing', () => {
+  assert.equal(nextSelection([local], 'anthropic', 'claude-b', true), null)
+  const offline = entry('anthropic', [], false)
+  assert.equal(nextSelection([local, offline], 'anthropic', 'claude-b', true), null)
+})
+
+test('a vanished model stays with the same provider', () => {
+  assert.deepEqual(nextSelection([local, cloud], 'anthropic', 'weg', true), {
+    provider: 'anthropic',
+    model: 'claude-a',
+  })
+})
+
+test('without Ollama a new key gets selected', () => {
+  const offline = entry('ollama', [], false)
+
+  assert.deepEqual(nextSelection([offline, cloud], 'ollama', 'llama3.2', false), {
+    provider: 'anthropic',
+    model: 'claude-a',
+  })
+})
+
+test('removing the key falls back to a local model', () => {
+  assert.deepEqual(nextSelection([local], 'anthropic', 'claude-a', false), {
+    provider: 'ollama',
+    model: 'llama3.2:latest',
+  })
 })

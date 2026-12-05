@@ -34,12 +34,20 @@ def client_key(request: Request) -> str:
 
 
 async def begrens(request: Request) -> None:
+    _tel(client_key(request))
+
+
+async def begrens_sleutelcontrole(request: Request) -> None:
+    """Own counter, so checking keys does not eat into the chat limit."""
+    _tel(f"sleutel:{client_key(request)}")
+
+
+def _tel(key: str) -> None:
     limiet = settings.rate_limit_per_minute
     if limiet <= 0:
         return
 
     nu = time.monotonic()
-    key = client_key(request)
     timestamps = _history[key]
 
     while timestamps and nu - timestamps[0] > WINDOW_SECONDS:

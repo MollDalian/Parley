@@ -16,6 +16,9 @@ interface ComposerProps {
   provider: string
   model: string
   onModelChange: (provider: string, model: string) => void
+  onManageKeys: () => void
+  /** Name of the cloud provider in use, or null for a local model. */
+  cloudLabel: string | null
   documentCount: number
   documentsOn: boolean
   onToggleDocuments: () => void
@@ -34,6 +37,8 @@ export function Composer({
   provider,
   model,
   onModelChange,
+  onManageKeys,
+  cloudLabel,
   documentCount,
   documentsOn,
   onToggleDocuments,
@@ -105,6 +110,7 @@ export function Composer({
             provider={provider}
             model={model}
             onModelChange={onModelChange}
+            onManageKeys={onManageKeys}
           />
           {documentCount > 0 && (
             <button
@@ -118,7 +124,9 @@ export function Composer({
             </button>
           )}
           <span className="composer__hint">
-            Enter om te sturen · Shift+Enter voor een nieuwe regel
+            {cloudLabel
+              ? `Je berichten${documentsOn ? ' en documentfragmenten' : ''} gaan naar ${cloudLabel}`
+              : 'Enter om te sturen · Shift+Enter voor een nieuwe regel'}
           </span>
           {showCounter && (
             <span className={`composer__count${tooLong ? ' is-over' : ''}`}>
