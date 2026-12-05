@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  clampSidebarWidth,
   loadLastConversation,
   loadPalette,
   loadSidebarCollapsed,
+  loadSidebarWidth,
   loadStyle,
   loadTheme,
   saveLastConversation,
   savePalette,
   saveSidebarCollapsed,
+  saveSidebarWidth,
   saveStyle,
   saveTheme,
 } from '../src/lib/storage.ts'
@@ -79,6 +82,20 @@ test('style, palette and sidebar are stored and validated', () => {
   assert.equal(loadSidebarCollapsed(), false)
 })
 
+test('sidebar width is stored and kept within bounds', () => {
+  const storage = installStorage()
+
+  assert.equal(loadSidebarWidth(), 264)
+  saveSidebarWidth(320)
+  assert.equal(loadSidebarWidth(), 320)
+
+  storage.setItem('chatai.sidebar-width', '9000')
+  assert.equal(loadSidebarWidth(), 480)
+  storage.setItem('chatai.sidebar-width', 'breed')
+  assert.equal(loadSidebarWidth(), 264)
+  assert.equal(clampSidebarWidth(10), 220)
+})
+
 test('last conversation is stored and cleared', () => {
   installStorage()
 
@@ -114,10 +131,12 @@ test('broken storage returns null instead of crashing', () => {
   assert.equal(loadStyle(), null)
   assert.equal(loadPalette(), null)
   assert.equal(loadSidebarCollapsed(), false)
+  assert.equal(loadSidebarWidth(), 264)
   assert.equal(loadLastConversation(), null)
   saveStyle('line')
   savePalette('ink')
   saveSidebarCollapsed(true)
+  saveSidebarWidth(300)
   saveTheme('light')
   saveLastConversation('x')
 })

@@ -8,6 +8,10 @@ Alle noemenswaardige wijzigingen aan dit project. Opzet volgens
 
 ### Added
 
+- De breedte van de zijbalk is zelf in te stellen door de rand te verslepen (of
+  met de pijltjestoetsen); dubbelklikken zet de standaardbreedte terug.
+- Het actiemenu van een gesprek zweeft over de lijst in plaats van die omlaag te
+  duwen.
 - "Weergave" opent een venster met voorbeelden van elke stijl en kleurcombinatie.
 - Zes kleurcombinaties, los van de stijl te kiezen onder "Weergave".
 - De app heet nu **Parley** en heeft een eigen logo in zijbalk en browsertab.
