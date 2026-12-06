@@ -33,6 +33,7 @@ class FakeOllama:
 
     def __init__(self) -> None:
         self.models = [MODEL, "qwen2.5:7b"]
+        self.embedding_models: list[str] = []
         self.last_payload: dict | None = None
         self.delay = 0.005
         # Failure modes for the tests
@@ -96,7 +97,11 @@ class _Handler(BaseHTTPRequestHandler):
             if self.fake.tags_status != 200:
                 self._json(self.fake.tags_status, {"error": "server error"})
                 return
-            self._json(200, {"models": [{"name": name} for name in self.fake.models]})
+            models: list[dict[str, Any]] = [{"name": name} for name in self.fake.models]
+            models += [
+                {"name": name, "capabilities": ["embedding"]} for name in self.fake.embedding_models
+            ]
+            self._json(200, {"models": models})
         else:
             self._json(404, {"error": "not found"})
 

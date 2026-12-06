@@ -19,7 +19,7 @@ All settings are in `backend/.env` (see `backend/.env.example`).
 | `RAG_CHUNKS`        | `4`                       | Number of chunks used per question         |
 | `MAX_UPLOAD_BYTES`  | `25000000`                | Maximum file size of an upload             |
 | `OCR_ENABLED`       | `true`                    | Read scans with Tesseract                  |
-| `OCR_LANGUAGE`      | `nld+eng`                 | Tesseract languages for recognition        |
+| `OCR_LANGUAGE`      | `eng`                     | Tesseract languages, such as `nld+eng`     |
 | `OCR_MAX_PAGES`     | `20`                      | Number of pages read per scan              |
 | `MAX_INPUT_CHARS`   | `24000`                   | Maximum total input per request            |
 | `MAX_MESSAGES`      | `60`                      | Maximum number of messages per request     |

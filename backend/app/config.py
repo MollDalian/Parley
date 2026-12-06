@@ -76,7 +76,7 @@ class Settings:
     max_document_chars: int = _int("MAX_DOCUMENT_CHARS", 200_000)
     max_upload_bytes: int = _int("MAX_UPLOAD_BYTES", 25_000_000)
     ocr_enabled: bool = _bool("OCR_ENABLED", True)
-    ocr_language: str = os.getenv("OCR_LANGUAGE", "nld+eng")
+    ocr_language: str = os.getenv("OCR_LANGUAGE", "eng")
     ocr_max_pages: int = _int("OCR_MAX_PAGES", 20)
     ocr_tessdata_dir: str = os.getenv("OCR_TESSDATA_DIR", "tessdata")
     rag_chunks: int = _int("RAG_CHUNKS", 4)
