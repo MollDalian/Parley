@@ -19,17 +19,15 @@ follow [Semantic Versioning](https://semver.org/).
 - Six colour schemes, selectable under "Appearance" independently of the style.
 - The app is now called **Parley** and has its own logo in the sidebar and browser
   tab.
-- **Three styles** (Line, Salon, Deep sea), each in light and dark, with a picker
-  in the top bar. Fonts are bundled.
+- **Three styles** (Line, Salon, Deep sea), each in light and dark. Fonts are
+  bundled.
 - Collapsible sidebar, conversations grouped by date and actions behind a menu.
 - The title of the open conversation is shown in the top bar.
 - **OCR for scans**: a PDF without a text layer is rendered with pypdfium2 and read
   with Tesseract, with a clear message when Tesseract is missing.
-
 - **RAG evaluation**: a fixed set of six documents and sixteen questions with
   recall@k and MRR (`backend/app/eval_rag.py`, `backend/scripts/eval_rag.py`).
   Measured: recall@4 100%, MRR 0.97.
-
 - **Chat with documents (RAG)**: upload `.txt`, `.md` and `.pdf` (multipart),
   chunking, embeddings through Ollama, retrieval with cosine similarity and sources
   with every answer (`POST /api/documents`, `use_documents` in `/api/chat`);
@@ -43,8 +41,8 @@ follow [Semantic Versioning](https://semver.org/).
 - **Provider abstraction**: `LLMProvider` with an Ollama and an OpenAI-compatible
   implementation (LM Studio, vLLM, OpenRouter, Groq), each with normalised stream
   chunks.
-- **Model selector** grouped by provider in the top bar, with "(offline)" for
-  providers that cannot be reached.
+- **Model selector** grouped by provider, with "(offline)" for providers
+  that cannot be reached.
 - `/api/health` and `/api/models` report per provider what is reachable;
   `/api/chat` accepts an optional `provider`.
 - Error normalisation: invalid key, rate limit, unknown model and timeouts become
@@ -58,10 +56,21 @@ follow [Semantic Versioning](https://semver.org/).
   and a button for a new chat.
 - The most recently opened conversation opens automatically; the theme is still
   stored locally.
-- Tests: 107 backend tests and 34 frontend tests, 100% backend coverage.
+- Rate limiting per IP on `/api/chat` (`RATE_LIMIT_PER_MINUTE`, default 20), with
+  `429` and `Retry-After`.
+- Security headers on every response (nosniff, no referrer, no framing, a
+  restrictive `Permissions-Policy`).
+- `render.yaml` as a deployment blueprint for a public demo with an
+  OpenAI-compatible provider.
 
 ### Changed
 
+- Python 3.11 or newer is required (it was already needed by FastAPI), and CI
+  tests both 3.11 and 3.13.
+- OCR recognises English by default; set `OCR_LANGUAGE=nld+eng` for the old
+  behaviour.
+- Minimum versions of SQLAlchemy, aiosqlite, Pillow, Uvicorn and
+  python-multipart are raised.
 - The interface, the code and the documentation are now in English.
 - The API query parameters `limiet` and `formaat` are now `limit` and `format`.
 - The project identifier is now `parley` instead of `chat-ai` (Docker Compose
@@ -76,27 +85,6 @@ follow [Semantic Versioning](https://semver.org/).
   volume.
 - Coverage now also measures code after a database await
   (`concurrency = greenlet`).
-
-### Fixed
-
-- Long conversations no longer lose their first messages with Ollama: the backend
-  now sets the context window (`OLLAMA_NUM_CTX`, default 16384).
-
-### Removed
-
-- The old WebSocket exercise (`server.js`, `public/`, `utils/`).
-
-### Added
-
-- Rate limiting per IP on `/api/chat` (`RATE_LIMIT_PER_MINUTE`, default 20), with
-  `429` and `Retry-After`.
-- Security headers on every response (nosniff, no referrer, no framing, a
-  restrictive `Permissions-Policy`).
-- `render.yaml` as a deployment blueprint for a public demo with an
-  OpenAI-compatible provider.
-
-### Changed
-
 - Uploads up to 25 MB are accepted; text that is too long is truncated at
   `MAX_DOCUMENT_CHARS` instead of rejecting the file, with a `truncated` flag and a
   "truncated" label in the sidebar.
@@ -105,16 +93,22 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `start.cmd` no longer stops on a fresh checkout, sees that the frontend is
+  running, and `stop.cmd` stops it again.
+- `-BackendPort` also applies to the proxy of the frontend.
+- Embedding models are no longer offered as chat models.
+- Long conversations no longer lose their first messages with Ollama: the backend
+  now sets the context window (`OLLAMA_NUM_CTX`, default 16384).
 - Documents remain visible in the sidebar after reloading the page.
-
 - A PDF that contains only images (a scan) or is password-protected now gives a
   specific message instead of "no readable text".
-
-### Fixed
-
 - A stopped or interrupted answer is now stored with a `stopped` marker; previously
   the partial answer was lost. Saving is shielded from the cancellation, and
   switching conversations stops the running generation cleanly.
+
+### Removed
+
+- The old WebSocket exercise (`server.js`, `public/`, `utils/`).
 
 ## [0.2.0] - 2026-12-04
 

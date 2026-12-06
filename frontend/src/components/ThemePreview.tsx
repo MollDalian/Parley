@@ -1,4 +1,5 @@
 import type { Palette, Style, Theme } from '../lib/types'
+import { LogoMark } from './Logo'
 
 interface ThemePreviewProps {
   style: Style
@@ -22,7 +23,7 @@ export function ThemePreview({ style, palette, theme }: ThemePreviewProps) {
     >
       <span className="preview__sidebar">
         <span className="preview__brand">
-          <span className="preview__mark" />
+          <LogoMark className="preview__mark" />
           Parley
         </span>
         <span className="preview__new">+ New chat</span>

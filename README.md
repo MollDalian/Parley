@@ -24,6 +24,10 @@ use a cloud model with your own API key.
 | --- | --- |
 | ![A Python answer in the dark theme](docs/images/dark.png) | ![Dialog with a preview of each style](docs/images/appearance.png) |
 
+Cloud models are added with your own API key:
+
+<img src="docs/images/api-keys.png" alt="Dialog with a key field for each cloud provider" width="50%">
+
 ## Engineering
 
 - Backend tests with **100% line and branch coverage**, enforced in CI; both test
@@ -52,7 +56,7 @@ In production it also serves the built frontend: one port, one container.
 
 ## Quick start
 
-You need [Python](https://python.org) 3.10+, [Node.js](https://nodejs.org) 22.18+ and
+You need [Python](https://python.org) 3.11+, [Node.js](https://nodejs.org) 22.18+ and
 [Ollama](https://ollama.com/download).
 
 ```sh

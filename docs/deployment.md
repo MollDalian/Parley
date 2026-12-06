@@ -11,6 +11,11 @@ docker compose up --build
 Open <http://localhost:8000>. Ollama must be running on the host; the container
 reaches it through `host.docker.internal` (on Linux set up with `host-gateway`).
 
+On Linux, Ollama listens on `127.0.0.1` only by default, which a container cannot
+reach. Start it with `OLLAMA_HOST=0.0.0.0` (for a systemd service:
+`systemctl edit ollama.service`). Ollama then accepts connections from your
+network too, so block port 11434 in your firewall.
+
 Settings go in a `.env` next to `docker-compose.yml`:
 
 | Variable | Default |

@@ -1,6 +1,6 @@
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 src = ["app", "tests"]
 extend-exclude = ["tests/_work"]
 
@@ -17,7 +17,7 @@ known-first-party = ["app"]
 quote-style = "double"
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 strict = true
 files = ["app"]
 plugins = ["pydantic.mypy"]
