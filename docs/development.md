@@ -105,8 +105,8 @@ Besides the tests:
 
 | Check | Command (from the relevant folder) |
 | --- | --- |
-| Backend lint | `ruff check app tests` |
-| Backend formatting | `ruff format --check app tests` |
+| Backend lint | `ruff check app tests migrations scripts` |
+| Backend formatting | `ruff format --check app tests migrations scripts` |
 | Backend types | `mypy` (strict) |
 | Frontend lint | `npm run lint` |
 | Frontend formatting | `npm run format:check` |

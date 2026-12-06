@@ -114,7 +114,7 @@ class _Handler(BaseHTTPRequestHandler):
             self.wfile.flush()
 
 
-@pytest.fixture()
+@pytest.fixture
 def fake_openai() -> FakeOpenAI:
     server = FakeOpenAI()
     server.start()

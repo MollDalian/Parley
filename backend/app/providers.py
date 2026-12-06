@@ -146,7 +146,7 @@ class OpenAIProvider:
     name = "openai"
     label = "OpenAI-compatible"
     max_tokens: int | None = None
-    token_field = "max_tokens"
+    token_field = "max_tokens"  # noqa: S105 - JSON field name, not a secret
     send_temperature = True
 
     def __init__(self, base_url: str, api_key: str | None, default_model: str) -> None:

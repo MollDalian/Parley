@@ -86,8 +86,8 @@ async def stream_chat(
                         )
                     raise OllamaError(f"Ollama error: {detail}")
 
-                async for line in response.aiter_lines():
-                    line = line.strip()
+                async for raw_line in response.aiter_lines():
+                    line = raw_line.strip()
                     if not line:
                         continue
                     try:
