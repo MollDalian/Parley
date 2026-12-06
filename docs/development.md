@@ -43,7 +43,8 @@ npm install
 npm run dev
 ```
 
-The Vite dev server proxies `/api/*` to port 8000.
+The Vite dev server proxies `/api/*` to port 8000; set `PARLEY_BACKEND_PORT` to use
+another port.
 
 ## Production (single port)
 
@@ -143,7 +144,7 @@ client, including a GUI.
 ### Continuous integration
 
 The same checks run on GitHub in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
-Python 3.13 (the code also works on 3.12), Node 22, with the coverage gate at 100%.
+Python 3.11 and 3.13, Node 22, with the coverage gate at 100%.
 The badge at the top shows the status.
 
 ## Project structure

@@ -53,10 +53,11 @@ function Write-Attention([string]$text) {
 }
 
 # Reads the processes listening on a port through netstat (more reliable
-# than Get-NetTCPConnection, which is not available everywhere).
+# than Get-NetTCPConnection, which is not available everywhere). Without
+# `-p tcp` it also lists IPv6: Vite listens on [::1] only.
 function Get-ListeningPids([int]$port) {
     $found = @()
-    foreach ($line in (netstat -ano -p tcp)) {
+    foreach ($line in (netstat -ano)) {
         if ($line -match ('^\s*TCP\s+\S+:' + $port + '\s+\S+\s+LISTENING\s+(\d+)\s*$')) {
             $found += [int]$Matches[1]
         }
@@ -66,24 +67,6 @@ function Get-ListeningPids([int]$port) {
 
 function Test-PortInUse([int]$port) {
     return (Get-ListeningPids $port).Count -gt 0
-}
-
-function Test-TcpPort([string]$target, [int]$port) {
-    $client = New-Object System.Net.Sockets.TcpClient
-    try {
-        $result = $client.BeginConnect($target, $port, $null, $null)
-        if ($result.AsyncWaitHandle.WaitOne(300)) {
-            $client.EndConnect($result)
-            return $true
-        }
-        return $false
-    }
-    catch {
-        return $false
-    }
-    finally {
-        $client.Close()
-    }
 }
 
 function Show-LogTail([string]$path) {
@@ -114,7 +97,7 @@ function Test-OllamaRunning {
 Write-Step 'Checking Python'
 $python = Get-Command python -ErrorAction SilentlyContinue
 if (-not $python) {
-    throw 'Python was not found. Install Python 3.10 or newer from https://python.org.'
+    throw 'Python was not found. Install Python 3.11 or newer from https://python.org.'
 }
 Write-Ok (& $python.Source --version)
 
@@ -128,7 +111,14 @@ if (-not (Test-Path $venvPython)) {
     Write-Ok 'Created'
 }
 
-& $venvPython -c "import fastapi, uvicorn, httpx, dotenv" *> $null
+& $venvPython -c "import sys; sys.exit(sys.version_info < (3, 11))"
+if ($LASTEXITCODE -ne 0) {
+    throw 'Python 3.11 or newer is required. Install it and remove backend\.venv.'
+}
+
+# find_spec instead of import: a failed import writes a traceback to stderr,
+# which Windows PowerShell turns into a terminating error here.
+& $venvPython -c "import sys, importlib.util as u; sys.exit(not all(map(u.find_spec, ('fastapi', 'uvicorn', 'httpx', 'dotenv'))))"
 if ($LASTEXITCODE -ne 0) {
     Write-Step 'Installing Python packages (one time, may take a while)'
     & $venvPython -m pip install --quiet --upgrade pip
@@ -210,11 +200,17 @@ else {
     }
 }
 
-# ---------------------------------------------------------------- Backend
+# ---------------------------------------------------------------- Ports
 
+# Check both before starting anything, so a busy port leaves nothing running.
 if (Test-PortInUse $BackendPort) {
     throw "Port $BackendPort is already in use. Run .\stop.ps1 first or choose -BackendPort."
 }
+if ($useFrontend -and (Test-PortInUse $FrontendPort)) {
+    throw "Port $FrontendPort is already in use. Run .\stop.ps1 first or choose -FrontendPort."
+}
+
+# ---------------------------------------------------------------- Backend
 
 Write-Step "Starting the backend at http://127.0.0.1:$BackendPort"
 $backendLog = Join-Path $runDir 'backend.log'
@@ -242,7 +238,7 @@ $backendProcess = Start-Process -FilePath $venvPython -ArgumentList $backendArgs
 
 $backendReady = $false
 for ($attempt = 0; $attempt -lt 60; $attempt++) {
-    if (Test-TcpPort '127.0.0.1' $BackendPort) {
+    if (Test-PortInUse $BackendPort) {
         $backendReady = $true
         break
     }
@@ -271,10 +267,6 @@ $frontendPid = $null
 $frontendReady = $false
 
 if ($useFrontend) {
-    if (Test-PortInUse $FrontendPort) {
-        throw "Port $FrontendPort is already in use. Run .\stop.ps1 first or choose -FrontendPort."
-    }
-
     Write-Step "Starting the frontend at http://localhost:$FrontendPort"
     $frontendLog = Join-Path $runDir 'frontend.log'
     $frontendErr = Join-Path $runDir 'frontend.err.log'
@@ -283,6 +275,9 @@ if ($useFrontend) {
     $frontendArgs = @('run', 'dev', '--', '--port', "$FrontendPort")
     $previousNotifier = $env:npm_config_update_notifier
     $env:npm_config_update_notifier = 'false'
+    # vite.config.ts points its /api proxy at this port.
+    $previousBackendPort = $env:PARLEY_BACKEND_PORT
+    $env:PARLEY_BACKEND_PORT = "$BackendPort"
     try {
         $frontendProcess = Start-Process -FilePath $npm.Source -ArgumentList $frontendArgs `
             -WorkingDirectory $frontend -WindowStyle Hidden -PassThru `
@@ -296,10 +291,12 @@ if ($useFrontend) {
         else {
             $env:npm_config_update_notifier = $previousNotifier
         }
+        # Assigning $null removes the variable again.
+        $env:PARLEY_BACKEND_PORT = $previousBackendPort
     }
 
     for ($attempt = 0; $attempt -lt 80; $attempt++) {
-        if (Test-TcpPort '127.0.0.1' $FrontendPort) {
+        if (Test-PortInUse $FrontendPort) {
             $frontendReady = $true
             break
         }
@@ -331,7 +328,11 @@ $pids = [ordered]@{
 if ($backendReady) {
     $pids.backend = @{ pid = $backendPid; port = $BackendPort }
 }
-if ($frontendReady) {
+# Also record a frontend that was started but is slow, so stop.ps1 finds it.
+if ($frontendProcess) {
+    if (-not $frontendReady) {
+        $frontendPid = $frontendProcess.Id
+    }
     $pids.frontend = @{ pid = $frontendPid; port = $FrontendPort }
 }
 $pids | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $runDir 'pids.json') -Encoding UTF8

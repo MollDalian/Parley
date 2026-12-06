@@ -19,9 +19,10 @@ $root = $PSScriptRoot
 $runDir = Join-Path $root '.run'
 $pidsFile = Join-Path $runDir 'pids.json'
 
+# Without `-p tcp` netstat also lists IPv6: Vite listens on [::1] only.
 function Get-ListeningPids([int]$port) {
     $found = @()
-    foreach ($line in (netstat -ano -p tcp)) {
+    foreach ($line in (netstat -ano)) {
         if ($line -match ('^\s*TCP\s+\S+:' + $port + '\s+\S+\s+LISTENING\s+(\d+)\s*$')) {
             $found += [int]$Matches[1]
         }
