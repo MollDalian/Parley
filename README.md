@@ -95,7 +95,7 @@ could come next.
 | [Document chat](docs/documents.md) | Uploads, OCR and the retrieval evaluation |
 | [API](docs/api.md) | Endpoints and stream events |
 | [Development](docs/development.md) | Manual start, tests, quality checks, project layout |
-| [Deployment](docs/deployment.md) | Docker and a hosted demo |
+| [Deployment](docs/deployment.md) | Docker and running it publicly |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems and fixes |
 | [Decision records](docs/adr/README.md) | Why it is built this way |
 | [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) | Conventions and history |
