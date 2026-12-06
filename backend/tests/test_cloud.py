@@ -95,7 +95,7 @@ class _Handler(BaseHTTPRequestHandler):
             self.wfile.write(f"{line}\n\n".encode())
 
 
-@pytest.fixture()
+@pytest.fixture
 def cloud_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeCloud]:
     """Points every vendor at the fake server."""
     server = FakeCloud()
@@ -260,7 +260,8 @@ def test_anthropic_fallback_for_models_that_can_decline(cloud_server: FakeCloud)
     _stream("anthropic", "claude-opus-5-5")
 
     _, headers, payload = cloud_server.requests[0]
-    assert payload is not None and payload["fallbacks"] == "default"
+    assert payload is not None
+    assert payload["fallbacks"] == "default"
     assert headers["anthropic-beta"] == cloud.FALLBACK_BETA
 
 
@@ -437,7 +438,8 @@ def test_chat_on_the_users_key(
     assert "Hello" in response.text
     assert cloud_server.requests[0][1]["x-api-key"] == KEY
     sent = cloud_server.requests[0][2]
-    assert sent is not None and sent["max_tokens"] == CLOUD_SPECS["anthropic"].max_tokens
+    assert sent is not None
+    assert sent["max_tokens"] == CLOUD_SPECS["anthropic"].max_tokens
     stored = test_client.get(f"/api/conversations/{conversation}").json()
     assert stored["messages"][-1]["provider"] == "anthropic"
     assert stored["provider"] == "anthropic"
@@ -498,7 +500,8 @@ def test_older_openai_models_get_a_lower_limit(
     _stream("openai-cloud", model, max_tokens=16_000)
 
     payload = cloud_server.requests[0][2]
-    assert payload is not None and payload["max_completion_tokens"] == sent
+    assert payload is not None
+    assert payload["max_completion_tokens"] == sent
 
 
 def test_responses_only_openai_models_are_left_out() -> None:

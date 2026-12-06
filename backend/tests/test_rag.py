@@ -37,9 +37,9 @@ def test_long_text_is_split() -> None:
 
 
 def test_invalid_settings() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="size"):
         split_into_chunks("text", size=0)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="overlap"):
         split_into_chunks("text", size=100, overlap=100)
 
 

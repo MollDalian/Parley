@@ -282,13 +282,7 @@ async def _event_stream(
         yield _sse("error", {"message": f"Unexpected error: {exc}"})
 
 
-@app.post("/api/chat")
-async def chat(
-    payload: ChatRequest,
-    session: Annotated[AsyncSession, Depends(get_session)],
-    _: Annotated[None, Depends(enforce_rate_limit)] = None,
-    x_provider_key: Annotated[str | None, Header()] = None,
-) -> StreamingResponse:
+def _check_chat_limits(payload: ChatRequest) -> None:
     if payload.messages[-1].role != "user":
         raise HTTPException(
             status_code=400,
@@ -309,6 +303,16 @@ async def chat(
                 f"max {settings.max_input_chars}). Start a new conversation."
             ),
         )
+
+
+@app.post("/api/chat")
+async def chat(
+    payload: ChatRequest,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[None, Depends(enforce_rate_limit)] = None,
+    x_provider_key: Annotated[str | None, Header()] = None,
+) -> StreamingResponse:
+    _check_chat_limits(payload)
 
     name = payload.provider or "ollama"
     provider: providers.LLMProvider | None
@@ -408,9 +412,9 @@ async def create_conversation_endpoint(
 @app.get("/api/conversations", response_model=list[ConversationOut])
 async def fetch_conversations(
     session: Annotated[AsyncSession, Depends(get_session)],
-    q: str | None = Query(default=None, max_length=200),
-    limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    q: Annotated[str | None, Query(max_length=200)] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[Conversation]:
     return await repository.list_conversations(session, search=q, limit=limit, offset=offset)
 

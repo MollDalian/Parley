@@ -8,7 +8,7 @@ from tests.pdf import make_pdf
 from app import ocr
 from app.config import _bool
 from app.documents import DocumentError, read_document
-from app.ocr import OcrUnavailable, ocr_text
+from app.ocr import OcrUnavailableError, ocr_text
 from conftest import use_settings
 
 SCAN = make_pdf("", image=True)
@@ -32,7 +32,7 @@ def test_bool_reads_environment_variable(monkeypatch) -> None:
 def test_ocr_turned_off(monkeypatch) -> None:
     use_settings(monkeypatch, ocr_enabled=False)
 
-    with pytest.raises(OcrUnavailable) as info:
+    with pytest.raises(OcrUnavailableError) as info:
         ocr_text(SCAN)
 
     assert "OCR is turned off" in str(info.value)
@@ -42,7 +42,7 @@ def test_ocr_without_tesseract(monkeypatch) -> None:
     use_settings(monkeypatch, ocr_enabled=True)
     monkeypatch.setattr(ocr, "tesseract_binary", lambda: None)
 
-    with pytest.raises(OcrUnavailable) as info:
+    with pytest.raises(OcrUnavailableError) as info:
         ocr_text(SCAN)
 
     assert "winget" in str(info.value)
@@ -127,7 +127,7 @@ def test_scan_without_ocr_text_explains(monkeypatch) -> None:
 
 def test_scan_without_tesseract_mentions_installation(monkeypatch) -> None:
     def _fail(_bytes: bytes) -> str:
-        raise OcrUnavailable("Tesseract is not installed.")
+        raise OcrUnavailableError("Tesseract is not installed.")
 
     monkeypatch.setattr("app.documents.ocr_text", _fail)
 

@@ -5,10 +5,40 @@ src = ["app", "tests"]
 extend-exclude = ["tests/_work"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RUF"]
-ignore = [
-    "E501", # line length is handled by the formatter
+select = [
+    "E", "F", "I", "UP", "B", "SIM", "C4", "RUF",
+    "S",     # bandit: security
+    "ASYNC", # blocking calls and other mistakes in async code
+    "PL",    # pylint
+    "PT",    # pytest style
+    "PIE", "RET", "PERF", "ERA", # simplifications, leftover commented-out code
+    "N",     # PEP 8 naming
+    "A",     # no shadowing of builtins
+    "T20",   # no stray print()
+    "PTH",   # pathlib instead of os.path
+    "DTZ",   # timezone-aware datetimes
+    "ARG",   # unused arguments
+    "ANN",   # type annotations
+    "FAST",  # FastAPI: Annotated dependencies
+    "ISC", "PGH", "LOG", "G",
 ]
+ignore = [
+    "E501",     # line length is handled by the formatter
+    "ASYNC109", # `timeout` is passed straight to httpx, not a hand-rolled timeout
+    "PLR2004",  # magic values: too noisy for HTTP status codes and limits
+    "PLR0913",  # too many arguments: parameters mirror the API
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101",   # assert is how pytest tests work
+    "S105", "S106", # fake keys and tokens
+    "ARG",    # fixtures and fakes must accept parameters they do not use
+    "PLR0911", # the fake HTTP server returns early per route
+    "PLC0415", # tests import inside the test on purpose (after monkeypatching)
+    "ANN",    # the tests are not typed yet; mypy only covers app/
+]
+"scripts/**" = ["T20"] # scripts print to the terminal
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]

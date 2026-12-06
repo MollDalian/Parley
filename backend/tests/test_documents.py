@@ -98,10 +98,10 @@ def test_short_file_is_not_truncated(test_client: TestClient) -> None:
 
 
 def test_scan_without_text_layer_raises_clear_error(monkeypatch) -> None:
-    from app.ocr import OcrUnavailable
+    from app.ocr import OcrUnavailableError
 
     def _no_tesseract(_bytes: bytes) -> str:
-        raise OcrUnavailable("Tesseract is not installed.")
+        raise OcrUnavailableError("Tesseract is not installed.")
 
     monkeypatch.setattr("app.documents.ocr_text", _no_tesseract)
 
