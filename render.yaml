@@ -1,3 +1,4 @@
+# Optional: no demo is hosted for this project.
 # Render blueprint: reads this repository and builds the Dockerfile.
 # Set OPENAI_API_KEY in the Render dashboard; everything else is below.
 # Note: there is no authentication, see SECURITY.md.

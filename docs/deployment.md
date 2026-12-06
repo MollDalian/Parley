@@ -38,11 +38,13 @@ docker run --rm -p 8000:8000 \
 The image is built in two stages (Node for the frontend, Python for the API), runs
 as a non-root user and has a health check on `/api/health`.
 
-## Public demo
+## Running it publicly
 
-The app is a single Docker image. A public demo needs a model that does not run on
-your own laptop: use an OpenAI-compatible API (Groq, OpenRouter, Together) via
-`OPENAI_BASE_URL` and `OPENAI_API_KEY`.
+No public demo is hosted for this project: it is meant to run on your own machine.
+If you do want to put it online, the app is a single Docker image. A public
+deployment needs a model that does not run on your own laptop: use an
+OpenAI-compatible API (Groq, OpenRouter, Together) via `OPENAI_BASE_URL` and
+`OPENAI_API_KEY`.
 
 **Render**: connect the repository and choose *Blueprint* — `render.yaml` is ready
 and only asks for `OPENAI_API_KEY`. The health check is at `/api/health`.

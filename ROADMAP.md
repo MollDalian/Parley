@@ -6,8 +6,6 @@ What already works is described in the [README](README.md) and the
 
 - **Authentication and per-user data**, so that a public deployment no longer
   shares conversations and documents between visitors (see [SECURITY.md](SECURITY.md)).
-- **Hosted demo**: visitors can already use their own API key; a live link is still
-  missing.
 - **More message actions**: edit and resend, quote, answer with another model.
 - **Temperature presets** (precise, balanced, creative), saved per conversation.
 - **Keyboard shortcuts** for search, stop and new chat.
