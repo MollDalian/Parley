@@ -25,7 +25,7 @@ def _error_detail(status: int, body: bytes) -> str:
 
 
 async def list_models(base_url: str, timeout: float = 4.0) -> list[str]:
-    """Available models on the Ollama server."""
+    """The models on the Ollama server that can chat."""
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.get(f"{base_url}/api/tags")
@@ -38,7 +38,13 @@ async def list_models(base_url: str, timeout: float = 4.0) -> list[str]:
         raise OllamaError(_error_detail(response.status_code, response.content))
 
     data = response.json()
-    models = [m.get("name", "") for m in data.get("models", []) if m.get("name")]
+    # Embedding models report no "completion" capability. Older Ollama versions
+    # report no capabilities at all; then every model is listed.
+    models = [
+        m["name"]
+        for m in data.get("models", [])
+        if m.get("name") and "completion" in m.get("capabilities", ["completion"])
+    ]
     return sorted(models)
 
 
