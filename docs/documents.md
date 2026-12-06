@@ -11,10 +11,11 @@ A scan without a text layer is read with **OCR** once Tesseract is installed
 (`winget install UB-Mannheim.TesseractOCR`). Without Tesseract you get a message
 with that command; the rest of the app works as usual.
 
-Tesseract only ships with English. For Dutch, put `nld.traineddata` in
-`backend/tessdata/` (for example from the tessdata_fast repository of
-tesseract-ocr); language data in that folder takes precedence over the system
-folder. If Dutch is missing, the app falls back to English instead of failing.
+Recognition uses English by default. For another language, set `OCR_LANGUAGE`
+(for example `nld+eng`) and put its `.traineddata` file in `backend/tessdata/`
+(for example from the tessdata_fast repository of tesseract-ocr); language data in
+that folder takes precedence over the system folder. If a language is missing, the
+app falls back to English instead of failing.
 
 A large file is not rejected: up to 25 MB the text is extracted and truncated at
 `MAX_DOCUMENT_CHARS` (200,000 characters). The sidebar then shows "truncated" next to the document.

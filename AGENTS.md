@@ -12,7 +12,7 @@ tests, migrations and scripts.
   fixtures.
 - Give generic types their parameters: `dict[str, Any]`, not `dict`.
 - Use the modern syntax: `list[str]` and `str | None`. The minimum version is
-  Python 3.10.
+  Python 3.11.
 - Use `Any` only when the type really is not fixed, as with free-form JSON.
 - Fix a mypy error in the code. If a `# type: ignore` is still the better choice,
   name the error code and the reason.

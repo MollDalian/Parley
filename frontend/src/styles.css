@@ -2244,11 +2244,9 @@ html:not([data-style='line']) .send__label {
 }
 
 .preview__mark {
-  width: 1em;
-  height: 0.8em;
-  border-top: 0.34em solid var(--accent);
-  border-bottom: 0.18em solid var(--accent);
-  border-radius: 0.15em;
+  width: 1.3em;
+  height: 1.3em;
+  color: var(--accent);
 }
 
 .preview__new,

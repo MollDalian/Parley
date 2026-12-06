@@ -117,6 +117,16 @@ def test_models_endpoint(test_client: TestClient) -> None:
     assert MODEL in data["models"]
 
 
+def test_models_endpoint_leaves_out_embedding_models(
+    test_client: TestClient, fake_ollama: FakeOllama
+) -> None:
+    fake_ollama.embedding_models = ["nomic-embed-text:latest"]
+
+    data = test_client.get("/api/models").json()
+
+    assert data["models"] == sorted(fake_ollama.models)
+
+
 def test_models_endpoint_503_without_ollama(monkeypatch, db_factory) -> None:
     use_settings(monkeypatch, ollama_base_url="http://127.0.0.1:9")
     with TestClient(app) as client:
