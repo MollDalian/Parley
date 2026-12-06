@@ -41,7 +41,7 @@ class CloudSpec:
     key_url: str
     default_model: str
     max_tokens: int = 4096
-    token_field: str = "max_tokens"
+    token_field: str = "max_tokens"  # noqa: S105 - JSON field name, not a secret
     send_temperature: bool = True
     # Route that fails on a bad key, when the model list is public.
     verify_path: str | None = None
@@ -74,7 +74,7 @@ CLOUD_SPECS: dict[str, CloudSpec] = {
             default_model="gpt-4o-mini",
             max_tokens=16_000,
             # Reasoning models reject `max_tokens` and a custom temperature.
-            token_field="max_completion_tokens",
+            token_field="max_completion_tokens",  # noqa: S106 - JSON field name, not a secret
             send_temperature=False,
             small_models=r"^(gpt-3\.5|gpt-4(-|$)|gpt-4o-2024-05-13)",
             include=r"^(gpt-|chatgpt-|o\d)",

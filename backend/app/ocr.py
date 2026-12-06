@@ -19,7 +19,7 @@ DEFAULT_BINARIES = (
 )
 
 
-class OcrUnavailable(RuntimeError):
+class OcrUnavailableError(RuntimeError):
     """OCR cannot run: disabled, or Tesseract is missing."""
 
 
@@ -54,7 +54,7 @@ def _apply_tessdata() -> None:
 
 
 def available_languages() -> set[str]:
-    import pytesseract
+    import pytesseract  # noqa: PLC0415 - optional dependency, loaded on demand
 
     binary = tesseract_binary()
     if binary:
@@ -77,11 +77,11 @@ def choose_language(requested: str) -> str:
 def ocr_text(pdf_bytes: bytes) -> str:
     """Return the text Tesseract reads from a scanned PDF."""
     if not settings.ocr_enabled:
-        raise OcrUnavailable("OCR is turned off; set OCR_ENABLED=true to read scans.")
+        raise OcrUnavailableError("OCR is turned off; set OCR_ENABLED=true to read scans.")
 
     binary = tesseract_binary()
     if binary is None:
-        raise OcrUnavailable(
+        raise OcrUnavailableError(
             "Tesseract is not installed. Install it with "
             "'winget install UB-Mannheim.TesseractOCR' and restart the backend."
         )
@@ -90,8 +90,8 @@ def ocr_text(pdf_bytes: bytes) -> str:
 
 
 def _read_pages(pdf_bytes: bytes, binary: str) -> str:  # pragma: no cover - needs Tesseract
-    import pypdfium2 as pdfium
-    import pytesseract
+    import pypdfium2 as pdfium  # noqa: PLC0415 - optional dependency, loaded on demand
+    import pytesseract  # noqa: PLC0415 - optional dependency, loaded on demand
 
     pytesseract.pytesseract.tesseract_cmd = binary
     _apply_tessdata()

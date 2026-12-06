@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
 
+PYTHON_DIRS = ("app", "tests", "migrations", "scripts")
 STEPS = ("ruff", "format", "mypy", "pytest", "eslint", "prettier", "tsc")
 
 
@@ -63,9 +64,9 @@ def node_tool(path: str) -> list[str]:
 
 def command(step: str) -> tuple[list[str], Path]:
     if step == "ruff":
-        return ([str(ruff_binary()), "check", "app", "tests"], BACKEND)
+        return ([str(ruff_binary()), "check", *PYTHON_DIRS], BACKEND)
     if step == "format":
-        return ([str(ruff_binary()), "format", "--check", "app", "tests"], BACKEND)
+        return ([str(ruff_binary()), "format", "--check", *PYTHON_DIRS], BACKEND)
     if step == "mypy":
         return ([str(venv_python()), "-m", "mypy"], BACKEND)
     if step == "pytest":
@@ -81,8 +82,8 @@ def command(step: str) -> tuple[list[str], Path]:
 
 def fix_commands() -> list[tuple[list[str], Path]]:
     return [
-        ([str(ruff_binary()), "check", "--fix", "app", "tests"], BACKEND),
-        ([str(ruff_binary()), "format", "app", "tests"], BACKEND),
+        ([str(ruff_binary()), "check", "--fix", *PYTHON_DIRS], BACKEND),
+        ([str(ruff_binary()), "format", *PYTHON_DIRS], BACKEND),
         ([*node_tool("node_modules/eslint/bin/eslint.js"), ".", "--fix"], FRONTEND),
         ([*node_tool("node_modules/prettier/bin/prettier.cjs"), "--write", "."], FRONTEND),
     ]

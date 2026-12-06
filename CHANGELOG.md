@@ -6,6 +6,13 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Stricter `ruff` rules for the backend: security (bandit), async, pylint, pytest
+  style, naming, annotations and more, with the exceptions documented in
+  `backend/pyproject.toml`. `migrations/` and `scripts/` are now linted too.
+  `OcrUnavailable` is now `OcrUnavailableError`.
+
 ### Added
 
 - **Cloud models with your own API key**: Anthropic, OpenAI, Google Gemini,

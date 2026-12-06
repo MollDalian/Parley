@@ -8,7 +8,7 @@ from pathlib import Path
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
-from .ocr import OcrUnavailable, ocr_text
+from .ocr import OcrUnavailableError, ocr_text
 
 ALLOWED_EXTENSIONS = {".txt", ".md", ".markdown", ".pdf"}
 
@@ -39,7 +39,7 @@ def text_from_pdf(content: bytes) -> str:
     if not text and _has_images(reader):
         try:
             text = ocr_text(content)
-        except OcrUnavailable as error:
+        except OcrUnavailableError as error:
             raise DocumentError(
                 f"This PDF file has no text layer, only images — probably a scan. {error}"
             ) from error

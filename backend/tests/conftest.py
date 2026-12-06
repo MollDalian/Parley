@@ -188,7 +188,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.wfile.flush()
 
 
-@pytest.fixture()
+@pytest.fixture
 def work_dir() -> Path:
     """Temporary folder inside the repo.
 
@@ -203,7 +203,7 @@ def work_dir() -> Path:
     shutil.rmtree(folder, ignore_errors=True)
 
 
-@pytest.fixture()
+@pytest.fixture
 def fake_ollama(monkeypatch) -> FakeOllama:
     server = FakeOllama()
     server.start()
@@ -224,7 +224,7 @@ def use_settings(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> None:
     monkeypatch.setattr("app.ocr.settings", patched)
 
 
-@pytest.fixture()
+@pytest.fixture
 def db_factory(work_dir, monkeypatch) -> async_sessionmaker:
     """A separate SQLite database per test, so tests do not affect each other."""
     url = f"sqlite+aiosqlite:///{(work_dir / 'test.db').as_posix()}"
@@ -239,7 +239,7 @@ def db_factory(work_dir, monkeypatch) -> async_sessionmaker:
     asyncio.run(engine.dispose())
 
 
-@pytest.fixture()
+@pytest.fixture
 def test_client(fake_ollama, monkeypatch, db_factory) -> TestClient:
     use_settings(monkeypatch, ollama_base_url=fake_ollama.base_url, ollama_model=MODEL)
 
