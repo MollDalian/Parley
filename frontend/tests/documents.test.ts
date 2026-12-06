@@ -36,14 +36,15 @@ test('uploadDocument sends the file as FormData', async (t) => {
   const document = await uploadDocument(file)
 
   assert.equal(document.id, 'd1')
-  assert.ok(sent?.body instanceof FormData)
-  assert.equal((sent?.body as FormData).get('file'), file)
+  const body = sent?.body
+  assert.ok(body instanceof FormData)
+  assert.equal(body.get('file'), file)
 })
 
 test('deleteDocument accepts an empty 204', async (t) => {
   t.mock.method(globalThis, 'fetch', stub(new Response(null, { status: 204 })))
 
-  assert.equal(await deleteDocument('d1'), undefined)
+  await assert.doesNotReject(deleteDocument('d1'))
 })
 
 test('errors become an ApiError with the server message', async (t) => {

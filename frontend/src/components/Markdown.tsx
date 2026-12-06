@@ -7,7 +7,7 @@ import remarkGfm from 'remark-gfm'
 import { CheckIcon, CopyIcon } from './icons'
 
 function languageOf(children: ReactNode): string {
-  const element = Array.isArray(children) ? children[0] : children
+  const element: unknown = Array.isArray(children) ? children[0] : children
   if (!isValidElement<{ className?: string }>(element)) return ''
   const match = /language-([\w+-]+)/.exec(element.props.className ?? '')
   return match ? match[1] : ''
@@ -34,7 +34,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
     <div className="code-block">
       <div className="code-block__bar">
         <span className="code-block__lang">{label || 'code'}</span>
-        <button type="button" className="code-block__copy" onClick={copy}>
+        <button type="button" className="code-block__copy" onClick={() => void copy()}>
           {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>

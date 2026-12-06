@@ -100,7 +100,7 @@ export async function streamChat(
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
-  let streamError: string | null = null
+  const streamErrors: string[] = []
 
   const handleFrame = (raw: string) => {
     const { event, data } = framePayload(raw)
@@ -110,14 +110,15 @@ export async function streamChat(
     } else if (event === 'start' && typeof data.model === 'string') {
       options.callbacks.onStart?.(data.model)
     } else if (event === 'done') {
-      options.callbacks.onDone?.(data as DoneInfo)
+      options.callbacks.onDone?.(data)
     } else if (event === 'error') {
-      streamError =
-        typeof data.message === 'string' ? data.message : 'Unknown error from the server.'
+      streamErrors.push(
+        typeof data.message === 'string' ? data.message : 'Unknown error from the server.',
+      )
     }
   }
 
-  while (true) {
+  for (;;) {
     const { value, done } = await reader.read()
     if (done) break
     buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, '\n')
@@ -130,5 +131,6 @@ export async function streamChat(
   }
 
   if (buffer.trim()) handleFrame(buffer)
-  if (streamError) throw new ApiError(streamError)
+  const streamError = streamErrors.at(-1)
+  if (streamError !== undefined) throw new ApiError(streamError)
 }

@@ -46,7 +46,7 @@ export function nextSelection(
 
   const usable = (item: ProviderInfo) => item.reachable && item.models.length > 0
   const local = providers.filter((item) => !item.cloud)
-  const target = active && usable(active) ? active : (local.find(usable) ?? local[0])
+  const target = active && usable(active) ? active : (local.find(usable) ?? local.at(0))
   if (!target) return null
 
   // A model name means nothing to another provider that has no list to match it.

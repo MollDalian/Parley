@@ -98,7 +98,9 @@ export interface ModelChoice {
 
 export function loadModelChoice(): ModelChoice | null {
   try {
-    const value = JSON.parse(localStorage.getItem(MODEL_KEY) ?? 'null') as Partial<ModelChoice>
+    const value = JSON.parse(
+      localStorage.getItem(MODEL_KEY) ?? 'null',
+    ) as Partial<ModelChoice> | null
     return typeof value?.provider === 'string' && typeof value.model === 'string'
       ? { provider: value.provider, model: value.model }
       : null

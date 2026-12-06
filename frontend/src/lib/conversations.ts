@@ -28,9 +28,11 @@ export interface ConversationDetail extends ConversationSummary {
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers)
+  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   const response = await fetch(url, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers,
   })
   if (!response.ok) {
     let detail = `The server returned status ${response.status}.`

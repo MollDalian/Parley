@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SyntheticEvent } from 'react'
 import type { ApiKeys } from '../lib/keys'
 import type { CloudVendor, ProviderInfo } from '../lib/types'
 import { CloseIcon } from './icons'
@@ -35,7 +35,7 @@ function VendorRow({ vendor, stored, info, remember, onAdd, onRemove }: VendorRo
   const [error, setError] = useState<string | null>(null)
   const inputId = `key-${vendor.name}`
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SyntheticEvent) {
     event.preventDefault()
     const key = value.trim()
     if (!key || busy) return

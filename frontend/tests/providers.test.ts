@@ -64,7 +64,7 @@ test('a failed load gives an offline entry with the reason', async () => {
   const info = await loadCloudProvider(VENDOR, 'k', () => 'k')
 
   assert.equal(info?.reachable, false)
-  assert.equal(info?.detail, 'The key was rejected.')
+  assert.equal(info.detail, 'The key was rejected.')
 })
 
 test('a key removed while loading gives nothing', async () => {

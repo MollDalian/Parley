@@ -125,7 +125,7 @@ test('broken storage returns null instead of crashing', () => {
     get length(): number {
       return 0
     },
-  } as Storage)
+  })
 
   assert.equal(loadTheme(), null)
   assert.equal(loadStyle(), null)

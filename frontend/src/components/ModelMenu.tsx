@@ -66,11 +66,12 @@ export function ModelMenu({
     if (!open) return
     const items = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')
     if (!items || items.length === 0) return
+    const buttons = [...items]
     const index = Math.max(
-      [...items].findIndex((item) => item.getAttribute('aria-checked') === 'true'),
+      buttons.findIndex((item) => item.getAttribute('aria-checked') === 'true'),
       0,
     )
-    items[index]?.focus()
+    buttons.at(index)?.focus()
   }, [open])
 
   function handleArrows(event: KeyboardEvent<HTMLDivElement>) {

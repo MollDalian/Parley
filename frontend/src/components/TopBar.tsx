@@ -2,7 +2,7 @@ import type { HealthInfo, Palette, ProviderInfo, Style, Theme } from '../lib/typ
 import { MenuIcon, MoonIcon, PanelIcon, PlusIcon, SunIcon } from './icons'
 import { ViewDialog } from './ViewDialog'
 
-type Status = {
+interface Status {
   tone: 'ok' | 'warn' | 'off' | 'idle'
   label: string
   title?: string
