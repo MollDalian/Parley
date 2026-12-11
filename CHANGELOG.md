@@ -8,10 +8,18 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Stricter ESLint for the frontend: `typescript-eslint` `strictTypeChecked` and
+  `stylisticTypeChecked` instead of `recommended`, with the exceptions explained in
+  `frontend/eslint.config.js`.
 - Stricter `ruff` rules for the backend: security (bandit), async, pylint, pytest
   style, naming, annotations and more, with the exceptions documented in
   `backend/pyproject.toml`. `migrations/` and `scripts/` are now linted too.
   `OcrUnavailable` is now `OcrUnavailableError`.
+
+### Fixed
+
+- `request()` in `lib/conversations.ts` dropped custom headers passed as a `Headers`
+  object.
 
 ### Added
 

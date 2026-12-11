@@ -27,7 +27,7 @@ function CopyButton({ text }: { text: string }) {
   }
 
   return (
-    <button type="button" className="ghost-btn" onClick={copy} title="Copy answer">
+    <button type="button" className="ghost-btn" onClick={() => void copy()} title="Copy answer">
       {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
       <span>{copied ? 'Copied' : 'Copy'}</span>
     </button>
@@ -43,12 +43,14 @@ interface MessageItemProps {
 
 export function MessageItem({ message, streaming, onRetry, onRegenerate }: MessageItemProps) {
   const isUser = message.role === 'user'
+  const showModel = !isUser && Boolean(message.model)
+  const hasHead = message.stopped === true || Boolean(message.error) || showModel
 
   return (
     <article className={`msg${isUser ? ' msg--user' : ' msg--assistant'}`}>
       <div className="msg__body">
         <span className="sr-only">{isUser ? 'You' : 'AI'}</span>
-        {(message.stopped || message.error || (!isUser && message.model)) && (
+        {hasHead && (
           <div className="msg__head">
             {message.stopped && <span className="chip">Stopped</span>}
             {!isUser && message.model && (

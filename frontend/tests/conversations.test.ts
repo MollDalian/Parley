@@ -17,8 +17,8 @@ type FetchHandler = (url: string, init?: RequestInit) => Response | Promise<Resp
 
 function stubFetch(t: TestContext, handler: FetchHandler): void {
   const original = globalThis.fetch
-  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
-    Promise.resolve(handler(String(input), init))) as typeof fetch
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) =>
+    Promise.resolve(handler(String(input), init))
   t.after(() => {
     globalThis.fetch = original
   })
@@ -58,7 +58,7 @@ test('create sends a POST with the title', async (t) => {
   stubFetch(t, (url, init) => {
     assert.equal(url, '/api/conversations')
     assert.equal(init?.method, 'POST')
-    assert.deepEqual(JSON.parse(String(init?.body)), { title: 'New' })
+    assert.deepEqual(JSON.parse(String(init.body)), { title: 'New' })
     return Response.json(CONVERSATION, { status: 201 })
   })
 
@@ -89,7 +89,7 @@ test('update sends a PATCH', async (t) => {
   stubFetch(t, (url, init) => {
     assert.equal(url, '/api/conversations/abc')
     assert.equal(init?.method, 'PATCH')
-    assert.deepEqual(JSON.parse(String(init?.body)), { pinned: true })
+    assert.deepEqual(JSON.parse(String(init.body)), { pinned: true })
     return Response.json({ ...CONVERSATION, pinned: true })
   })
 

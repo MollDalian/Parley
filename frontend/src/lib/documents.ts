@@ -34,5 +34,5 @@ export function uploadDocument(file: File): Promise<DocumentInfo> {
 }
 
 export function deleteDocument(id: string): Promise<void> {
-  return request<void>(`/api/documents/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  return request<undefined>(`/api/documents/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

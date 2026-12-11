@@ -7,7 +7,7 @@ import type { ChatMessage, HealthInfo } from '../src/lib/types.ts'
 
 const USER: ChatMessage = { id: 'u1', role: 'user', content: 'Hi', createdAt: 0 }
 
-type SentBody = {
+interface SentBody {
   messages: ChatMessage[]
   model?: string
   provider?: string
@@ -19,8 +19,8 @@ type FetchHandler = (url: string, init?: RequestInit) => Response | Promise<Resp
 
 function stubFetch(t: TestContext, handler: FetchHandler): void {
   const original = globalThis.fetch
-  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
-    Promise.resolve(handler(String(input), init))) as typeof fetch
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) =>
+    Promise.resolve(handler(String(input), init))
   t.after(() => {
     globalThis.fetch = original
   })
