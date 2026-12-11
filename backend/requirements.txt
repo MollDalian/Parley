@@ -9,4 +9,4 @@ pypdf>=5
 python-multipart>=0.0.34
 pypdfium2>=4
 pillow>=13.0.0
-pytesseract>=0.3.10
+pytesseract>=0.3.13
