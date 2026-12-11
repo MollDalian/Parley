@@ -7,6 +7,6 @@ aiosqlite>=0.22.1
 alembic>=1.13
 pypdf>=5
 python-multipart>=0.0.34
-pypdfium2>=4
+pypdfium2>=5.15.2
 pillow>=13.0.0
 pytesseract>=0.3.10
